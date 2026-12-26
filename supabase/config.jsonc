@@ -456,6 +456,12 @@
     }
   },
 
+  // Both functions check the player's session themselves, because opening a friend link works without one.
+  "functions": {
+    "play": { "verify_jwt": false, "import_map": "./functions/play/deno.json" },
+    "account": { "verify_jwt": false, "import_map": "./functions/account/deno.json" }
+  },
+
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.

@@ -1,0 +1,136 @@
+# Boxwood
+
+A chess game for phones and computers. Play the computer at eight levels, play people on one device, by link or matched online, and solve 20,000 rated puzzles. Restyle the board and pieces in 2D or 3D, review your games, and install it as an app that works offline.
+
+Built with React, TypeScript, Vite, chess.js, Stockfish 19, Three.js with React Three Fiber, Zustand and Supabase.
+
+## Run it
+
+You need Node 22.15 or newer.
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # type check and production build into dist/
+npm run preview    # serve the production build, with offline support
+```
+
+Everything except online play works without any setup.
+
+## Turn on online play
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. Install the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started), then create the tables and the two server functions:
+
+   ```bash
+   supabase login
+   supabase link --project-ref YOUR_PROJECT_REF
+   supabase db push
+   supabase functions deploy
+   ```
+
+3. Copy `.env.example` to `.env.local` and fill in the project's URL and publishable key. On Vercel, add the same two variables to the project instead.
+4. Optional: in the Supabase dashboard, under Authentication, then Sign In / Providers, turn on **Allow anonymous sign-ins**. Guests then sign in directly. Without it, the `account` function creates guests, up to 30 an hour from one address.
+
+The browser only ever gets the publishable key. The server functions use the project's secret key, which Supabase gives them by itself.
+
+Supabase pauses free projects after about a week of little use, and emails you a week before. The app then says that the game server isn't answering. You can restore the project from its dashboard.
+
+## Put it online
+
+Import the repository in [Vercel](https://vercel.com), add the two variables above and deploy. `vercel.json` has the rest. Any other static host works too, as long as unknown addresses return `index.html`.
+
+## Tests
+
+```bash
+npm test                 # rules, clocks, engine, puzzles, themes and syncing
+npm run test:e2e         # full play-throughs in a browser, at phone and computer size
+npm run test:server      # the database and server functions, including attempts to cheat
+```
+
+- Browser tests need `npx playwright install chromium` once, or `CHROMIUM_PATH` set to a browser you have. Run `npm run build` first.
+- Server tests need a local Supabase: `supabase start`, then `supabase functions serve`.
+- To include the two-browser online tests, build with `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` set to the local Supabase, then run `ONLINE=1 npm run test:e2e -- online`.
+
+## Rebuild the data and artwork
+
+Everything here is already built. These commands make it again:
+
+| Command | What it does |
+| --- | --- |
+| `npm run puzzles` | Downloads the Lichess puzzle database (about 300 MB) and writes the pack to `public/puzzle-files`. Add `-- FILE` to use a copy you have |
+| `npm run openings` | Fetches the Lichess opening names |
+| `npm run models` | Builds the six 3D pieces from their outlines |
+| `npm run pieces` | Photographs the 3D pieces for the 2D board. Needs Chromium |
+| `npm run pixels`, `npm run textures`, `npm run icons`, `npm run fonts` | The Pixel set, the board textures, the app icons and the trimmed fonts |
+| `npm run functions:core` | Copies the shared rules to the server functions. A test fails if you forget |
+
+## How it is put together
+
+| Folder | What is in it |
+| --- | --- |
+| `src/core` | The game itself, with no interface code. The app and the server share it |
+| `src/engine` | Talks to Stockfish in its own worker, one search at a time |
+| `src/board`, `src/board3d` | The 2D and 3D boards. They share one set of rules for touching pieces |
+| `src/pieces`, `src/theme` | The eight piece sets, the boards and the customizer |
+| `src/puzzles`, `src/review` | Puzzle modes and game review |
+| `src/online` | Friend links, quick matches, accounts and syncing |
+| `src/state` | Settings, saved games and the game in progress |
+| `supabase` | The database and the two server functions |
+
+Stockfish runs unmodified from `public/engine`.
+
+## Decisions made along the way
+
+**The game**
+
+- It is called Boxwood, after the wood that pale chess pieces are made from.
+- Clocks start after both sides have made their first move, so nobody loses time to a slow start.
+- Running out of time is a draw when the other side couldn't give checkmate even with help. That is the official rule, and it is slightly wider than counting pieces.
+- The third repetition and the fifty-move rule end a game at once. Nobody has to claim them.
+- On one device, a clock pauses while the app is closed or hidden. Online, it never does.
+- Hints and undo are free, but a game that used them doesn't move the auto level.
+- The computer agrees to a draw only after move 20, and only when it isn't clearly better.
+
+**Online**
+
+- One address holds a whole game: the invitation, the game and its result. Refreshing it always brings you back.
+- A friend taps Play before joining. That lets them add a name first, and stops link previews from taking the seat.
+- Leaving before both sides have moved cancels the game. Nobody loses rating.
+- A draw can be offered again after three more moves each.
+- A dropped player's clock keeps running. After 60 seconds without a sign of life, the other player can claim the win.
+- Live updates arrive over a private channel. If a network blocks that, the app asks the server every second and a half instead.
+- Accounts use a user name and a password, with no email. That stores nothing personal, but a forgotten password can't be reset.
+- Ratings start at 1200 and move faster for the first 30 games.
+
+**Puzzles**
+
+- The daily puzzle changes at midnight UTC, so everyone gets the same one. The 500 daily puzzles are kept out of the other modes.
+- A puzzle counts as seen once it is opened. The app starts over only when none are left.
+
+**Review**
+
+- A move is an inaccuracy when it gives away 5 points of winning chances out of 100, a mistake at 10 and a blunder at 15.
+- The engine looks at each position for up to a quarter of a second, which takes under a minute for most games.
+
+**How it looks**
+
+- Wood is the default set, on a walnut board and a green baize background.
+- The king's cross is larger in the small 2D pictures than in 3D, where it would otherwise disappear.
+- The four drawn sets have their own 3D look: satin plastic for Tournament, plain facets for Minimal, dark glass with lit edges for Neon and blocks for Pixel.
+- Three.js dropped its old soft-shadow option, so the 3D board blurs shadows with more samples instead.
+- The 3D board times one frame when it opens and picks its quality from that. It steps down again if the frame rate ever drops.
+
+**License**
+
+- Boxwood uses the GPL, version 3 or later, to match Stockfish.
+
+## Known limits
+
+- The live opponent feed depends on Supabase. The free plan allows 200 people connected at once.
+- Level names say what an opponent feels like. The numbers are the engine's own scale, not a rating from any website.
+- Very old phones without WebGL 2 can't show the 3D board, and stay on the flat one.
+
+## Credits
+
+Stockfish by the Stockfish developers (GPLv3), browser build by Nathan Rugg and Chess.com. Puzzles and opening names from Lichess (CC0). Besley and Atkinson Hyperlegible Next (SIL Open Font License). The app has a full list under Settings, then Credits.

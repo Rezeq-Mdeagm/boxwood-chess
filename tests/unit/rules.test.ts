@@ -221,6 +221,8 @@ describe('endings', () => {
       { winner: null, reason: 'agreement' },
       { winner: 'w', reason: 'abandoned' },
       { winner: null, reason: 'aborted' },
+      { winner: null, reason: 'both-left' },
+      { winner: 'w', reason: 'imported' },
     ]
     for (const outcome of outcomes) {
       const { title, detail } = describeOutcome(outcome)
