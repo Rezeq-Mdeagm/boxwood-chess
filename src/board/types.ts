@@ -39,6 +39,8 @@ export interface BoardProps {
   hint?: { from: Square; to?: Square } | null
   shapes?: readonly Shape[]
   badge?: Badge | null
+  /** Coins to collect, in lessons. A collected one flies up and is gone. */
+  coins?: readonly { square: Square; taken: boolean }[]
   drawable?: boolean
   coordinates?: Coordinates
   frame?: Frame

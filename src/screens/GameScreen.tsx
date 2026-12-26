@@ -18,13 +18,16 @@ import { findLevel } from '../engine/levels.ts'
 import {
   askHint,
   computerName,
+  endingDone,
   offerDrawToComputer,
   startComputerGame,
+  startEnding,
   useOpponent,
   watchGame,
 } from '../engine/opponent.ts'
 import { playAnyway, showBetter, useCoach } from '../engine/coach.ts'
 import { useEvaluation } from '../engine/use-evaluation.ts'
+import { findEnding } from '../learn/endings.ts'
 import { goBack, navigate } from '../router.tsx'
 import { endMusic, moveFeedback, signal } from '../sound/play.ts'
 import { announce, showToast } from '../state/announce.ts'
@@ -174,7 +177,8 @@ const Playing = ({ live }: { live: LiveGame }) => {
       note={computer && color !== live.human && opponent.thinking ? <Thinking /> : undefined}
     />
   )
-  const modeName = computer ? computerName(live.level ?? 1) : 'Two players'
+  const ending = live.ending ? findEnding(live.ending) : null
+  const modeName = ending ? ending.title : computer ? computerName(live.level ?? 1) : 'Two players'
   const top: Color = orientation === 'w' ? 'b' : 'w'
   const canUndo = undoDepth(live) > 0
   const first = turnFromFen(game.startFen)
@@ -190,6 +194,10 @@ const Playing = ({ live }: { live: LiveGame }) => {
           note={
             opening
               ? modeName
+              : ending && playing
+                ? ending.goal === 'win'
+                  ? 'Goal: checkmate'
+                  : 'Goal: a draw'
               : !playing
                 ? 'Game over'
                 : computer
@@ -230,13 +238,17 @@ const Playing = ({ live }: { live: LiveGame }) => {
       {live.outcome && (
         <ResultPanel
           outcome={live.outcome}
-          {...(computer && live.outcome.winner
+          {...(ending
+            ? endingDone(live)
+              ? { title: 'Well played', tone: 'win' as const }
+              : { title: 'Not this time', tone: 'loss' as const }
+            : computer && live.outcome.winner
             ? live.outcome.winner === live.human
               ? { title: 'You win', tone: 'win' as const }
               : { title: 'The computer wins', tone: 'loss' as const }
             : {})}
         >
-          {computer && <LevelNews live={live} next={opponent.nextLevel} />}
+          {computer && !live.practice && <LevelNews live={live} next={opponent.nextLevel} />}
         </ResultPanel>
       )}
       <div className="game-moves">
@@ -255,7 +267,7 @@ const Playing = ({ live }: { live: LiveGame }) => {
         {live.outcome ? (
           <div className="deck" data-over="">
             <Button kind="primary" onClick={() => rematch(live, opponent.nextLevel)}>
-              {computer && opponent.nextLevel && opponent.nextLevel !== live.level
+              {ending ? 'Try again' : computer && opponent.nextLevel && opponent.nextLevel !== live.level
                 ? `Play level ${opponent.nextLevel}`
                 : 'Play again'}
             </Button>
@@ -368,7 +380,9 @@ const LevelNews = ({ live, next }: { live: LiveGame; next: number | null }) => {
 }
 
 const rematch = (live: LiveGame, nextLevel: number | null) => {
-  if (live.mode === 'computer' && live.human) {
+  const ending = live.ending ? findEnding(live.ending) : null
+  if (ending) startEnding(ending)
+  else if (live.mode === 'computer' && live.human) {
     const { side } = useSettings.getState()
     const human = side === 'random' ? (live.human === 'w' ? 'b' : 'w') : live.human
     startComputerGame({ level: nextLevel ?? live.level ?? 1, human, control: live.control, coach: Boolean(live.coach) })
@@ -466,9 +480,9 @@ const GameMenu = ({
           Save game to a file
         </Button>
         <hr />
-        <Button kind="quiet" onClick={act(() => navigate(computer ? '/computer' : '/people'))}>
+        <Button kind="quiet" onClick={act(() => navigate(live.ending ? '/learn/endings' : computer ? '/computer' : '/people'))}>
           <Plus aria-hidden="true" />
-          New game
+          {live.ending ? 'Another ending' : 'New game'}
         </Button>
       </div>
     </Sheet>

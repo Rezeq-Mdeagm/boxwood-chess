@@ -10,6 +10,7 @@ const MODES = [
   { to: '/computer', title: 'Play the computer', note: 'Eight opponents to choose from', art: 'computer', width: 230, height: 296 },
   { to: '/people', title: 'Play people', note: 'On this device or online', art: 'people', width: 330, height: 385 },
   { to: '/puzzles', title: 'Puzzles', note: "Today's puzzle and 20,000 more", art: 'puzzles', width: 170, height: 369 },
+  { to: '/learn', title: 'Learn', note: 'Lessons, openings and endings', art: 'learn', width: 290, height: 281 },
 ] as const
 
 const DOCK = [

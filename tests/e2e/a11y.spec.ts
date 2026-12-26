@@ -23,7 +23,7 @@ const checkSizes = async (page: Page, name: string) => {
 
 for (const look of ['light', 'dark'] as const) {
   test(`every screen passes the accessibility checks in ${look} mode`, async ({ page }) => {
-    test.setTimeout(120_000)
+    test.setTimeout(180_000)
     await page.emulateMedia({ colorScheme: look, reducedMotion: 'reduce' })
     await startLocal(page, '10+0')
     await playAll(page, 'e2e4 e7e5 g1f3 b8c6 f1b5')
@@ -42,6 +42,7 @@ for (const look of ['light', 'dark'] as const) {
     await checkSizes(page, 'review')
     for (const path of [
       '/', '/computer', '/people', '/puzzles', '/puzzles/daily', '/puzzles/rush', '/puzzles/streak', '/puzzles/mistakes', '/board', '/explore',
+      '/learn', '/learn/openings', '/learn/endings', '/learn/squares', '/learn/lesson/rook', '/learn/opening/italian', '/learn/opening/italian/greco', '/learn/find/w',
       '/profile', '/settings', '/import', '/credits', '/play/NOSUCHGAME',
     ]) {
       await page.goto(path)

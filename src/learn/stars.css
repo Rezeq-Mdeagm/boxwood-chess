@@ -1,0 +1,47 @@
+.stars {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.stars svg {
+  width: 15px;
+  height: 15px;
+  fill: rgb(12 5 1 / 0.55);
+  stroke: #9a6b26;
+  stroke-width: 1.6;
+}
+
+.stars svg[data-lit] {
+  fill: #f4c561;
+  stroke: #7c5012;
+  filter: drop-shadow(0 1px 1px rgb(20 8 0 / 0.6));
+}
+
+.stars[data-size='large'] {
+  gap: 5px;
+}
+
+.stars[data-size='large'] svg {
+  width: 34px;
+  height: 34px;
+  stroke-width: 1.2;
+}
+
+.stars[data-size='large'] svg[data-lit] {
+  animation: star-in 420ms cubic-bezier(0.2, 1.7, 0.4, 1) backwards;
+}
+
+.stars[data-size='large'] svg:nth-child(2) {
+  animation-delay: 140ms;
+}
+
+.stars[data-size='large'] svg:nth-child(3) {
+  animation-delay: 280ms;
+}
+
+@keyframes star-in {
+  from {
+    transform: scale(0.2) rotate(-50deg);
+    opacity: 0;
+  }
+}

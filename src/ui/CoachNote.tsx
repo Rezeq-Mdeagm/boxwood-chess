@@ -4,6 +4,7 @@ import type { Badge, Shape } from '../board/types.ts'
 import { colorName, isSlip, parseUci } from '../core/index.ts'
 import type { Square } from '../core/index.ts'
 import { coachNotes, findDanger, replyTo, useCoach } from '../engine/coach.ts'
+import { findEnding } from '../learn/endings.ts'
 import { VERDICTS, describeOther, describePlayed } from '../review/words.ts'
 import type { LiveGame } from '../state/game-store.ts'
 import './coach-note.css'
@@ -78,6 +79,7 @@ export const CoachNote = ({ live, ply, atLive, hint }: { live: LiveGame; ply: nu
     // oxlint-disable-next-line react-hooks/exhaustive-deps
     [game, at, myTurn],
   )
+  const ending = live.ending ? findEnding(live.ending) : null
   let words
   if (at !== ply && at > game.ply) words = null
   else if (asking === at && atLive) {
@@ -108,6 +110,12 @@ export const CoachNote = ({ live, ply, atLive, hint }: { live: LiveGame; ply: nu
     words = (
       <p>
         Try <strong>{idea?.san ?? `${hint.from} to ${hint.to}`}</strong>. {idea?.text}
+      </p>
+    )
+  } else if (ending && !game.moves.some((move) => move.color === live.human)) {
+    words = (
+      <p>
+        <strong>{ending.goal === 'win' ? 'Win this.' : 'Hold the draw.'}</strong> {ending.plan}
       </p>
     )
   } else if (!at) {

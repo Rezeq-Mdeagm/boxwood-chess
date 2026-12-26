@@ -1,0 +1,395 @@
+/* ---- The Learn menu ---- */
+
+.learn,
+.learn-panel {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.learn-panel h2 {
+  margin-bottom: 10px;
+}
+
+.learn-panel .box > p {
+  max-width: 62ch;
+  margin-bottom: 14px;
+}
+
+.learn-tabs {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+}
+
+.learn-tabs button {
+  --s: 0.21;
+  min-height: 84px;
+  border-width: 6px;
+  font-size: clamp(0.8125rem, 3.7vw, 1.0625rem);
+}
+
+.learn-tabs .pc-still {
+  width: 42px;
+  height: 42px;
+}
+
+.tab-square {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin: 2px;
+  border-radius: 4px;
+  background: #e8d3ad;
+  box-shadow: inset 0 0 0 2px #8a5c36;
+  color: #3a1f0e;
+  font: 800 1.125rem/1 var(--display);
+  text-shadow: none;
+}
+
+.learn-lead {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.learn-lead h2 {
+  margin-bottom: 4px;
+  font-size: clamp(1.375rem, 6vw, 1.875rem);
+}
+
+.learn-lead .btn {
+  grid-column: 1 / -1;
+}
+
+.learn-art {
+  width: clamp(104px, 31vw, 190px);
+  height: auto;
+}
+
+.learn-lead-text {
+  display: grid;
+  gap: 8px;
+}
+
+.learn-count {
+  display: grid;
+  gap: 5px;
+  font-weight: 650;
+}
+
+.lesson-tiles {
+  gap: 9px;
+}
+
+.lesson-tile {
+  place-content: start stretch;
+  justify-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 7px 2px 6px;
+}
+
+.lesson-tile .pc-still {
+  width: clamp(46px, 14vw, 62px);
+  height: clamp(46px, 14vw, 62px);
+}
+
+.lesson-tile strong {
+  font-size: clamp(0.8125rem, 3.5vw, 1.0625rem);
+  line-height: 1.15;
+}
+
+.lesson-tile small,
+.opening-tile small,
+.ending-tile small {
+  color: var(--wood-ink-2);
+  font: 400 0.8125rem/1.2 var(--ui);
+}
+
+.lesson-tile .stars {
+  margin-top: 3px;
+}
+
+/* The lesson that comes next stands out in brass. */
+.lesson-tile[data-next] {
+  border-image-source: url('/menu/tile-gold.webp');
+  background-color: var(--gold);
+  color: var(--gold-ink);
+  text-shadow: var(--stamped);
+}
+
+.lesson-tile[data-next] small {
+  color: #4a2c0a;
+}
+
+.opening-tiles,
+.ending-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 146px), 1fr));
+  gap: 9px;
+}
+
+.opening-tile {
+  place-content: center stretch;
+  gap: 7px;
+  min-height: 84px;
+  padding: 8px 8px 7px;
+}
+
+.opening-tile strong {
+  font-size: 1rem;
+  line-height: 1.15;
+}
+
+.ending-tiles {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+}
+
+.ending-tile {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 78px;
+  padding: 6px 10px;
+  text-align: left;
+}
+
+.ending-tile .pc-still {
+  flex: none;
+  width: 56px;
+  height: 56px;
+}
+
+.ending-tile .roster-crown {
+  position: absolute;
+  top: -8px;
+  right: -4px;
+}
+
+.ending-text {
+  display: grid;
+  gap: 2px;
+}
+
+.ending-text strong {
+  font-size: 1.0625rem;
+}
+
+.square-sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.square-sides .pc-still {
+  width: 54px;
+  height: 54px;
+}
+
+.square-go {
+  display: none;
+}
+
+/* ---- One opening ---- */
+
+.opening-top {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: 14px 16px;
+}
+
+.opening-top .btn {
+  grid-column: 1 / -1;
+}
+
+.opening-idea {
+  display: grid;
+  gap: 8px;
+  line-height: 1.4;
+}
+
+.line-list {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line-list li + li {
+  border-top: 1px solid color-mix(in oklab, var(--brass) 45%, transparent);
+}
+
+.line-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 56px;
+  padding: 7px 2px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.line-row > span:first-child {
+  display: grid;
+  gap: 1px;
+}
+
+.line-row strong {
+  font: 700 1.0625rem/1.2 var(--display);
+}
+
+@media (hover: hover) {
+  .line-row:hover strong {
+    text-decoration: underline;
+    text-decoration-color: var(--brass);
+    text-underline-offset: 3px;
+  }
+}
+
+/* ---- During a lesson ---- */
+
+.game.lesson,
+.game.finder {
+  --strip: 0px;
+  --note: clamp(104px, 18dvh, 140px);
+}
+
+.game.lesson {
+  --bar: 30px;
+}
+
+.steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+
+.steps i {
+  width: 12px;
+  height: 12px;
+  border: 2px solid #a87629;
+  border-radius: 50%;
+  background: #241208;
+  transition: transform 260ms cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+
+.steps i[data-now] {
+  transform: scale(1.35);
+}
+
+.steps i[data-done] {
+  background: radial-gradient(circle at 34% 26%, #fff0c0, #ecbc5e 40%, #c08a35 85%);
+}
+
+.lesson-text {
+  font-size: 1.125rem;
+  line-height: 1.4;
+}
+
+.lesson-text[data-tone='good'] {
+  font-weight: 650;
+}
+
+.lesson-text .pin {
+  margin-right: 6px;
+  font-size: 0.875rem;
+}
+
+.lesson-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+}
+
+.finder .game-board {
+  position: relative;
+}
+
+.finder-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.finder-note {
+  align-items: center;
+  text-align: center;
+}
+
+.finder-target {
+  font: 800 clamp(3rem, 17vw, 4.75rem) / 1 var(--display);
+  animation: target-in 220ms cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+@keyframes target-in {
+  from {
+    transform: scale(0.6);
+  }
+}
+
+.finder-time {
+  min-width: 1.4em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.finder-time[data-low] {
+  color: var(--bad);
+}
+
+@media (orientation: portrait) and (max-height: 690px) {
+  .lesson-text {
+    font-size: 1rem;
+    line-height: 1.34;
+  }
+
+  .game.lesson,
+  .game.finder {
+    --note: 108px;
+  }
+}
+
+@media (min-width: 560px) and (orientation: landscape), (min-width: 900px) {
+  .game:is(.lesson, .finder) {
+    grid-template-rows: auto auto minmax(0, 1fr) 0 auto;
+  }
+
+  .steps {
+    justify-content: flex-start;
+    padding-block: 10px;
+  }
+}
+
+@media (min-width: 900px) {
+  .learn {
+    gap: 22px;
+  }
+
+  .lesson-tiles {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  }
+
+  .learn-lead {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 26px;
+  }
+
+  .learn-lead .btn {
+    grid-column: auto;
+    width: auto;
+    min-width: 230px;
+  }
+}

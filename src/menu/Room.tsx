@@ -6,7 +6,7 @@ import './soft-scenes.css'
 /** `title` shows the table, `menu` moves the camera in close, and `away` is for boards, which have a table of their own. */
 type View = 'title' | 'menu' | 'away'
 
-const AWAY = /^\/(game|explore|review|puzzles\/(daily|rated|theme|mixed))/
+const AWAY = /^\/(game|explore|review|puzzles\/(daily|rated|theme|mixed)|learn\/(lesson|find|opening\/[^/]+\/))/
 const viewOf = (path: string): View => (path === '/' ? 'title' : AWAY.test(path) ? 'away' : 'menu')
 
 const DUST = 16

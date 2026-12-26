@@ -377,6 +377,42 @@
 .board-shapes [data-tone='good'] { --tone: #2c8f56; }
 .board-shapes [data-tone='bad'] { --tone: #c63f30; }
 
+/* A coin to collect. */
+.board-coin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 12.5%;
+  height: 12.5%;
+  pointer-events: none;
+}
+
+.board-coin img {
+  width: 62%;
+  height: 62%;
+  filter: drop-shadow(0 0.4cqw 0.5cqw rgb(20 8 0 / 0.55));
+  animation: coin-shine 2.4s ease-in-out infinite;
+}
+
+.board-coin[data-taken] img {
+  animation: coin-taken 420ms cubic-bezier(0.3, 0, 0.6, 1) forwards;
+}
+
+@keyframes coin-shine {
+  50% {
+    transform: translateY(-5%) scale(1.06);
+  }
+}
+
+@keyframes coin-taken {
+  to {
+    transform: translateY(-120%) rotateY(540deg) scale(0.7);
+    opacity: 0;
+  }
+}
+
 /* Sits on the corner of the square, clear of the piece. */
 .badge {
   position: absolute;

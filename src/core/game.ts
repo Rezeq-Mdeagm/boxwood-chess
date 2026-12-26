@@ -97,20 +97,27 @@ export class Game {
   #chess: Chess | null
   /** Whether #chess has seen every move. A copy starts from its last position instead. */
   #whole = true
+  /** A practice board may leave out the kings. chess.js still decides how everything moves. */
+  readonly #loose: boolean
 
-  constructor(startFen: string = START_FEN) {
-    this.#chess = new Chess(startFen)
+  constructor(startFen: string = START_FEN, practice = false) {
+    this.#loose = practice
+    this.#chess = this.#setUp(startFen)
     this.startFen = startFen
   }
 
+  #setUp(fen: string): Chess {
+    return new Chess(fen, { skipValidation: this.#loose })
+  }
+
   get #position(): Chess {
-    return (this.#chess ??= new Chess(this.fenAt(this.ply)))
+    return (this.#chess ??= this.#setUp(this.fenAt(this.ply)))
   }
 
   /** chess.js with every move in memory, which counting repetitions needs. Replays the game if it has to. */
   get #history(): Chess {
     if (this.#whole && this.#chess) return this.#chess
-    const chess = new Chess(this.startFen)
+    const chess = this.#setUp(this.startFen)
     for (const { from, to, promotion } of this.#moves) chess.move({ from, to, ...(promotion ? { promotion } : {}) })
     this.#whole = true
     return (this.#chess = chess)
@@ -242,7 +249,7 @@ export class Game {
     const fields = this.fen.split(' ')
     fields[1] = fields[1] === 'w' ? 'b' : 'w'
     fields[3] = '-'
-    return new Game(fields.join(' '))
+    return new Game(fields.join(' '), this.#loose)
   }
 
   /** The position after the given number of half-moves. Zero is the starting position. */
@@ -355,7 +362,7 @@ export class Game {
 
   /** A separate copy of the game, up to a number of half-moves. Quick, however long the game is. */
   branch(ply: number = this.ply): Game {
-    const copy = new Game(this.startFen)
+    const copy = new Game(this.startFen, this.#loose)
     copy.#moves = this.#moves.slice(0, Math.max(0, ply))
     copy.#chess = null
     copy.#whole = false

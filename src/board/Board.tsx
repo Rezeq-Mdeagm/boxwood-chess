@@ -107,6 +107,7 @@ export const Board = memo(function Board(props: BoardProps) {
     premove = null,
     shapes = NO_SHAPES,
     badge = null,
+    coins,
     drawable = false,
     coordinates = 'inside',
     frame = 'none',
@@ -428,6 +429,11 @@ export const Board = memo(function Board(props: BoardProps) {
           ))}
           <div className="board-texture" aria-hidden="true" />
           <MoveMarks from={selected} type={selected ? board.get(selected)?.type : undefined} moves={reach} orientation={orientation} />
+          {coins?.map(({ square, taken }) => (
+            <span key={square} className="board-coin" data-taken={taken || undefined} style={{ transform: place(square, orientation) }} aria-hidden="true">
+              <img src="/menu/medal.webp" alt="" draggable={false} />
+            </span>
+          ))}
           <div className="board-pieces" ref={layer} aria-hidden="true">
             {pieces.map((piece) => (
               <BoardPiece

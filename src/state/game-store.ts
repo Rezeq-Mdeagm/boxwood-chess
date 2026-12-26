@@ -36,6 +36,10 @@ export interface LiveGame {
   helped: boolean
   /** The coach's mark for each move, or null when it isn't watching. */
   coach: (MoveLabel | null)[] | null
+  /** Started from a set position, so the result doesn't count toward the level. */
+  practice: boolean
+  /** The ending being practiced, if there is one. */
+  ending: string | null
 }
 
 interface GameStore {
@@ -95,6 +99,8 @@ export const toSaved = (live: LiveGame): SavedGame => ({
   ...(live.human ? { human: live.human } : {}),
   helped: live.helped,
   ...(live.coach ? { coach: live.coach } : {}),
+  ...(live.practice ? { practice: true } : {}),
+  ...(live.ending ? { ending: live.ending } : {}),
 })
 
 export const fromSaved = (saved: SavedGame): LiveGame | null => {
@@ -118,6 +124,8 @@ export const fromSaved = (saved: SavedGame): LiveGame | null => {
       ...(saved.human ? { human: saved.human } : {}),
       helped: Boolean(saved.helped),
       coach: saved.coach ?? null,
+      practice: Boolean(saved.practice),
+      ending: saved.ending ?? null,
     }
   } catch {
     return null
@@ -180,6 +188,7 @@ export interface NewGameOptions {
   /** Continue from an imported game or position. */
   game?: Game
   coach?: boolean
+  ending?: string
 }
 
 export const startGame = (options: NewGameOptions): void => {
@@ -201,6 +210,8 @@ export const startGame = (options: NewGameOptions): void => {
     // A game with the coach is practice, so it doesn't move the level.
     helped: Boolean(options.coach),
     coach: options.coach ? [] : null,
+    practice: Boolean(options.game),
+    ending: options.ending ?? null,
   }
   useGame.setState({ live, viewPly: null, orientation: options.human ?? 'w' })
   save(live)

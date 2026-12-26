@@ -8,6 +8,9 @@ import { countGame, resultFor, uncountGame } from '../state/stats.ts'
 import type { TimeControl } from '../core/index.ts'
 import { askCoach, watchCoach } from './coach.ts'
 import { engine } from './engine.ts'
+import { findEnding, setUpEnding } from '../learn/endings.ts'
+import type { Ending } from '../learn/endings.ts'
+import { recordEnding } from '../learn/learn-store.ts'
 import { findLevel } from './levels.ts'
 import { chooseMove, findHint } from './think.ts'
 
@@ -137,6 +140,7 @@ export const startComputerGame = (options: {
   /** Continue from this position instead of a new game. */
   game?: Game
   coach?: boolean
+  ending?: string
 }): void => {
   const you = useSettings.getState().name.trim() || 'You'
   const computer = computerName(options.level)
@@ -148,8 +152,19 @@ export const startComputerGame = (options: {
     players: options.human === 'w' ? { w: you, b: computer } : { w: computer, b: you },
     ...(options.game ? { game: options.game } : {}),
     ...(options.coach ? { coach: true } : {}),
+    ...(options.ending ? { ending: options.ending } : {}),
   })
 }
+
+/** Whether an ending went the way it was meant to. */
+export const endingDone = (live: Pick<LiveGame, 'ending' | 'human' | 'outcome'>): boolean => {
+  const goal = findEnding(live.ending ?? '')?.goal
+  return Boolean(goal && live.outcome) && (live.outcome?.winner === live.human || (goal === 'draw' && live.outcome?.winner === null))
+}
+
+/** Sets up an ending against the computer at full strength, with the coach watching. */
+export const startEnding = (ending: Ending): void =>
+  startComputerGame({ level: 8, human: ending.side, control: null, game: setUpEnding(ending), coach: true, ending: ending.id })
 
 let watching = false
 /** Connects the engine to the game. Called once, when the game screen first loads. */
@@ -167,7 +182,8 @@ export const watchGame = (): void => {
       useOpponent.setState({ nextLevel: null })
       if (live) uncountGame(live.id)
     }
-    if (event.type === 'end' && live?.mode === 'computer' && live.level && live.human) {
+    if (event.type === 'end' && live?.ending) recordEnding(live.ending, endingDone(live), live.game.moves.filter((move) => move.color === live.human).length)
+    else if (event.type === 'end' && live?.mode === 'computer' && live.level && live.human && !live.practice) {
       const nextLevel = countGame(live.id, live.level, resultFor(event.outcome, live.human), live.helped)
       useOpponent.setState({ nextLevel })
     }

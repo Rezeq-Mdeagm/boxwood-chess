@@ -28,6 +28,10 @@ const screens = {
   import: () => import('./screens/Import.tsx').then((module) => ({ default: module.Import })),
   credits: () => import('./screens/Credits.tsx').then((module) => ({ default: module.Credits })),
   review: () => import('./screens/Review.tsx').then((module) => ({ default: module.Review })),
+  learn: () => import('./screens/Learn.tsx').then((module) => ({ default: module.Learn })),
+  lesson: () => import('./screens/Lesson.tsx').then((module) => ({ default: module.LessonScreen })),
+  opening: () => import('./screens/Opening.tsx').then((module) => ({ default: module.OpeningScreen })),
+  finder: () => import('./screens/FindSquare.tsx').then((module) => ({ default: module.FindSquare })),
   game: () => import('./screens/GameScreen.tsx').then((module) => ({ default: module.GameScreen })),
 }
 
@@ -51,6 +55,10 @@ const Import = lazy(screens.import)
 const Credits = lazy(screens.credits)
 const Review = lazy(screens.review)
 const GameScreen = lazy(screens.game)
+const Learn = lazy(screens.learn)
+const Lesson = lazy(screens.lesson)
+const Opening = lazy(screens.opening)
+const FindSquare = lazy(screens.finder)
 
 const ROUTES: readonly [RegExp, ComponentType][] = [
   [/^\/$/, Home],
@@ -68,6 +76,10 @@ const ROUTES: readonly [RegExp, ComponentType][] = [
   [/^\/puzzles\/mistakes$/, MistakePuzzles],
   [/^\/puzzles\/mixed\/\w+$/, MixedPuzzles],
   [/^\/puzzles\/theme\/\w+$/, ThemePuzzles],
+  [/^\/learn(\/(openings|endings|squares))?$/, Learn],
+  [/^\/learn\/lesson\/[\w-]+$/, Lesson],
+  [/^\/learn\/opening\/[\w-]+(\/[\w-]+)?$/, Opening],
+  [/^\/learn\/find\/[wb]$/, FindSquare],
   [/^\/explore$/, Explore],
   [/^\/review\/[\w-]+$/, Review],
   [/^\/profile$/, Profile],

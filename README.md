@@ -126,6 +126,15 @@ Stockfish runs unmodified from `public/engine`.
 - The engine looks at each position for up to a quarter of a second, which takes under a minute for most games.
 - The coach looks at each of your moves before the computer answers, with the same labels. It stops the game at a mistake or a blunder so you can take it back, and points out what the computer threatens. It needs time, so games with the coach have no clock, and they don't move the auto level.
 
+**Learn**
+
+- 19 lessons with 62 tasks go from the first rook move to forks and pins. chess.js decides every move, any move that does the job counts, and a test proves that each task can be done in the number of moves it promises.
+- The first lessons leave the kings off the board, so nothing distracts from the piece being taught.
+- The opening trainer has 23 openings with 88 lines. The moves and names come from the Lichess list, and a test checks that every line ends in a named position of that list. The first time each move is shown with a reason, and after that it goes from memory.
+- Ten endings are played out against the engine at full strength, with the coach watching. The basic checkmates start from a new random position every time. Stockfish confirmed that every one of them is a win or a draw as promised.
+- Three stars mean no slips, two mean one or two, and one means it is done. Only the best result is kept.
+- Games that start from a set position, such as an ending or the end of an opening line, don't count for or against a level.
+
 **The menus**
 
 - Every menu is a place, not a page. One rendered table stays behind all of them, and the camera moves in when you open one. It is night there in the dark look and morning in the light look.

@@ -20,6 +20,10 @@ export interface SavedGame {
   human?: Color
   /** Hints or undo were used, so the game doesn't move the auto level. */
   helped?: boolean
+  /** Started from a set position, so the result says nothing about the level. */
+  practice?: boolean
+  /** The ending being practiced. */
+  ending?: string
   /** The coach is watching. Holds its mark for each move it has looked at. */
   coach?: (MoveLabel | null)[]
   /** Rating change from a rated online game, and the rating after it. */
