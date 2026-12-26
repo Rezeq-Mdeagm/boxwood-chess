@@ -8,7 +8,6 @@
   --strip: 44px;
   --deck: 60px;
   --eval: 0px;
-  --safe-y: calc(env(safe-area-inset-top) + env(safe-area-inset-bottom));
   --board-size: min(
     100vw - var(--side-pad) * 2,
     100dvh - var(--head) - var(--bar) * 2 - var(--strip) - var(--deck) - var(--eval) - var(--safe-y)
@@ -322,12 +321,28 @@
   }
 }
 
+/* Messages cover the move list for a moment, never the buttons under it. */
+.game ~ .toast {
+  bottom: calc(62px + env(safe-area-inset-bottom));
+}
+
 @media (min-width: 560px) and (orientation: landscape), (min-width: 900px) {
-  .game {
+  .game,
+  .game ~ .toast {
     --pad: clamp(6px, 2.2vmin, 28px);
     --panel: clamp(232px, 32vw, 380px);
     --eval: 0px;
     --board-size: min(100dvh - var(--pad) * 2 - var(--safe-y), 100vw - var(--panel) - var(--pad) * 3 - var(--eval));
+    --used: calc(var(--board-size) + var(--panel) + var(--pad));
+  }
+
+  .game[data-eval],
+  .game[data-eval] ~ .toast {
+    --eval: 18px;
+    --used: calc(var(--eval) + var(--board-size) + var(--panel) + var(--pad) * 1.4);
+  }
+
+  .game {
     grid-template:
       'eval board head' auto
       'eval board top' auto
@@ -343,7 +358,6 @@
   }
 
   .game[data-eval] {
-    --eval: 18px;
     column-gap: calc(var(--pad) * 0.7);
   }
 
@@ -356,7 +370,7 @@
     margin-right: 0;
   }
 
-  .game:not([data-eval]) > :not(.game-board, .game-eval) {
+  .game:not([data-eval]) > :not(.game-board, .game-eval, .sheet) {
     margin-left: var(--pad);
   }
 
@@ -390,11 +404,20 @@
     border-block: 1px solid var(--line);
   }
 
-  /* Messages appear over the side panel, never over the board. */
+  /* Messages appear over the move list, never over the board, a clock or a button. */
   .game ~ .toast {
-    right: 16px;
-    left: auto;
-    max-width: clamp(232px, 32vw, 380px);
+    --edge: calc((100vw - var(--used)) / 2);
+    top: 46dvh;
+    right: var(--edge);
+    bottom: auto;
+    left: calc(100vw - var(--edge) - var(--panel));
+  }
+
+  /* Menus open over the side panel, next to the button that opens them. */
+  .game > .sheet {
+    width: max(var(--panel), 320px);
+    margin: auto calc((100vw - var(--used)) / 2) var(--pad) auto;
+    border-radius: 18px;
   }
 
   .type-move {

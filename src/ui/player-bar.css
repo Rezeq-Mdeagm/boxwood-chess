@@ -48,6 +48,11 @@
   margin-right: -8px;
 }
 
+/* Dark pieces would sink into a dark background, so they get a thin pale edge there. */
+:root[data-look='dark'] .taken-piece[data-p^='b'] {
+  filter: drop-shadow(0 0 0.6px var(--ink)) drop-shadow(0 0 0.6px var(--ink));
+}
+
 .taken-piece[data-gap] {
   margin-left: 6px;
 }

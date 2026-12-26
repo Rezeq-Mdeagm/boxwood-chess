@@ -23,6 +23,8 @@
   --tap: 44px;
   --gap: 16px;
   --round: 10px;
+  /* Room taken by a notch and a home bar. */
+  --safe-y: calc(env(safe-area-inset-top) + env(safe-area-inset-bottom));
 }
 
 :root,

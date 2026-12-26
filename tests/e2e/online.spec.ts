@@ -313,7 +313,8 @@ test('everything fits on the screen, and nothing covers the board', async ({ bro
     await clear(white.page)
   }
   await white.page.getByRole('button', { name: 'Draw' }).click()
-  await expect(white.page.locator('.toast')).toHaveText('Draw offered')
+  await expect(white.page.getByRole('button', { name: 'Offered' })).toBeVisible()
+  await expect(white.page.locator('.game-bottom')).toContainText('offers a draw')
   await clear(white.page)
   await black.page.getByRole('button', { name: 'Decline' }).click()
   await black.page.getByRole('button', { name: 'Resign' }).click()

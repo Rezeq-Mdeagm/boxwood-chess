@@ -125,11 +125,15 @@ export const Sheet = ({
   className?: string
 }) => {
   const dialog = useRef<HTMLDialogElement>(null)
+  const opened = useRef(0)
   const heading = useId()
   useEffect(() => {
     const element = dialog.current
     if (!element) return
-    if (open && !element.open) element.showModal()
+    if (open && !element.open) {
+      element.showModal()
+      opened.current = performance.now()
+    }
     if (!open && element.open) element.close()
   }, [open])
   if (!open) return null
@@ -139,6 +143,14 @@ export const Sheet = ({
       className={`sheet ${className}`}
       aria-labelledby={heading}
       onClose={onClose}
+      onClickCapture={(event) => {
+        // The second half of a double tap on the button that opened this would press whatever is now under the finger.
+        const age = performance.now() - opened.current
+        if (event.detail > 0 && age < (event.detail > 1 ? 500 : 200)) {
+          event.stopPropagation()
+          event.preventDefault()
+        }
+      }}
       onClick={(event) => {
         // A click on the dialog itself is a click on the backdrop.
         if (event.target === event.currentTarget) onClose()

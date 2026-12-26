@@ -270,9 +270,8 @@ const act = async (action: string, body: Record<string, unknown> = {}): Promise<
 
 export const resignOnline = () => act('resign')
 export const offerDraw = async () => {
-  if (await act('draw', { step: 'offer' })) {
-    if (state().view?.row.status === 'active') showToast('Draw offered')
-  }
+  // The button and the note beside your name show it. A message would only repeat them.
+  if ((await act('draw', { step: 'offer' })) && state().view?.row.status === 'active') announce('Draw offered')
 }
 export const answerDraw = (yes: boolean) => act('draw', { step: yes ? 'accept' : 'decline' })
 export const claimWin = () => act('claim')

@@ -194,3 +194,43 @@ test.describe('fits the screen', () => {
     })
   }
 })
+
+test('the menu opens beside the board on a wide screen, and a double tap never presses an item', async ({ page }) => {
+  await startLocal(page)
+  await page.getByRole('button', { name: 'More' }).dblclick({ delay: 20 })
+  const menu = page.getByRole('dialog', { name: 'Game' })
+  await expect(menu).toBeVisible()
+  await expect(page).toHaveURL(/\/game$/)
+  await page.waitForTimeout(300)
+  const box = await menu.boundingBox()
+  const board = await page.locator('.board').first().boundingBox()
+  if (!box || !board) throw new Error('No menu or no board')
+  if ((page.viewportSize()?.width ?? 0) > 900) expect(box.x).toBeGreaterThan(board.x + board.width)
+  // After that moment, the items work as usual.
+  await menu.getByRole('button', { name: 'Type moves' }).click()
+  await expect(menu).toBeHidden()
+  await expect(page.getByPlaceholder('Type a move, such as Nf3')).toBeVisible()
+})
+
+test('messages never cover the board, a clock or a button', async ({ page, context }, info) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await startLocal(page, '10+0')
+  const sizes = info.project.name === 'phone' ? [[360, 740], [360, 600], [740, 360]] : [[1280, 800], [1024, 640], [1920, 1080]]
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width: width as number, height: height as number })
+    await page.getByRole('button', { name: 'More' }).click()
+    await page.getByRole('button', { name: 'Copy game (PGN)' }).click()
+    await expect(page.locator('.toast')).toHaveText('Game copied')
+    await page.locator('.toast').evaluate((toast) => Promise.all(toast.getAnimations().map((animation) => animation.finished)))
+    const covered = await page.evaluate(() => {
+      const toast = (document.querySelector('.toast') as HTMLElement).getBoundingClientRect()
+      return [...document.querySelectorAll<HTMLElement>('.board, .clock, .game-deck button, .game-head button, .player-name')]
+        .filter((item) => item.offsetParent)
+        .map((item) => ({ item, box: item.getBoundingClientRect() }))
+        .filter(({ box }) => box.left < toast.right - 1 && box.right > toast.left + 1 && box.top < toast.bottom - 1 && box.bottom > toast.top + 1)
+        .map(({ item }) => item.className)
+        .concat(toast.left < 0 || toast.right > innerWidth ? ['outside the screen'] : [])
+    })
+    expect(covered, `${width} x ${height}`).toEqual([])
+  }
+})

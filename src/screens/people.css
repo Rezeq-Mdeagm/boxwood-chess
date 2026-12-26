@@ -24,6 +24,10 @@
   margin-bottom: 4px;
 }
 
+.way-down {
+  font-weight: 650;
+}
+
 .name-field {
   display: grid;
   gap: 8px;
