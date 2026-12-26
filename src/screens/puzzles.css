@@ -86,7 +86,7 @@
   font: 700 1.125rem/1.2 var(--display);
 }
 
-.move-words-head > span:not(.mark, .muted) {
+.move-words-head > span:not(.pin, .muted) {
   font-weight: 650;
 }
 
@@ -371,7 +371,7 @@
   text-shadow: var(--stamped);
 }
 
-.group-tabs .mark {
+.group-tabs .pin {
   font-size: 1rem;
   text-shadow: none;
 }
@@ -505,7 +505,7 @@
   line-height: 1.2;
 }
 
-.record-facts dt .mark {
+.record-facts dt .pin {
   font-size: 0.75rem;
 }
 
@@ -598,7 +598,7 @@
 }
 
 @media (min-width: 1000px) {
-  .group-tabs .mark {
+  .group-tabs .pin {
     font-size: 1.125rem;
   }
 }

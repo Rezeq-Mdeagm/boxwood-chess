@@ -1,12 +1,13 @@
 import { memo, useMemo, useState } from 'react'
+import { MoveMark } from '../board/MoveMark.tsx'
 import { formatScore, isSlip, spokenScore, winChance } from '../core/index.ts'
 import type { Judged, MoveLabel, PlayedMove } from '../core/index.ts'
 import './eval-graph.css'
 
 const HEIGHT = 100
 
-/** The three kinds of slip differ in shape as well as color. */
-export const SlipMark = ({ kind }: { kind: MoveLabel }) => <i className="slip" data-kind={kind} aria-hidden="true" />
+/** The moments worth finding again: everything that went wrong, and everything special. */
+const worthShowing = (label: MoveLabel | null): label is MoveLabel => isSlip(label) || label === 'brilliant' || label === 'great'
 
 /**
  * The game as one picture: the pale part is White's chance of winning after each move.
@@ -62,9 +63,9 @@ export const EvalGraph = memo(function EvalGraph({
         </svg>
         {labels.map((label, index) => {
           const after = judged[index + 1]
-          return isSlip(label) && after && label ? (
+          return worthShowing(label) && after ? (
             <span key={index} className="graph-slip" style={{ left: `${((index + 1) / last) * 100}%`, top: `${(1 - winChance(after.score)) * 100}%` }}>
-              <SlipMark kind={label} />
+              <MoveMark kind={label} />
             </span>
           ) : null
         })}

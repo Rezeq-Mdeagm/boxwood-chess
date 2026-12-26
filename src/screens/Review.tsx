@@ -1,6 +1,8 @@
-import { Copy, Download, RotateCcw, Search, Swords } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Copy, Download, Play, RotateCcw, Search, Swords } from 'lucide-react'
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { BackIcon, FlipIcon, MoreIcon, UndoIcon } from '../menu/icons.tsx'
+import { MoveMark } from '../board/MoveMark.tsx'
+import { MARKS } from '../board/marks.ts'
 import { PlayBoard } from '../board/PlayBoard.tsx'
 import type { Badge, Shape } from '../board/types.ts'
 import {
@@ -9,6 +11,7 @@ import {
   chanceFor,
   colorName,
   describeOutcome,
+  explainMove,
   isSlip,
   kingSquare,
   parseUci,
@@ -17,8 +20,9 @@ import {
 } from '../core/index.ts'
 import type { Color, MoveInput, MoveLabel, PlayedMove, Square } from '../core/index.ts'
 import { startComputerGame } from '../engine/opponent.ts'
-import { EvalGraph, SlipMark } from '../review/EvalGraph.tsx'
+import { EvalGraph } from '../review/EvalGraph.tsx'
 import { useReview } from '../review/use-review.ts'
+import { VERDICTS, describeOther, describePlayed } from '../review/words.ts'
 import { goBack, navigate, usePath } from '../router.tsx'
 import { moveFeedback, signal } from '../sound/play.ts'
 import { announce, showToast } from '../state/announce.ts'
@@ -32,10 +36,30 @@ import { FitTitle } from '../ui/FitTitle.tsx'
 import { MoveList } from '../ui/MoveList.tsx'
 import { copyText, downloadText } from '../ui/share.ts'
 import { useBoardKeys } from '../ui/use-board-keys.ts'
+import { useOpening } from '../ui/use-opening.ts'
 import './game.css'
 import './review.css'
 
 const NO_SHAPES: readonly Shape[] = []
+
+/** Time to take in each move when the better line is played on the board. */
+const STEP = 1100
+
+/** The better moves, played on the board. `at` is how many of them have been made. */
+interface Demo {
+  ply: number
+  line: readonly PlayedMove[]
+  at: number
+}
+
+/** Turns "e2e4 e7e5" into moves on a copy of the game. */
+const playLine = (game: Game, ply: number, line: string): PlayedMove[] => {
+  const branch = game.branch(ply)
+  return line.split(' ').flatMap((uci) => {
+    const input = uci && parseUci(uci)
+    return (input && branch.play(input)) || []
+  })
+}
 
 export const Review = () => {
   const id = usePath().split('/')[2] ?? ''
@@ -64,24 +88,18 @@ export const Review = () => {
   return <Reviewing key={saved.id} saved={saved} />
 }
 
-const WORDS: Record<MoveLabel, string> = {
-  best: 'is the best move',
-  good: 'is a good move',
-  inaccuracy: 'is an inaccuracy',
-  mistake: 'is a mistake',
-  blunder: 'is a blunder',
-}
-
 const percent = (share: number): string => `${Math.round(share * 100)}%`
 
 const Reviewing = ({ saved }: { saved: SavedGame }) => {
   const game = useMemo(() => Game.fromPgn(saved.pgn), [saved])
-  const { judged, labels, done, problem, tryMove } = useReview(saved, game)
+  const { judged, labels, done, problem, accuracy, tryMove } = useReview(saved, game)
+  const opening = useOpening(game, game.ply)
   const theme = useTheme((state) => state.theme)
   const [ply, setPly] = useState(0)
   const [flipped, setFlipped] = useState(saved.human === 'b')
   const [menuOpen, setMenuOpen] = useState(false)
   const [retry, setRetry] = useState<{ ply: number; tried: PlayedMove | null; state: 'ask' | 'checking' | 'right' | 'wrong' | 'shown'; lost: number } | null>(null)
+  const [demo, setDemo] = useState<Demo | null>(null)
 
   const moves = game.moves
   const total = game.ply + 1
@@ -98,6 +116,7 @@ const Reviewing = ({ saved }: { saved: SavedGame }) => {
   const view = useCallback(
     (next: number | null) => {
       setRetry(null)
+      setDemo(null)
       setPly(next === null ? game.ply : Math.max(0, Math.min(game.ply, next)))
     },
     [game],
@@ -113,22 +132,27 @@ const Reviewing = ({ saved }: { saved: SavedGame }) => {
   const slip = isSlip(label)
 
   // The board shows the position after the move, or while trying again, the one before it.
-  const shownPly = retry ? retry.ply - 1 : ply
-  const fen = retry?.tried && retry.state !== 'wrong' ? retry.tried.fenAfter : game.fenAt(shownPly)
+  const shownPly = retry ? retry.ply - 1 : demo ? demo.ply - 1 : ply
+  const tried = retry?.tried && retry.state !== 'wrong' ? retry.tried : (demo?.line[demo.at - 1] ?? null)
+  const fen = tried ? tried.fenAfter : game.fenAt(shownPly)
   const turn = turnFromFen(fen)
-  const last = retry?.tried && retry.state !== 'wrong' ? retry.tried : (moves[shownPly - 1] ?? null)
+  const last = tried ?? moves[shownPly - 1] ?? null
   const lastMove = useMemo(() => (last ? { from: last.from, to: last.to } : null), [last])
   const better = before?.best ? parseUci(before.best) : null
+  const reply = after?.best ? parseUci(after.best) : null
   const shapes = useMemo<readonly Shape[]>(() => {
-    if (!better || !slip || (retry && retry.state !== 'shown')) return NO_SHAPES
-    return [{ from: better.from, to: better.to, tone: 'good' }]
-    // The best move is a new object on every render, so compare what it says.
+    if (!better || !slip || demo || (retry && retry.state !== 'shown')) return NO_SHAPES
+    const good: Shape = { from: better.from, to: better.to, tone: 'good' }
+    // Green is what was better. Red is what the mistake allows.
+    return retry || !reply ? [good] : [good, { from: reply.from, to: reply.to, tone: 'bad' }]
+    // The moves are new objects on every render, so compare what they say.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [before?.best, slip, retry?.state])
+  }, [before?.best, after?.best, slip, retry?.state, demo])
   const badge = useMemo<Badge | null>(() => {
+    if (demo) return demo.at === 1 && demo.line[0] ? { square: demo.line[0].to, kind: 'best' } : null
     if (retry) return retry.tried && retry.state !== 'checking' ? { square: retry.tried.to, kind: retry.state === 'wrong' ? 'wrong' : 'right' } : null
     return move && label ? { square: move.to, kind: label } : null
-  }, [retry, move, label])
+  }, [retry, demo, move, label])
 
   const position = useMemo(() => (retry ? game.branch(retry.ply - 1) : null), [game, retry?.ply]) // oxlint-disable-line react-hooks/exhaustive-deps
   const destinations = useMemo(() => position?.destinations(), [position])
@@ -142,10 +166,24 @@ const Reviewing = ({ saved }: { saved: SavedGame }) => {
 
   useEffect(() => {
     if (!ply || !move) return
-    announce(label ? `${nameOf(ply)} ${WORDS[label]}${slip && bestSan ? `. ${bestSan} was better` : ''}` : nameOf(ply))
+    announce(label ? `${nameOf(ply)} ${VERDICTS[label]}${slip && bestSan ? `. ${bestSan} was better` : ''}` : nameOf(ply))
     // Only when another move is chosen, not each time the review learns more.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [ply])
+
+  const showBetter = () => {
+    const line = playLine(game, ply - 1, before?.line || before?.best || '')
+    if (line.length) setDemo({ ply, line, at: 0 })
+  }
+  useEffect(() => {
+    if (!demo || demo.at >= demo.line.length) return
+    const timer = window.setTimeout(() => {
+      const next = demo.line[demo.at]
+      if (next) moveFeedback(next)
+      setDemo({ ...demo, at: demo.at + 1 })
+    }, demo.at ? STEP : 450)
+    return () => window.clearTimeout(timer)
+  }, [demo])
 
   const attempt = async (input: MoveInput) => {
     if (!retry || !position) return
@@ -186,7 +224,7 @@ const Reviewing = ({ saved }: { saved: SavedGame }) => {
         </IconButton>
         <FitTitle
           title={title}
-          note={problem ? "The engine couldn't start" : busy ? `Looking at move ${Math.ceil(Math.max(1, done) / 2)} of ${Math.ceil(game.ply / 2)}` : `Reviewed, ${resultCode(saved.outcome)}`}
+          note={problem ? "The engine couldn't start" : busy ? `Looking at move ${Math.ceil(Math.max(1, done) / 2)} of ${Math.ceil(game.ply / 2)}` : saved.outcome ? `Reviewed, ${resultCode(saved.outcome)}` : 'Reviewed'}
         />
         <BoardTools />
       </header>
@@ -214,28 +252,25 @@ const Reviewing = ({ saved }: { saved: SavedGame }) => {
       <div className="review-note" aria-live="polite">
         {retry ? (
           <RetryNote retry={retry} played={moves[retry.ply - 1]?.san ?? ''} best={bestSan} />
+        ) : demo ? (
+          <DemoNote demo={demo} game={game} startsWithBlack={offset === 1} firstNumber={firstNumber} />
         ) : ply === 0 ? (
-          <Summary labels={labels} moves={moves} saved={saved} />
+          <Summary labels={labels} moves={moves} saved={saved} accuracy={accuracy} opening={opening?.name ?? null} />
         ) : (
           move && (
             <>
               <h2>
-                {nameOf(ply)} {label ? WORDS[label] : ''}
+                {label && <MoveMark kind={label} />}
+                {nameOf(ply)} {label ? VERDICTS[label] : ''}
               </h2>
+              {label && before && after && <Reason game={game} ply={ply} slip={slip} better={before.best} reply={after.best} />}
               {label && before && after ? (
-                <p>
+                <p className="muted small">
                   {colorName(move.color)}'s winning chances{' '}
                   {percent(chanceFor(before.score, move.color)) === percent(chanceFor(after.score, move.color))
                     ? `stay at ${percent(chanceFor(after.score, move.color))}.`
                     : `go from ${percent(chanceFor(before.score, move.color))} to ${percent(chanceFor(after.score, move.color))}.`}
-                  {slip && bestSan ? (
-                    <>
-                      {' '}
-                      <strong>{bestSan}</strong> was better.
-                    </>
-                  ) : ply === game.ply && saved.outcome ? (
-                    ` ${describeOutcome(saved.outcome).detail}`
-                  ) : null}
+                  {ply === game.ply && saved.outcome ? ` ${describeOutcome(saved.outcome).detail}` : null}
                 </p>
               ) : (
                 <p className="muted">{problem ? 'Reload the page to try again.' : 'The engine gets to this move in a moment.'}</p>
@@ -268,6 +303,20 @@ const Reviewing = ({ saved }: { saved: SavedGame }) => {
               </button>
             )}
           </div>
+        ) : demo ? (
+          <div className="deck" data-over="">
+            <Button kind="primary" onClick={() => view(demo.ply)}>
+              Back to the review
+            </Button>
+            <button type="button" className="deck-btn" onClick={() => setDemo({ ...demo, at: 0 })}>
+              <Play aria-hidden="true" />
+              Again
+            </button>
+            <button type="button" className="deck-btn" onClick={() => playOn(demo.ply - 1, moves[demo.ply - 1]?.color ?? 'w')}>
+              <Swords aria-hidden="true" />
+              Play on
+            </button>
+          </div>
         ) : (
           <div className="deck" data-over="">
             <Button kind="primary" disabled={!nextSlip} onClick={() => view(nextSlip ?? 0)}>
@@ -277,9 +326,9 @@ const Reviewing = ({ saved }: { saved: SavedGame }) => {
               <RotateCcw aria-hidden="true" />
               Try again
             </button>
-            <button type="button" className="deck-btn" onClick={() => setFlipped(!flipped)}>
-              <FlipIcon />
-              Flip
+            <button type="button" className="deck-btn" disabled={!slip} onClick={showBetter}>
+              <Play aria-hidden="true" />
+              Show me
             </button>
             <button type="button" className="deck-btn" onClick={() => setMenuOpen(true)}>
               <MoreIcon />
@@ -293,10 +342,35 @@ const Reviewing = ({ saved }: { saved: SavedGame }) => {
         onClose={() => setMenuOpen(false)}
         saved={saved}
         fen={game.fenAt(ply)}
+        onFlip={() => setFlipped(!flipped)}
         onExplore={() => navigate(`/explore?game=${saved.id}&at=${ply}&side=${flipped ? 'b' : 'w'}`)}
         onPlay={() => playOn(ply, turnFromFen(game.fenAt(ply)))}
       />
     </main>
+  )
+}
+
+/** The better line in words, with the move on the board standing out. */
+const DemoNote = ({ demo, game, startsWithBlack, firstNumber }: { demo: Demo; game: Game; startsWithBlack: boolean; firstNumber: number }) => {
+  const { line, at, ply } = demo
+  const why = useMemo(() => (line[0] ? explainMove(game.branch(ply - 1), line[0], game.moves[ply - 2] ?? null).join(' ') : ''), [game, line, ply])
+  return (
+    <>
+      <h2>{line[0]?.san} was better</h2>
+      {why && <p>{why}</p>}
+      <p className="line">
+        {line.map((move, index) => {
+          const half = ply - 1 + index + (startsWithBlack ? 1 : 0)
+          const number = firstNumber + Math.floor(half / 2)
+          return (
+            <span key={index} data-now={index === at - 1 || undefined} data-later={index >= at || undefined}>
+              {move.color === 'w' ? `${number}. ` : index ? '' : `${number}… `}
+              {move.san}{' '}
+            </span>
+          )
+        })}
+      </p>
+    </>
   )
 }
 
@@ -343,52 +417,90 @@ const RetryNote = ({
   )
 }
 
-const NAMES: Record<MoveLabel, string> = {
-  best: 'Best',
-  good: 'Good',
-  inaccuracy: 'Inaccuracy',
-  mistake: 'Mistake',
-  blunder: 'Blunder',
+/** Why a move was good or bad, read off the board and the engine's best reply. */
+const Reason = ({ game, ply, slip, better, reply }: { game: Game; ply: number; slip: boolean; better: string | null; reply: string | null }) => {
+  // The board goes first. The words follow a moment later.
+  const at = useDeferredValue(ply)
+  const words = useMemo(() => {
+    if (!slip) return { good: describePlayed(game, at) }
+    return { answer: describeOther(game, at, reply), best: describeOther(game, at - 1, better, 1) }
+  }, [game, at, slip, better, reply])
+  if (!words || at !== ply) return null
+  if ('good' in words) return words.good ? <p>{words.good}</p> : null
+  return (
+    <>
+      {words.answer && (
+        <p>
+          It allows <strong>{words.answer.san}</strong>. {words.answer.text}
+        </p>
+      )}
+      {words.best && (
+        <p>
+          <strong>{words.best.san}</strong> was better. {words.best.text}
+        </p>
+      )}
+    </>
+  )
 }
 
 const Summary = ({
   labels,
   moves,
   saved,
+  accuracy,
+  opening,
 }: {
   labels: readonly (MoveLabel | null)[]
   moves: readonly PlayedMove[]
   saved: SavedGame
+  accuracy: Record<Color, number | null>
+  opening: string | null
 }) => {
   const count = (color: Color, label: MoveLabel) => labels.filter((entry, index) => entry === label && moves[index]?.color === color).length
+  const used = MOVE_LABELS.filter((label) => labels.includes(label))
   return (
-    <table className="tally">
-      <caption className="visually-hidden">How many moves of each kind</caption>
-      <thead>
-        <tr>
-          <td />
-          {MOVE_LABELS.map((label) => (
-            <th key={label} scope="col">
-              {isSlip(label) && <SlipMark kind={label} />}
-              {NAMES[label]}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {(['w', 'b'] as const).map((color) => (
-          <tr key={color}>
-            <th scope="row">
-              <span className="player-side" data-color={color} aria-hidden="true" />
-              <span>{saved.players[color]}</span>
-            </th>
-            {MOVE_LABELS.map((label) => (
-              <td key={label}>{count(color, label)}</td>
+    <div className="summary">
+      {opening && <p className="muted small">{opening}</p>}
+      <table className="tally">
+        <caption className="visually-hidden">How the moves were</caption>
+        <thead>
+          <tr>
+            <td />
+            {(['w', 'b'] as const).map((color) => (
+              <th key={color} scope="col">
+                <span className="tally-name">
+                  <span className="player-side" data-color={color} aria-hidden="true" />
+                  <span>{saved.players[color]}</span>
+                </span>
+              </th>
             ))}
           </tr>
-        ))}
-      </tbody>
-    </table>
+          <tr>
+            <th scope="row">Accuracy</th>
+            {(['w', 'b'] as const).map((color) => (
+              <th key={color} className="tally-accuracy">
+                {accuracy[color] === null ? '–' : `${Math.round(accuracy[color] as number)}%`}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {used.map((label) => (
+            <tr key={label}>
+              <th scope="row">
+                <MoveMark kind={label} />
+                <span>{MARKS[label].name}</span>
+              </th>
+              {(['w', 'b'] as const).map((color) => (
+                <td key={color} data-none={!count(color, label) || undefined}>
+                  {count(color, label)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
 
@@ -397,6 +509,7 @@ const ReviewMenu = ({
   onClose,
   saved,
   fen,
+  onFlip,
   onExplore,
   onPlay,
 }: {
@@ -404,6 +517,7 @@ const ReviewMenu = ({
   onClose: () => void
   saved: SavedGame
   fen: string
+  onFlip: () => void
   onExplore: () => void
   onPlay: () => void
 }) => {
@@ -415,6 +529,10 @@ const ReviewMenu = ({
   return (
     <Sheet title="Game" open={open} onClose={onClose}>
       <div className="menu">
+        <Button kind="quiet" onClick={act(onFlip)}>
+          <FlipIcon />
+          Flip the board
+        </Button>
         <Button kind="quiet" onClick={act(onExplore)}>
           <Search aria-hidden="true" />
           Explore this position with the engine

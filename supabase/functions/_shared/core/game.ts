@@ -227,6 +227,25 @@ export class Game {
     return this.#position.findPiece({ type: 'k', color })[0] ?? null
   }
 
+  /** The squares a side attacks this one from, whether or not those pieces could legally move here. */
+  attackers(square: Square, by: Color): Square[] {
+    return this.#position.attackers(square, by)
+  }
+
+  /** How many legal moves there are. Much quicker than listing them. */
+  countMoves(): number {
+    return this.#position.moves().length
+  }
+
+  /** The same position with the other side to move, which shows what that side threatens. Null while a king is in check. */
+  passed(): Game | null {
+    if (this.inCheck) return null
+    const fields = this.fen.split(' ')
+    fields[1] = fields[1] === 'w' ? 'b' : 'w'
+    fields[3] = '-'
+    return new Game(fields.join(' '))
+  }
+
   /** The position after the given number of half-moves. Zero is the starting position. */
   fenAt(ply: number): string {
     if (ply <= 0) return this.startFen

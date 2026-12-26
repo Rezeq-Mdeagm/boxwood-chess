@@ -28,12 +28,14 @@ const hash53 = (text: string): number => {
   return 4294967296 * (2097151 & h2) + (h1 >>> 0)
 }
 
+/** The last half-move that reached a named position, or 0. No named line in the list is longer than 40 half-moves. */
+export const openingDepth = (book: OpeningBook, game: Game, upToPly = game.ply): number => {
+  for (let ply = Math.min(upToPly, 40); ply > 0; ply -= 1) if (book[positionKey(game.fenAt(ply))]) return ply
+  return 0
+}
+
 /** The most specific named opening the game has reached so far. */
 export const findOpening = (book: OpeningBook, game: Game, upToPly = game.ply): Opening | null => {
-  // No named line in the list is longer than 40 half-moves.
-  for (let ply = Math.min(upToPly, 40); ply > 0; ply -= 1) {
-    const entry = book[positionKey(game.fenAt(ply))]
-    if (entry) return { eco: entry[0], name: entry[1] }
-  }
-  return null
+  const entry = book[positionKey(game.fenAt(openingDepth(book, game, upToPly)))]
+  return entry ? { eco: entry[0], name: entry[1] } : null
 }

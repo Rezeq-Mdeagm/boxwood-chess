@@ -1,4 +1,4 @@
-import type { ClockState, Color, Judged, Outcome, TimeControl } from '../core/index.ts'
+import type { ClockState, Color, Judged, MoveLabel, Outcome, TimeControl } from '../core/index.ts'
 import { readJson, writeJson } from './storage.ts'
 
 export type GameMode = 'computer' | 'local' | 'online' | 'import'
@@ -20,6 +20,8 @@ export interface SavedGame {
   human?: Color
   /** Hints or undo were used, so the game doesn't move the auto level. */
   helped?: boolean
+  /** The coach is watching. Holds its mark for each move it has looked at. */
+  coach?: (MoveLabel | null)[]
   /** Rating change from a rated online game, and the rating after it. */
   ratingChange?: number
   rating?: number

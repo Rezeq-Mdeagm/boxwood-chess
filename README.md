@@ -117,10 +117,14 @@ Stockfish runs unmodified from `public/engine`.
 - The explanations are read off the board, move by move: captures, forks, pins, skewers, opened lines, forced replies and threatened mates. When nothing certain can be said, they say less. A test compares them with the tags on real puzzles.
 - Earlier daily puzzles can be caught up on, but only today's keeps a streak going.
 
-**Review**
+**Review and coach**
 
-- A move is an inaccuracy when it gives away 5 points of winning chances out of 100, a mistake at 10 and a blunder at 15.
+- A move is an inaccuracy when it gives away 5 points of winning chances out of 100, a mistake at 10 and a blunder at 15. A mistake that lets the other side off the hook, without losing the game, is a missed chance.
+- Brilliant means the move gives something up, is as good as the best move, and the game wasn't won anyway. Great means nothing else came close, and it wasn't just taking back or taking something free. Book moves follow a named opening.
+- Accuracy uses the curve Lichess publishes for turning lost winning chances into a score, halfway between the plain average and the harmonic one, so one disaster shows.
+- Every mistake says what it allows, with a red arrow, and what was better, with a green one. "Show me" plays the better line on the board.
 - The engine looks at each position for up to a quarter of a second, which takes under a minute for most games.
+- The coach looks at each of your moves before the computer answers, with the same labels. It stops the game at a mistake or a blunder so you can take it back, and points out what the computer threatens. It needs time, so games with the coach have no clock, and they don't move the auto level.
 
 **The menus**
 

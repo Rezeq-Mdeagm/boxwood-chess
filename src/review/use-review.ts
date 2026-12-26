@@ -1,29 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Game, chanceLost, forWhite, labelMoves } from '../core/index.ts'
-import type { Judged, MoveInput, MoveLabel } from '../core/index.ts'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { accuracyOf, chanceLost, factsOf, labelMoves, openingDepth } from '../core/index.ts'
+import type { Color, Game, Judged, MoveFacts, MoveInput, MoveLabel } from '../core/index.ts'
 import { engine } from '../engine/engine.ts'
 import { saveToArchive } from '../state/archive.ts'
 import type { SavedGame } from '../state/archive.ts'
+import { useBook } from '../ui/use-opening.ts'
+import { judge, judgeEnd } from './judge.ts'
 
 /** Deep enough to catch what matters, short enough that a whole game takes well under a minute. */
-const LOOK = 'go depth 16 movetime 260'
-
-/** The last position of a game needs no engine. */
-const judgeEnd = (game: Game): Judged | null => {
-  const over = game.outcome()
-  if (!over || over.reason === 'threefold' || over.reason === 'fifty-moves') return over ? { score: { cp: 0, mate: null }, best: null } : null
-  return { score: over.winner ? { cp: null, mate: over.winner === 'w' ? 1 : -1 } : { cp: 0, mate: null }, best: null }
-}
-
+const LOOK = 'go depth 16 movetime 280'
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-
-const look = async (game: Game, ply: number, kind: 'analysis' | 'hint', go: string): Promise<Judged | null> => {
-  const result = await engine().search({ kind, moves: game.uciMoves.slice(0, ply), startFen: game.startFen, go })
-  const line = result?.lines[0]
-  if (!result || !line) return null
-  const turn = game.fenAt(ply).split(' ')[1] === 'b' ? 'b' : 'w'
-  return { score: forWhite(line, turn), best: result.best }
-}
 
 export interface Review {
   judged: readonly (Judged | null)[]
@@ -31,6 +17,8 @@ export interface Review {
   /** Positions looked at so far. */
   done: number
   problem: boolean
+  /** How well each side played, from 0 to 100. */
+  accuracy: Record<Color, number | null>
   /** Judges a different move in a position of this game. Resolves with how much of the winning chances it loses. */
   tryMove: (ply: number, move: MoveInput) => Promise<number | null>
 }
@@ -52,7 +40,7 @@ export const useReview = (saved: SavedGame, game: Game): Review => {
         const here = ply === game.ply ? judgeEnd(game) : null
         let answer = here
         while (!answer) {
-          answer = await look(game, ply, 'analysis', LOOK)
+          answer = await judge(game, ply, 'analysis', LOOK)
           if (stopped) return
           // Something more urgent, such as a retried move, had the engine for a moment.
           if (!answer) await wait(60)
@@ -73,7 +61,20 @@ export const useReview = (saved: SavedGame, game: Game): Review => {
   }, [saved, game, total])
 
   const moves = game.moves
-  const labels = useMemo(() => labelMoves(judged, moves), [judged, moves])
+  const book = useBook()
+  const known = useRef(new Map<number, MoveFacts>())
+  const labels = useMemo(() => {
+    const facts = (index: number) => {
+      let found = known.current.get(index)
+      if (!found) {
+        found = factsOf(game.branch(index), moves[index] as (typeof moves)[number], moves[index - 1] ?? null)
+        known.current.set(index, found)
+      }
+      return found
+    }
+    return labelMoves(judged, moves, { facts, book: book ? openingDepth(book, game) : 0 })
+  }, [judged, moves, game, book])
+  const accuracy = useMemo(() => ({ w: accuracyOf(judged, moves, 'w'), b: accuracyOf(judged, moves, 'b') }), [judged, moves])
 
   const tryMove = useCallback(
     async (ply: number, move: MoveInput) => {
@@ -82,11 +83,11 @@ export const useReview = (saved: SavedGame, game: Game): Review => {
       const played = before && branch.play(move)
       if (!before || !played) return null
       if (played.uci === before.best) return 0
-      const after = judgeEnd(branch) ?? (await look(branch, branch.ply, 'hint', 'go depth 18 movetime 500'))
+      const after = judgeEnd(branch) ?? (await judge(branch, branch.ply, 'hint', 'go depth 18 movetime 500', 1))
       return after ? chanceLost(before.score, after.score, played.color) : null
     },
     [game, judged],
   )
 
-  return { judged, labels, done: judged.filter(Boolean).length, problem, tryMove }
+  return { judged, labels, done: judged.filter(Boolean).length, problem, accuracy, tryMove }
 }

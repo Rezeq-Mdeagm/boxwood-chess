@@ -386,7 +386,7 @@
   pointer-events: none;
 }
 
-.badge .mark {
+.badge .pin {
   position: absolute;
   top: -19%;
   right: -19%;
@@ -396,11 +396,11 @@
   animation: badge-in 260ms cubic-bezier(0.2, 1.7, 0.4, 1);
 }
 
-.badge[data-edge] .mark {
+.badge[data-edge] .pin {
   right: 2%;
 }
 
-.badge[data-top] .mark {
+.badge[data-top] .pin {
   top: 2%;
 }
 

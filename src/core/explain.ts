@@ -96,16 +96,21 @@ export const bestCapture = (game: Game): (Spot & { gain: number }) | null => {
   return best
 }
 
-const forkFrom = (after: Game, from: Square, mover: Color): Spot[] | null => {
+/** What a piece attacks that is worth more than it, or that nothing protects. The most valuable comes first. */
+const targetsFrom = (after: Game, from: Square, mover: Color): Spot[] => {
   const mine = after.pieceAt(from)
-  if (!mine) return null
+  if (!mine) return []
   const targets: Spot[] = []
   for (const [square, piece] of after.board()) {
     if (piece.color === mover || piece.type === 'p' || !after.attackers(square, mover).includes(from)) continue
     const loose = !after.attackers(square, opposite(mover)).length
     if (piece.type === 'k' || worth(piece.type) > worth(mine.type) || loose) targets.push({ square, type: piece.type })
   }
-  targets.sort((a, b) => worth(b.type) - worth(a.type))
+  return targets.sort((a, b) => worth(b.type) - worth(a.type))
+}
+
+const forkFrom = (after: Game, from: Square, mover: Color): Spot[] | null => {
+  const targets = targetsFrom(after, from, mover)
   return targets.length > 1 ? targets : null
 }
 
@@ -221,6 +226,51 @@ const capturePhrase = (move: PlayedMove, facts: MoveFacts): string => {
   return facts.free ? `Takes the ${taken} on ${move.to}, which nothing protected.` : `Takes the ${taken} on ${move.to}.`
 }
 
+const CENTER = ['d4', 'e4', 'd5', 'e5']
+
+/** What a move without checks, captures or tricks is good for. */
+const quietReasons = (before: Game, move: PlayedMove): string[] => {
+  const after = new Game(move.fenAfter)
+  const mover = move.color
+  const enemy = opposite(mover)
+  const said: string[] = []
+  const piece = nameOf(move.piece)
+  const home = mover === 'w' ? '1' : '8'
+  const danger = before.passed()
+  const lost = danger && bestCapture(danger)
+  if (lost && move.piece !== 'k') {
+    if (lost.square === move.from && !exchange(after, move.to)) said.push(`Moves the ${piece} out of danger.`)
+    else if (lost.square !== move.from && !exchange(after, lost.square)) said.push(`Protects ${spotName(lost)}.`)
+  }
+  const [target] = targetsFrom(after, move.to, mover)
+  if (target && target.type !== 'k' && !exchange(after, move.to)) said.push(`${said.length ? 'It also attacks' : 'Attacks'} ${spotName(target)}.`)
+  if (said.length) return said
+  if (move.piece === 'p') {
+    const [file, rank] = place(move.to)
+    const ahead = [...after.board()].some(([square, other]) => {
+      const [otherFile, otherRank] = place(square)
+      return other.type === 'p' && other.color === enemy && Math.abs(otherFile - file) < 2 && (mover === 'w' ? otherRank > rank : otherRank < rank)
+    })
+    const steps = mover === 'w' ? 7 - rank : rank
+    if (!ahead && steps < 4) return [steps === 1 ? 'The pawn is one step from becoming a queen.' : `Pushes a pawn that no other pawn can stop. It needs ${steps} more steps to become a queen.`]
+    const freed = [...after.board()].flatMap(([square, own]) =>
+      own.color === mover && (own.type === 'b' || own.type === 'q') && square[1] === home && looksDown(after, square, own.type).some(({ passed }) => passed.includes(move.from))
+        ? [nameOf(own.type)]
+        : [],
+    )
+    const center = CENTER.includes(move.to)
+    if (center) said.push('Takes space in the center.')
+    if (freed.length && center) said.push(`It opens a line for the ${join([...new Set(freed)])}.`)
+    return said
+  }
+  if ((move.piece === 'n' || move.piece === 'b') && move.from[1] === home) return [`Brings the ${piece} into the game.`]
+  if (move.piece === 'r') {
+    const pawns = [...after.board()].filter(([square, other]) => other.type === 'p' && square[0] === move.to[0])
+    if (!pawns.length && move.from[0] !== move.to[0]) return [`Puts the rook on the open ${move.to[0]}-file.`]
+  }
+  return said
+}
+
 /** What a move does, from the most telling fact to the least. At most three sentences. */
 export const explainMove = (before: Game, move: PlayedMove, previous: PlayedMove | null = null, facts = factsOf(before, move, previous)): string[] => {
   if (move.mate) return ['Checkmate.', whyMate(move)].filter(Boolean)
@@ -257,6 +307,7 @@ export const explainMove = (before: Game, move: PlayedMove, previous: PlayedMove
     if (threat) said.push(`It threatens checkmate with ${threat.san}.`)
   }
   if (said.length < 3 && move.check && !facts.doubleCheck && opened?.target.type !== 'k' && !fork) said.push('It gives check, so the reply is limited.')
+  if (!said.length) said.push(...quietReasons(before, move))
   return said.slice(0, 3)
 }
 

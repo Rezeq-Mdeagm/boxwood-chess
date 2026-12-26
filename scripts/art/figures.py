@@ -18,6 +18,10 @@ parser.add_argument("--scale", type=float, default=1.0)
 options = parser.parse_args()
 
 
+# How tall the pawn is.
+PAWN = 1.0
+
+
 def stage(width, height, key=1.0, glass=False, shiny=False):
     """A dark room with a warm lamp on the left, a cool one behind on the right, and two tall windows to mirror."""
     kit.new_scene(round(width * options.scale), round(height * options.scale), options.samples, transparent=True, exposure=0.15, bounces=12 if glass else 8)
@@ -115,6 +119,68 @@ def mode_puzzles():
     kit.render(f"{options.out}/puzzles.png")
 
 
+def book(size, cover, pages, ring, base, turn):
+    """A leather book lying flat, with its spine to the front."""
+    wide, deep, high = size
+    across, along = math.cos(turn), math.sin(turn)
+    spin = (0, 0, turn)
+
+    def at(x, y, z):
+        return (base[0] + x * across - y * along, base[1] + x * along + y * across, base[2] + z)
+
+    for z in (0.02, high - 0.02):
+        kit.box((wide, deep, 0.04), cover, at(0, 0, z), 0.014, rotation=spin)
+    kit.box((wide, 0.1, high), cover, at(0, -deep / 2 + 0.03, high / 2), 0.045, 6, rotation=spin)
+    kit.box((wide - 0.08, deep - 0.1, high - 0.07), pages, at(0, 0.01, high / 2), 0.004, rotation=spin)
+    for x in (-0.36, -0.29, 0.29, 0.36):
+        kit.box((0.022, 0.112, high + 0.012), ring, at(x * wide, -deep / 2 + 0.03, high / 2), 0.01, rotation=spin)
+
+
+def mode_learn():
+    """A pawn that has done its reading."""
+    width, height = 480, 480
+    stage(width, height, 1.1)
+    gold = kit.brass("bands", "#e2ab48", 0.24)
+    pages = kit.wood("pages", "#f6ebd0", "#cdb98c", "X", seed=4.0, size=0.5, rough=0.8, coat=0.0)
+    leather = lambda name, color: kit.plain(name, color, 0.4, coat=0.35)  # noqa: E731
+    book((1.62, 1.16, 0.3), leather("green", "#1c5a3c"), pages, gold, (0.02, 0, 0), 0.16)
+    book((1.46, 1.06, 0.25), leather("red", "#8a241d"), pages, gold, (-0.04, 0, 0.3), -0.13)
+    kit.piece("p", kit.wood("light", "#ecc386", "#a0672c", "Z", seed=0.6, rough=0.3, coat=0.5), (0, 0, 0.55), 0.0, 1.0)
+    cap = kit.plain("cap", "#20262e", 0.55, coat=0.15)
+    top = 0.55 + PAWN
+    tip = (0.05, 0.02, -0.03)
+    kit.lathe([(0.0, -0.05), (0.2, -0.05), (0.205, -0.17), (0.19, -0.17), (0.18, -0.06), (0, -0.06)], cap, (0, 0, top))
+    kit.box((0.62, 0.62, 0.035), cap, (0, 0, top - 0.035), 0.01, rotation=(tip[0], tip[1], math.radians(38)))
+    kit.sphere(0.03, gold, (0, 0, top - 0.005))
+    kit.box((0.34, 0.016, 0.014), gold, (0.17, -0.1, top - 0.012), 0.005, rotation=(0, 0.03, math.radians(-31)))
+    kit.lathe([(0.0, 0.0), (0.014, 0.0), (0.016, -0.12), (0.03, -0.14), (0.04, -0.27), (0, -0.27)], gold, (0.31, -0.19, top - 0.02), 24)
+    look(width, height, top + 0.06, low=-0.12)
+    kit.render(f"{options.out}/learn.png")
+
+
+def trophy():
+    width, height = 520, 520
+    stage(width, height, shiny=True)
+    # The bowl mirrors whatever stands in front of it, so give it two bright windows to show.
+    kit.area((-2.6, -4.4, 1.9), (0, 0, 0.9), "#ffe2b0", 190, 1.3, 3.0)
+    kit.area((2.0, -5.0, 1.2), (0, 0, 0.9), "#ffd9a0", 90, 0.8, 2.6)
+    gold = kit.brass("gold", "#f6c25a", 0.27, worn=0.12)
+    pedestal(walnut(5.0), kit.brass("ring", "#e2ab48", 0.24), radius=0.46)
+    cup = [(0, 0), (0.33, 0), (0.345, 0.02), (0.335, 0.05), (0.24, 0.09), (0.11, 0.17), (0.075, 0.27), (0.08, 0.33), (0.135, 0.36), (0.145, 0.39), (0.135, 0.42)]
+    cup += [(0.085, 0.45), (0.12, 0.49), (0.3, 0.57), (0.43, 0.72), (0.5, 0.92), (0.525, 1.16), (0.53, 1.36), (0.565, 1.39), (0.57, 1.42), (0.555, 1.44)]
+    cup += [(0.5, 1.42), (0.485, 1.16), (0.44, 0.9), (0.34, 0.72), (0.2, 0.62), (0, 0.6)]
+    kit.lathe(cup, gold, around=160)
+    kit.lathe([(0.52, 1.18), (0.54, 1.19), (0.545, 1.205), (0.54, 1.22), (0.52, 1.23)], gold, around=160)
+    for side in (-1, 1):
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.25, minor_radius=0.034, major_segments=72, minor_segments=20, location=(side * 0.63, 0, 1.02), rotation=(math.pi / 2, 0, 0))
+        ring = bpy.context.active_object
+        ring.scale = (0.86, 1.12, 1)
+        bpy.ops.object.shade_smooth()
+        ring.data.materials.append(gold)
+    look(width, height, 1.5, low=-0.36)
+    kit.render(f"{options.out}/trophy.png")
+
+
 def lone_king(name, light, dark, seed):
     """One king of either army, for the screens where two players meet."""
     width, height = 320, 560
@@ -157,6 +223,8 @@ FIGURES = {
     "computer": mode_computer,
     "people": mode_people,
     "puzzles": mode_puzzles,
+    "learn": mode_learn,
+    "trophy": trophy,
     "king-w": lambda: lone_king("king-w", "#ecc386", "#a0672c", 0.6),
     "king-b": lambda: lone_king("king-b", "#4f2e1e", "#1b0c07", 2.3),
     "white-won": lambda: ending("white-won", "white", "black"),

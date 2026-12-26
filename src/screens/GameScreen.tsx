@@ -1,6 +1,6 @@
-import { Copy, Download, Flag, Gauge, Handshake, Keyboard, Plus } from 'lucide-react'
+import { Copy, Download, Flag, Gauge, GraduationCap, Handshake, Keyboard, Plus } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { BackIcon, FlipIcon, HintIcon, MoreIcon, ReviewIcon, UndoIcon } from '../menu/icons.tsx'
+import { BackIcon, FlipIcon, HintIcon, MoreIcon, NextIcon, ReviewIcon, UndoIcon } from '../menu/icons.tsx'
 import { PlayBoard } from '../board/PlayBoard.tsx'
 import type { BoardHandle, Shape } from '../board/types.ts'
 import {
@@ -23,6 +23,7 @@ import {
   useOpponent,
   watchGame,
 } from '../engine/opponent.ts'
+import { playAnyway, showBetter, useCoach } from '../engine/coach.ts'
 import { useEvaluation } from '../engine/use-evaluation.ts'
 import { goBack, navigate } from '../router.tsx'
 import { endMusic, moveFeedback, signal } from '../sound/play.ts'
@@ -36,6 +37,7 @@ import {
   playMove,
   resign,
   resumeClock,
+  setCoach,
   startGame,
   undoDepth,
   undoMove,
@@ -47,6 +49,7 @@ import { useSettings } from '../state/settings.ts'
 import { useTheme } from '../state/theme-store.ts'
 import { BoardTools } from '../ui/BoardTools.tsx'
 import { Button, ConfirmButton, IconButton, Sheet } from '../ui/controls.tsx'
+import { CoachNote, useCoachView } from '../ui/CoachNote.tsx'
 import { EvalBar } from '../ui/EvalBar.tsx'
 import { FitTitle } from '../ui/FitTitle.tsx'
 import { MoveList } from '../ui/MoveList.tsx'
@@ -75,8 +78,10 @@ const Playing = ({ live }: { live: LiveGame }) => {
   const { viewPly, orientation } = useGame()
   const theme = useTheme((state) => state.theme)
   const turnBoard = useSettings((state) => state.turnBoard)
-  const showEval = useSettings((state) => state.evalBar)
+  // The coach needs the engine for itself, and says more than a bar does.
+  const showEval = useSettings((state) => state.evalBar) && !live.coach
   const opponent = useOpponent()
+  const { asking, shown: betterShown } = useCoach()
   const [menuOpen, setMenuOpen] = useState(false)
   const [typing, setTyping] = useState(false)
   const board = useRef<BoardHandle>(null)
@@ -145,6 +150,9 @@ const Playing = ({ live }: { live: LiveGame }) => {
   const balance = useMemo(() => materialBalance(fen), [fen])
   const opening = useOpening(game, ply)
 
+  const coach = useCoachView(live, ply, atLive)
+  const stopped = Boolean(live.coach && asking === moves.length && playing)
+
   const onMove = useCallback((move: MoveInput, at?: number) => {
     // Picking up a piece while the clock is waiting starts it again.
     if (useGame.getState().live?.paused) resumeClock()
@@ -172,7 +180,7 @@ const Playing = ({ live }: { live: LiveGame }) => {
   const first = turnFromFen(game.startFen)
 
   return (
-    <main className="game" data-eval={showEval || undefined}>
+    <main className="game" data-eval={showEval || undefined} data-coach={(live.coach && playing) || undefined}>
       <header className="game-head">
         <IconButton label="Back" onClick={() => goBack('/')}>
           <BackIcon />
@@ -206,7 +214,8 @@ const Playing = ({ live }: { live: LiveGame }) => {
           check={check}
           mate={Boolean(shown?.mate)}
           hint={hintSquares}
-          shapes={hintShapes}
+          shapes={hint?.step === 2 ? hintShapes : coach.shapes}
+          badge={coach.badge}
           drawable
           coordinates={theme.coordinates}
           frame={theme.frame}
@@ -215,6 +224,9 @@ const Playing = ({ live }: { live: LiveGame }) => {
         />
       </div>
       <div className="game-bottom">{bar(orientation)}</div>
+      {live.coach && playing && (
+        <CoachNote live={live} ply={ply} atLive={atLive} hint={hint?.step === 2 ? { from: hint.from as Square, to: hint.to as Square } : null} />
+      )}
       {live.outcome && (
         <ResultPanel
           outcome={live.outcome}
@@ -233,6 +245,7 @@ const Playing = ({ live }: { live: LiveGame }) => {
           current={ply}
           live={atLive}
           onView={viewMove}
+          {...(live.coach ? { marks: live.coach } : {})}
           startsWithBlack={first === 'b'}
           firstNumber={Number(game.startFen.split(' ')[5]) || 1}
           liveLabel={playing ? 'Return to game' : 'Go to the end'}
@@ -259,6 +272,20 @@ const Playing = ({ live }: { live: LiveGame }) => {
             <button type="button" className="deck-btn" onClick={() => setMenuOpen(true)}>
               <MoreIcon />
               More
+            </button>
+          </div>
+        ) : stopped ? (
+          <div className="deck" data-over="">
+            <Button kind="primary" onClick={undoMove}>
+              Take it back
+            </Button>
+            <button type="button" className="deck-btn" disabled={betterShown} onClick={showBetter}>
+              <HintIcon />
+              Show better
+            </button>
+            <button type="button" className="deck-btn" onClick={playAnyway}>
+              <NextIcon />
+              Keep it
             </button>
           </div>
         ) : (
@@ -330,7 +357,7 @@ const Thinking = () => (
 const LevelNews = ({ live, next }: { live: LiveGame; next: number | null }) => {
   const autoLevel = useSettings((state) => state.autoLevel)
   if (!autoLevel || !live.level || !next) return null
-  if (live.helped) return <p>You used a hint or undo, so your level stays the same.</p>
+  if (live.helped) return <p>{live.coach ? 'The coach helped' : 'You used a hint or undo'}, so your level stays the same.</p>
   if (next === live.level) return null
   return (
     <p>
@@ -344,7 +371,7 @@ const rematch = (live: LiveGame, nextLevel: number | null) => {
   if (live.mode === 'computer' && live.human) {
     const { side } = useSettings.getState()
     const human = side === 'random' ? (live.human === 'w' ? 'b' : 'w') : live.human
-    startComputerGame({ level: nextLevel ?? live.level ?? 1, human, control: live.control })
+    startComputerGame({ level: nextLevel ?? live.level ?? 1, human, control: live.control, coach: Boolean(live.coach) })
   } else {
     startGame({ mode: 'local', players: live.players, control: live.control })
   }
@@ -407,10 +434,18 @@ const GameMenu = ({
             )}
           </>
         )}
-        <Button kind="quiet" onClick={act(() => useSettings.getState().set({ evalBar: !showEval }))}>
-          <Gauge aria-hidden="true" />
-          {showEval ? 'Hide the evaluation bar' : 'Show the evaluation bar'}
-        </Button>
+        {computer && playing && !live.control && (
+          <Button kind="quiet" onClick={act(() => setCoach(!live.coach))}>
+            <GraduationCap aria-hidden="true" />
+            {live.coach ? 'Play on without the coach' : 'Ask the coach to watch'}
+          </Button>
+        )}
+        {!live.coach && (
+          <Button kind="quiet" onClick={act(() => useSettings.getState().set({ evalBar: !showEval }))}>
+            <Gauge aria-hidden="true" />
+            {showEval ? 'Hide the evaluation bar' : 'Show the evaluation bar'}
+          </Button>
+        )}
         <hr />
         <Button
           kind="quiet"

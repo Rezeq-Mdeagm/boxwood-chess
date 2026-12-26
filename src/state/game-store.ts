@@ -12,7 +12,7 @@ import {
   timeLeft,
   timeoutOutcome,
 } from '../core/index.ts'
-import type { ClockState, Color, MoveInput, Outcome, PlayedMove, TimeControl } from '../core/index.ts'
+import type { ClockState, Color, MoveInput, MoveLabel, Outcome, PlayedMove, TimeControl } from '../core/index.ts'
 import { readCurrent, saveToArchive, writeCurrent } from './archive.ts'
 import type { GameMode, SavedGame } from './archive.ts'
 import { newId } from './storage.ts'
@@ -34,6 +34,8 @@ export interface LiveGame {
   level?: number
   human?: Color
   helped: boolean
+  /** The coach's mark for each move, or null when it isn't watching. */
+  coach: (MoveLabel | null)[] | null
 }
 
 interface GameStore {
@@ -92,6 +94,7 @@ export const toSaved = (live: LiveGame): SavedGame => ({
   ...(live.level ? { level: live.level } : {}),
   ...(live.human ? { human: live.human } : {}),
   helped: live.helped,
+  ...(live.coach ? { coach: live.coach } : {}),
 })
 
 export const fromSaved = (saved: SavedGame): LiveGame | null => {
@@ -114,6 +117,7 @@ export const fromSaved = (saved: SavedGame): LiveGame | null => {
       ...(saved.level ? { level: saved.level } : {}),
       ...(saved.human ? { human: saved.human } : {}),
       helped: Boolean(saved.helped),
+      coach: saved.coach ?? null,
     }
   } catch {
     return null
@@ -175,6 +179,7 @@ export interface NewGameOptions {
   human?: Color
   /** Continue from an imported game or position. */
   game?: Game
+  coach?: boolean
 }
 
 export const startGame = (options: NewGameOptions): void => {
@@ -193,7 +198,9 @@ export const startGame = (options: NewGameOptions): void => {
     outcome: options.game?.outcome() ?? null,
     ...(options.level ? { level: options.level } : {}),
     ...(options.human ? { human: options.human } : {}),
-    helped: false,
+    // A game with the coach is practice, so it doesn't move the level.
+    helped: Boolean(options.coach),
+    coach: options.coach ? [] : null,
   }
   useGame.setState({ live, viewPly: null, orientation: options.human ?? 'w' })
   save(live)
@@ -262,7 +269,7 @@ export const undoMove = (): boolean => {
   const clock: ClockState | null =
     live.clock && times ? { ...times, running: ply >= FREE_PLIES ? live.game.turn : null, since: now } : null
   update(
-    { clock, paused: null, outcome: null, helped: true, clockHistory: live.clockHistory.slice(0, ply) },
+    { clock, paused: null, outcome: null, helped: true, clockHistory: live.clockHistory.slice(0, ply), coach: live.coach?.slice(0, ply) ?? null },
     { viewPly: null },
   )
   emit({ type: 'undo' })
@@ -280,6 +287,21 @@ export const resign = (color: Color): void => endGame({ winner: opposite(color),
 export const agreeDraw = (): void => endGame({ winner: null, reason: 'agreement' })
 export const markHelped = (): void => {
   if (!useGame.getState().live?.helped) update({ helped: true })
+}
+
+/** The coach comes to watch, or leaves. */
+export const setCoach = (on: boolean): void => {
+  update(on ? { coach: [], helped: true } : { coach: null })
+  emit({ type: 'resume' })
+}
+
+/** The coach's mark for one move. `ply` counts from 1. */
+export const setMark = (ply: number, label: MoveLabel): void => {
+  const { live } = useGame.getState()
+  if (!live?.coach) return
+  const coach = Array.from({ length: Math.max(live.coach.length, ply) }, (_, index) => live.coach?.[index] ?? null)
+  coach[ply - 1] = label
+  update({ coach })
 }
 
 export const pauseClock = (): void => {

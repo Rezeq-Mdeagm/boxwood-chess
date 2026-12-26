@@ -47,7 +47,12 @@ export const Computer = () => {
   }
   const start = () => {
     settings.set({ control })
-    startComputerGame({ level: settings.level, human: pickSide(settings.side), control: parseControl(control) })
+    startComputerGame({
+      level: settings.level,
+      human: pickSide(settings.side),
+      control: settings.coach ? null : parseControl(control),
+      coach: settings.coach,
+    })
     navigate('/game')
   }
 
@@ -120,7 +125,13 @@ export const Computer = () => {
             value={settings.side}
             onChange={(side) => settings.set({ side })}
           />
-          <TimePicker value={control} onChange={setControl} />
+          <Switch
+            label="Play with the coach"
+            note="It explains every move, warns you of danger and stops you before a big mistake. There is no clock."
+            checked={settings.coach}
+            onChange={(coach) => settings.set({ coach })}
+          />
+          {!settings.coach && <TimePicker value={control} onChange={setControl} />}
           <div>
             <Choices legend="Pace" options={PACES} value={settings.pace} onChange={(pace) => settings.set({ pace })} />
             <p className="muted small level-pace">

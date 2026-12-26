@@ -131,3 +131,28 @@ describe('explaining real puzzles', () => {
     expect(share('quietMove', (facts, move) => markMove(move, facts) === 'tricky')).toBeGreaterThan(0.7)
   }, 120_000)
 })
+
+describe('quiet moves', () => {
+  const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+  it('says what an opening move is for', () => {
+    expect(say(START, 'e2e4')).toBe('Takes space in the center. It opens a line for the queen and bishop.')
+    expect(say(START, 'g1f3')).toBe('Brings the knight into the game.')
+    // Nothing certain to say about this one.
+    expect(say(START, 'h2h3')).toBe('')
+  })
+
+  it('sees a piece being rescued, protected or attacked', () => {
+    // The pawn on d4 attacks the knight on c3.
+    expect(say('4k3/8/8/8/3p4/2N5/8/4K3 w - - 0 1', 'c3a2')).toBe('Moves the knight out of danger.')
+    expect(say('4k3/8/8/6b1/8/8/3N4/2K4R w - - 0 1', 'h1h2')).toBe('')
+    expect(say('4k3/8/8/4p3/8/2n5/8/R3KN2 b - - 0 1', 'c3d5')).toBe('')
+    expect(say('4k3/8/5r2/8/8/8/3B4/4K3 w - - 0 1', 'd2c3')).toBe('Attacks the rook on f6.')
+    expect(say('r3k3/8/8/8/N7/8/8/1R2K3 w - - 0 1', 'b1b4')).toBe('Protects the knight on a4.')
+  })
+
+  it('knows open files and pawns that nothing can stop', () => {
+    expect(say('4k3/ppp2ppp/8/8/8/8/PPP2PPP/R3K3 w - - 0 1', 'a1d1')).toBe('Puts the rook on the open d-file.')
+    expect(say('8/4k3/8/P7/8/8/8/4K3 w - - 0 1', 'a5a6')).toBe('Pushes a pawn that no other pawn can stop. It needs 2 more steps to become a queen.')
+    expect(say('8/4k3/P7/8/8/8/8/4K3 w - - 0 1', 'a6a7')).toBe('The pawn is one step from becoming a queen.')
+  })
+})

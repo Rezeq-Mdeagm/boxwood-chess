@@ -15,6 +15,8 @@ export interface Settings {
   evalBar: boolean
   turnBoard: boolean
   autoLevel: boolean
+  /** The coach watches games against the computer. */
+  coach: boolean
   view3d: boolean
   name: string
   level: number
@@ -31,6 +33,7 @@ export const DEFAULT_SETTINGS: Settings = {
   evalBar: false,
   turnBoard: false,
   autoLevel: false,
+  coach: false,
   view3d: false,
   name: '',
   level: 1,

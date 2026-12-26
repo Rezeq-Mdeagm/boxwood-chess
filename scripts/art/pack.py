@@ -61,6 +61,8 @@ IMAGES = {
     "computer": ("figures", 230, 84),
     "people": ("figures", 330, 84),
     "puzzles": ("figures", 170, 84),
+    "learn": ("figures", 290, 84),
+    "trophy": ("figures", 330, 84),
     "king-w": ("figures", 210, 84),
     "king-b": ("figures", 210, 84),
     "white-won": ("figures", 520, 84),
@@ -68,7 +70,7 @@ IMAGES = {
     "draw": ("figures", 520, 84),
 }
 BRIGHTER = {"gold": 1.06, "tile-gold": 1.06, "nameplate": 1.05, "medal": 1.1}
-TRIMMED = ("king-w", "king-b", "computer", "people", "puzzles", "white-won", "black-won", "draw")
+TRIMMED = ("learn", "trophy", "king-w", "king-b", "computer", "people", "puzzles", "white-won", "black-won", "draw")
 RENDERED_AS = {"plank": "plank-dark", "tile": "tile-dark"}
 
 total = 0

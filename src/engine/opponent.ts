@@ -6,6 +6,7 @@ import type { LiveGame } from '../state/game-store.ts'
 import { useSettings } from '../state/settings.ts'
 import { countGame, resultFor, uncountGame } from '../state/stats.ts'
 import type { TimeControl } from '../core/index.ts'
+import { askCoach, watchCoach } from './coach.ts'
 import { engine } from './engine.ts'
 import { findLevel } from './levels.ts'
 import { chooseMove, findHint } from './think.ts'
@@ -48,6 +49,11 @@ export const considerReply = async (): Promise<void> => {
     return
   }
   const asked = stamp(live)
+  if (live.coach) {
+    // The coach looks at the player's move first, and may ask whether it should stand.
+    const goOn = await askCoach(live).catch(() => true)
+    if (id !== latest || !goOn) return
+  }
   const began = performance.now()
   useOpponent.setState({ thinking: true, problem: null })
   let uci: string | null = null
@@ -130,6 +136,7 @@ export const startComputerGame = (options: {
   control: TimeControl | null
   /** Continue from this position instead of a new game. */
   game?: Game
+  coach?: boolean
 }): void => {
   const you = useSettings.getState().name.trim() || 'You'
   const computer = computerName(options.level)
@@ -140,6 +147,7 @@ export const startComputerGame = (options: {
     control: options.control,
     players: options.human === 'w' ? { w: you, b: computer } : { w: computer, b: you },
     ...(options.game ? { game: options.game } : {}),
+    ...(options.coach ? { coach: true } : {}),
   })
 }
 
@@ -165,5 +173,6 @@ export const watchGame = (): void => {
     }
     void considerReply()
   })
+  watchCoach()
   void considerReply()
 }

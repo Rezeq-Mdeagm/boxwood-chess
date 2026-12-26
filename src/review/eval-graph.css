@@ -60,30 +60,10 @@
 
 .graph-slip {
   position: absolute;
-  margin: -6px;
-  pointer-events: none;
+  translate: -50% -50%;
+  font-size: 0.5625rem;
   line-height: 0;
-}
-
-/* Circle, diamond and square, each with a pale ring so it shows on both halves. */
-.slip {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  background: #b98200;
-}
-
-.slip[data-kind='mistake'] {
-  border-radius: 2px;
-  background: #d4611f;
-  transform: rotate(45deg) scale(0.86);
-}
-
-.slip[data-kind='blunder'] {
-  border-radius: 2px;
-  background: #b3261a;
+  pointer-events: none;
 }
 
 .graph-tip {

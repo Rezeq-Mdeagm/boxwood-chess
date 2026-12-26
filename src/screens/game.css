@@ -5,6 +5,9 @@
   --side-pad: 0px;
   --head: 50px;
   --bar: 46px;
+  --bar-2: var(--bar);
+  /* The coach's note, when there is one. */
+  --note: 0px;
   --strip: 44px;
   /* The shelf at the bottom reaches down behind a home bar. */
   --deck: calc(64px + env(safe-area-inset-bottom));
@@ -14,7 +17,7 @@
   isolation: isolate;
   --board-size: min(
     100vw - var(--side-pad) * 2,
-    100dvh - var(--head) - var(--bar) * 2 - var(--strip) - var(--deck) - var(--eval) - var(--safe-y)
+    100dvh - var(--head) - var(--bar) - var(--bar-2) - var(--strip) - var(--deck) - var(--eval) - var(--note) - var(--safe-y)
   );
   display: grid;
   grid-template:
@@ -23,8 +26,8 @@
     'top' var(--bar)
     'eval' var(--eval)
     'board' var(--board-size)
-    'bottom' var(--bar)
-    'result' minmax(0, 3fr)
+    'bottom' var(--bar-2)
+    'result' minmax(var(--note), 3fr)
     'moves' var(--strip)
     'deck' var(--deck) / 100%;
   height: 100dvh;

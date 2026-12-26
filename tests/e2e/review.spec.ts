@@ -85,13 +85,34 @@ test('each mistake shows a better move, and can be tried again', async ({ page }
   await expectPiece(page, 'f7', 'white bishop')
 })
 
+test('the better moves can be watched on the board', async ({ page }) => {
+  await review(page, BAD)
+  await expect(page.locator('.game-title')).toContainText('Reviewed', { timeout: 60_000 })
+  await expect(page.locator('.tally-accuracy')).toHaveText([/^\d+%$/, /^\d+%$/])
+  await page.locator('.move', { hasText: 'Bb3' }).click()
+  // Red shows what the mistake allows, in words too.
+  await expect(page.locator('.board-shapes [data-tone="bad"]')).toHaveCount(1)
+  await expect(page.locator('.review-note')).toContainText('It allows Nxg5. Takes the knight on g5, which nothing protected.')
+  await page.getByRole('button', { name: 'Show me' }).click()
+  await expect(page.locator('.review-note h2')).toHaveText(/ was better$/)
+  // It starts from before the mistake, and plays both sides.
+  await expectPiece(page, 'f7', 'white bishop')
+  await expect(page.locator('.line [data-now]')).toHaveCount(1)
+  await expect(page.locator('.line [data-later]')).toHaveCount(0, { timeout: 15_000 })
+  expect(await page.locator('.line span').count()).toBeGreaterThan(2)
+  await page.getByRole('button', { name: 'Back to the review' }).click()
+  await expect(page.locator('.review-note h2')).toHaveText(/6\. Bb3 is a/)
+  await expectPiece(page, 'b3', 'white bishop')
+})
+
 test('a game that ended in checkmate is reviewed to the end', async ({ page }) => {
   await review(page, GAME, true)
   await expect(page.locator('.game-title')).toContainText('Reviewed, 1-0', { timeout: 60_000 })
   await page.locator('.move', { hasText: 'Qxf7#' }).click()
-  await expect(page.locator('.review-note h2')).toHaveText('4. Qxf7# is the best move')
+  await expect(page.locator('.review-note h2')).toHaveText(/4\. Qxf7# is (the best|a great) move/)
+  await expect(page.locator('.review-note')).toContainText("The king can't take the queen because the bishop on c4 protects it.")
   await page.locator('.move', { hasText: 'Nf6' }).click()
-  await expect(page.locator('.review-note h2')).toHaveText('3… Nf6 is a blunder')
+  await expect(page.locator('.review-note h2')).toHaveText(/3… Nf6 is a blunder$/)
 })
 
 test('the review fits small screens', async ({ page }) => {

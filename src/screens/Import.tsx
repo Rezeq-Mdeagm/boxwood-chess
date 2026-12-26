@@ -24,10 +24,13 @@ const splitGames = (text: string): string[] => {
   return parts.map((part) => part.trim()).filter(Boolean)
 }
 
-const readOutcome = (game: Game, headers: Record<string, string>): Outcome | null => {
+/** The result, in the headers or after the last move. */
+const RESULTS = /(1-0|0-1|1\/2-1\/2)\s*$/
+
+const readOutcome = (game: Game, headers: Record<string, string>, pgn: string): Outcome | null => {
   const natural = game.outcome()
   if (natural) return natural
-  const winner = { '1-0': 'w', '0-1': 'b', '1/2-1/2': null }[headers['Result'] ?? ''] as 'w' | 'b' | null | undefined
+  const winner = { '1-0': 'w', '0-1': 'b', '1/2-1/2': null }[RESULTS.exec(headers['Result'] ?? '')?.[0] ?? RESULTS.exec(pgn)?.[0] ?? ''] as 'w' | 'b' | null | undefined
   if (winner === undefined) return null
   const how = `${headers['Termination'] ?? ''}`
   const reason = /time/i.test(how) ? (winner ? 'timeout' : 'timeout-insufficient') : /resign/i.test(how) ? 'resignation' : /agree/i.test(how) ? 'agreement' : 'imported'
@@ -38,7 +41,7 @@ const toSaved = (pgn: string, at: number): SavedGame => {
   const game = Game.fromPgn(pgn)
   if (!game.ply) throw new ImportError('The game has no moves.')
   const headers = headersOf(pgn)
-  const outcome = readOutcome(game, headers)
+  const outcome = readOutcome(game, headers, pgn)
   const name = (key: 'White' | 'Black') => (headers[key] && headers[key] !== '?' ? headers[key] : key)
   return {
     id: newId(),
