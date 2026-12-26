@@ -1,0 +1,76 @@
+.game.explore {
+  --bar: 0px;
+  --lines: 102px;
+  --board-size: min(100vw, 100dvh - var(--head) - var(--eval) - var(--lines) - var(--strip) - var(--deck) - var(--safe-y));
+  grid-template:
+    'head' var(--head)
+    'eval' var(--eval)
+    'board' var(--board-size)
+    'lines' minmax(var(--lines), 1fr)
+    'moves' var(--strip)
+    'deck' var(--deck) / 100%;
+}
+
+.lines {
+  grid-area: lines;
+  min-height: 0;
+  padding: 4px 8px;
+  overflow: hidden;
+}
+
+.lines-note {
+  padding: 10px;
+  color: var(--ink-2);
+}
+
+.line {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  height: 33px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  line-height: 33px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.line:hover {
+  background: color-mix(in oklab, var(--ink) 8%, transparent);
+}
+
+.line b {
+  flex: none;
+  min-width: 3.2ch;
+  font-feature-settings: 'tnum';
+}
+
+.line > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (min-width: 560px) and (orientation: landscape), (min-width: 900px) {
+  .game.explore {
+    --board-size: min(100dvh - var(--pad) * 2 - var(--safe-y), 100vw - var(--panel) - var(--pad) * 3 - var(--eval));
+    grid-template:
+      'eval board head' auto
+      'eval board lines' var(--lines)
+      'eval board moves' minmax(0, 1fr)
+      'eval board deck' auto / var(--eval) var(--board-size) var(--panel);
+  }
+
+  .lines {
+    padding-inline: 0;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .game.explore {
+    --lines: 68px;
+  }
+}

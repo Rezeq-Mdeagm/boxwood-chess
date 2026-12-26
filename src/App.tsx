@@ -5,12 +5,24 @@ import { Home } from './screens/Home.tsx'
 import { useAnnouncement, useToasts } from './state/announce.ts'
 
 const screens = {
+  puzzles: () => import('./screens/Puzzles.tsx').then((module) => ({ default: module.Puzzles })),
+  daily: () => import('./screens/PuzzleModes.tsx').then((module) => ({ default: module.DailyPuzzle })),
+  rated: () => import('./screens/PuzzleModes.tsx').then((module) => ({ default: module.RatedPuzzles })),
+  theme: () => import('./screens/PuzzleModes.tsx').then((module) => ({ default: module.ThemePuzzles })),
+  rush: () => import('./screens/PuzzleModes.tsx').then((module) => ({ default: module.PuzzleRush })),
+  explore: () => import('./screens/Explore.tsx').then((module) => ({ default: module.Explore })),
   look: () => import('./screens/BoardLook.tsx').then((module) => ({ default: module.BoardLook })),
   computer: () => import('./screens/Computer.tsx').then((module) => ({ default: module.Computer })),
   people: () => import('./screens/People.tsx').then((module) => ({ default: module.People })),
   game: () => import('./screens/GameScreen.tsx').then((module) => ({ default: module.GameScreen })),
 }
 
+const Puzzles = lazy(screens.puzzles)
+const DailyPuzzle = lazy(screens.daily)
+const RatedPuzzles = lazy(screens.rated)
+const ThemePuzzles = lazy(screens.theme)
+const PuzzleRush = lazy(screens.rush)
+const Explore = lazy(screens.explore)
 const BoardLook = lazy(screens.look)
 const Computer = lazy(screens.computer)
 const People = lazy(screens.people)
@@ -22,6 +34,12 @@ const ROUTES: readonly [RegExp, ComponentType][] = [
   [/^\/computer$/, Computer],
   [/^\/people$/, People],
   [/^\/game$/, GameScreen],
+  [/^\/puzzles$/, Puzzles],
+  [/^\/puzzles\/daily$/, DailyPuzzle],
+  [/^\/puzzles\/rated$/, RatedPuzzles],
+  [/^\/puzzles\/rush$/, PuzzleRush],
+  [/^\/puzzles\/theme\/\w+$/, ThemePuzzles],
+  [/^\/explore$/, Explore],
 ]
 
 const NotFound = () => {

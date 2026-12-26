@@ -14,7 +14,6 @@ import {
   Undo2,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
 import { Board } from '../board/Board.tsx'
 import type { BoardHandle, Shape } from '../board/Board.tsx'
 import {
@@ -63,6 +62,7 @@ import { EvalBar } from '../ui/EvalBar.tsx'
 import { MoveList } from '../ui/MoveList.tsx'
 import { PlayerBar } from '../ui/PlayerBar.tsx'
 import { ResultPanel } from '../ui/ResultPanel.tsx'
+import { TypeMove } from '../ui/TypeMove.tsx'
 import { copyText, downloadText } from '../ui/share.ts'
 import { useOpening } from '../ui/use-opening.ts'
 import './game.css'
@@ -286,7 +286,7 @@ const Playing = ({ live }: { live: LiveGame }) => {
                 More
               </button>
             </div>
-            <TypeMove open={typing} disabled={!myTurn} />
+            <TypeMove open={typing} disabled={!myTurn} onMove={playTyped} />
           </>
         )}
       </div>
@@ -305,6 +305,16 @@ const Playing = ({ live }: { live: LiveGame }) => {
 }
 
 const lowTime = () => signal('low-time')
+
+const playTyped = (text: string): string | null => {
+  const { live } = useGame.getState()
+  if (!live) return null
+  if (live.paused) resumeClock()
+  const result = readTypedMove(live.game, text)
+  if (!result.ok) return result.message
+  playMove(result.move)
+  return null
+}
 
 const Thinking = () => (
   <span className="thinking">
@@ -378,60 +388,6 @@ const useBoardKeys = (ply: number, atLive: boolean) => {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [ply, atLive])
-}
-
-const TypeMove = ({ open, disabled }: { open: boolean; disabled: boolean }) => {
-  const [text, setText] = useState('')
-  const [problem, setProblem] = useState('')
-  const input = useRef<HTMLInputElement>(null)
-  useEffect(() => {
-    if (open) input.current?.focus()
-  }, [open])
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    const { live } = useGame.getState()
-    if (!live) return
-    if (live.paused) resumeClock()
-    const result = readTypedMove(live.game, text)
-    if (!result.ok) {
-      setProblem(result.message)
-      return
-    }
-    setText('')
-    setProblem('')
-    playMove(result.move)
-  }
-  return (
-    <form className="type-move" data-open={open || undefined} onSubmit={submit}>
-      <label className="visually-hidden" htmlFor="typed-move">
-        Type a move
-      </label>
-      <input
-        ref={input}
-        id="typed-move"
-        className="text-input"
-        value={text}
-        placeholder="Type a move, such as Nf3"
-        autoComplete="off"
-        autoCapitalize="none"
-        spellCheck={false}
-        enterKeyHint="go"
-        disabled={disabled}
-        aria-invalid={Boolean(problem)}
-        aria-describedby="typed-move-problem"
-        onChange={(event) => {
-          setText(event.target.value)
-          setProblem('')
-        }}
-      />
-      <Button type="submit" disabled={disabled}>
-        Play
-      </Button>
-      <span id="typed-move-problem" role="alert" className={problem ? 'type-problem' : 'visually-hidden'}>
-        {problem}
-      </span>
-    </form>
-  )
 }
 
 const GameMenu = ({

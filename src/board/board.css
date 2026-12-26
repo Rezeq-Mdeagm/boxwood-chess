@@ -293,6 +293,69 @@
 .board-shapes [data-tone='good'] { --tone: #2c8f56; }
 .board-shapes [data-tone='bad'] { --tone: #c63f30; }
 
+/* Sits on the corner of the square, clear of the piece. */
+.badge {
+  position: absolute;
+  z-index: 3;
+  width: 12.5%;
+  height: 12.5%;
+  pointer-events: none;
+}
+
+.badge b {
+  position: absolute;
+  top: -17%;
+  right: -17%;
+  display: grid;
+  place-items: center;
+  width: 50%;
+  height: 50%;
+  border: max(1.5px, 0.35cqw) solid #fff;
+  border-radius: 50%;
+  background: var(--badge);
+  color: #fff;
+  font: 700 clamp(10px, 3.3cqw, 24px) / 1 var(--ui);
+  box-shadow: 0 0.3cqw 1cqw rgb(0 0 0 / 0.35);
+  animation: badge-in 160ms cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+
+.badge[data-edge] b {
+  right: 3%;
+}
+
+.badge[data-top] b {
+  top: 3%;
+}
+
+.badge[data-kind='right'],
+.badge[data-kind='best'] {
+  --badge: #1f7a46;
+}
+
+.badge[data-kind='good'] {
+  --badge: #4c7f3a;
+}
+
+.badge[data-kind='inaccuracy'] {
+  --badge: #9a6b00;
+}
+
+.badge[data-kind='mistake'] {
+  --badge: #c1551b;
+}
+
+.badge[data-kind='wrong'],
+.badge[data-kind='blunder'] {
+  --badge: #b3261a;
+}
+
+@keyframes badge-in {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+
 .promotion {
   position: absolute;
   inset: 0;

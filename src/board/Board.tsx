@@ -15,6 +15,12 @@ export interface Shape {
   tone: 'main' | 'alt' | 'good' | 'bad'
 }
 
+/** A small mark on a square: right or wrong in puzzles, move quality in a review. */
+export interface Badge {
+  square: Square
+  kind: 'right' | 'wrong' | 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder'
+}
+
 export interface BoardHandle {
   focus: () => void
   clearSelection: () => void
@@ -34,6 +40,7 @@ export interface BoardProps {
   check?: Square | null
   hint?: { from: Square; to?: Square } | null
   shapes?: readonly Shape[]
+  badge?: Badge | null
   drawable?: boolean
   coordinates?: Coordinates
   frame?: Frame
@@ -135,6 +142,7 @@ export const Board = memo(function Board({
   check = null,
   hint = null,
   shapes = NO_SHAPES,
+  badge = null,
   drawable = false,
   coordinates = 'inside',
   frame = 'none',
@@ -566,6 +574,7 @@ export const Board = memo(function Board({
             ))}
           </div>
           {allShapes.length > 0 && <Shapes shapes={allShapes} orientation={orientation} />}
+          {badge && <BadgeMark key={`${badge.square}${badge.kind}`} badge={badge} orientation={orientation} />}
           {promotion && (
             <PromotionPicker
               square={promotion.to}
@@ -604,6 +613,32 @@ const Shapes = ({ shapes, orientation }: { shapes: readonly Shape[]; orientation
     })}
   </svg>
 )
+
+const BADGE_TEXT: Record<Badge['kind'], string> = {
+  right: '✓',
+  wrong: '✕',
+  best: '★',
+  good: '✓',
+  inaccuracy: '?!',
+  mistake: '?',
+  blunder: '??',
+}
+
+const BadgeMark = ({ badge, orientation }: { badge: Badge; orientation: Color }) => {
+  const { x, y } = cellOf(badge.square, orientation)
+  return (
+    <span
+      className="badge"
+      data-kind={badge.kind}
+      data-edge={x === 7 || undefined}
+      data-top={y === 0 || undefined}
+      style={{ left: `${x * 12.5}%`, top: `${y * 12.5}%` }}
+      aria-hidden="true"
+    >
+      <b>{BADGE_TEXT[badge.kind]}</b>
+    </span>
+  )
+}
 
 interface PromotionPickerProps {
   square: Square

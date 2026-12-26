@@ -1,0 +1,204 @@
+/* Solving: the space under the board belongs to the feedback and the explanation. */
+.game.puzzle {
+  --strip: 0px;
+  --note: 74px;
+  --board-size: min(
+    100vw - var(--side-pad) * 2,
+    100dvh - var(--head) - var(--bar) - var(--note) - var(--deck) - var(--safe-y)
+  );
+  grid-template:
+    'head' var(--head)
+    '.' minmax(0, 1fr)
+    'top' var(--bar)
+    'board' var(--board-size)
+    'note' minmax(var(--note), 5fr)
+    'deck' var(--deck) / 100%;
+}
+
+.puzzle-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.puzzle-top strong {
+  font-size: 1.0625rem;
+}
+
+.puzzle-corner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.puzzle-corner b {
+  font: 700 1.375rem/1 var(--display);
+}
+
+.puzzle-note {
+  grid-area: note;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  padding: 12px 16px 4px;
+  overflow-y: auto;
+}
+
+.puzzle-note:focus {
+  outline: none;
+}
+
+.puzzle-note h2 {
+  font-size: 1.375rem;
+}
+
+.puzzle-prompt {
+  font-size: 1.0625rem;
+}
+
+.puzzle-prompt[data-tone='bad'] {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.puzzle-news {
+  font-weight: 650;
+}
+
+@media (orientation: portrait) and (max-height: 610px) {
+  .puzzle-note {
+    padding-top: 6px;
+    font-size: 0.9375rem;
+    line-height: 1.3;
+  }
+
+  .puzzle-note h2 {
+    font-size: 1.125rem;
+  }
+}
+
+@media (min-width: 560px) and (orientation: landscape), (min-width: 900px) {
+  .game.puzzle {
+    --board-size: min(100dvh - var(--pad) * 2 - var(--safe-y), 100vw - var(--panel) - var(--pad) * 3);
+    grid-template:
+      'eval board head' auto
+      'eval board top' auto
+      'eval board note' minmax(0, 1fr)
+      'eval board deck' auto / 0 var(--board-size) var(--panel);
+  }
+
+  .puzzle-note {
+    padding-inline: 4px;
+  }
+}
+
+/* The list of puzzle modes */
+.hub {
+  display: grid;
+  gap: 12px;
+}
+
+.hub-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 16px;
+  min-height: 84px;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--raised);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.hub-card:hover {
+  background: color-mix(in oklab, var(--raised), var(--ink) 6%);
+}
+
+.hub-card[data-main] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.hub-card[data-main]:hover {
+  background: var(--primary-hover);
+}
+
+.hub-card strong {
+  font: 700 1.25rem/1.15 var(--display);
+}
+
+.hub-card > span {
+  grid-column: 1;
+}
+
+.hub-card:not([data-main]) > span {
+  color: var(--ink-2);
+}
+
+.hub-card b {
+  grid-area: 1 / 2 / 3 / 3;
+  font: 700 1.75rem/1 var(--display);
+  text-align: center;
+}
+
+.hub-card b small {
+  display: block;
+  margin-top: 4px;
+  font: 400 0.8125rem/1.2 var(--ui);
+}
+
+.themes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+.themes .btn {
+  min-height: 52px;
+  padding-inline: 10px;
+}
+
+.strikes {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.strikes i {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--ink-2);
+  border-radius: 50%;
+  font: 700 12px/1 var(--ui);
+}
+
+.strikes i[data-lost] {
+  border-color: transparent;
+  background: #b3261a;
+  color: #fff;
+}
+
+.rush-time {
+  min-width: 3.1ch;
+  text-align: right;
+}
+
+.rush-time[data-low] {
+  color: var(--bad);
+}
+
+.rush-over {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+}
+
+.rush-over .score {
+  font: 700 5.5rem/0.9 var(--display);
+}

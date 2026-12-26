@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { parseUci } from '../core/index.ts'
-import type { Color } from '../core/index.ts'
+import type { Color, Game } from '../core/index.ts'
 import { agreeDraw, markHelped, onGameEvent, playMove, startGame, useGame } from '../state/game-store.ts'
 import type { LiveGame } from '../state/game-store.ts'
 import { useSettings } from '../state/settings.ts'
@@ -124,7 +124,13 @@ export const offerDrawToComputer = async (): Promise<boolean> => {
 
 export const computerName = (level: number): string => `Level ${level}, ${findLevel(level).name}`
 
-export const startComputerGame = (options: { level: number; human: Color; control: TimeControl | null }): void => {
+export const startComputerGame = (options: {
+  level: number
+  human: Color
+  control: TimeControl | null
+  /** Continue from this position instead of a new game. */
+  game?: Game
+}): void => {
   const you = useSettings.getState().name.trim() || 'You'
   const computer = computerName(options.level)
   startGame({
@@ -133,6 +139,7 @@ export const startComputerGame = (options: { level: number; human: Color; contro
     human: options.human,
     control: options.control,
     players: options.human === 'w' ? { w: you, b: computer } : { w: computer, b: you },
+    ...(options.game ? { game: options.game } : {}),
   })
 }
 

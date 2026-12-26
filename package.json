@@ -21,7 +21,8 @@
     "models": "node scripts/build-models.mjs",
     "pieces": "node scripts/render-pieces.mjs",
     "pixels": "node scripts/build-pixels.mjs && python3 scripts/touch-up-pixels.py",
-    "textures": "node scripts/build-textures.mjs"
+    "textures": "node scripts/build-textures.mjs",
+    "puzzles": "node scripts/build-puzzles.mjs"
   },
   "dependencies": {
     "@react-three/fiber": "^9.8.2",
