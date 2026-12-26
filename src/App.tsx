@@ -14,6 +14,8 @@ const screens = {
   look: () => import('./screens/BoardLook.tsx').then((module) => ({ default: module.BoardLook })),
   computer: () => import('./screens/Computer.tsx').then((module) => ({ default: module.Computer })),
   people: () => import('./screens/People.tsx').then((module) => ({ default: module.People })),
+  match: () => import('./screens/Match.tsx').then((module) => ({ default: module.Match })),
+  play: () => import('./screens/PlayLink.tsx').then((module) => ({ default: module.PlayLink })),
   game: () => import('./screens/GameScreen.tsx').then((module) => ({ default: module.GameScreen })),
 }
 
@@ -26,6 +28,8 @@ const Explore = lazy(screens.explore)
 const BoardLook = lazy(screens.look)
 const Computer = lazy(screens.computer)
 const People = lazy(screens.people)
+const Match = lazy(screens.match)
+const PlayLink = lazy(screens.play)
 const GameScreen = lazy(screens.game)
 
 const ROUTES: readonly [RegExp, ComponentType][] = [
@@ -33,6 +37,8 @@ const ROUTES: readonly [RegExp, ComponentType][] = [
   [/^\/board$/, BoardLook],
   [/^\/computer$/, Computer],
   [/^\/people$/, People],
+  [/^\/match$/, Match],
+  [/^\/play\/\w+$/, PlayLink],
   [/^\/game$/, GameScreen],
   [/^\/puzzles$/, Puzzles],
   [/^\/puzzles\/daily$/, DailyPuzzle],

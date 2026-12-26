@@ -81,6 +81,11 @@ export const boardFromFen = (fen: string): BoardMap => {
 
 export const turnFromFen = (fen: string): Color => (fen.split(' ')[1] === 'b' ? 'b' : 'w')
 
+export const kingSquare = (fen: string, color: Color): Square | null => {
+  for (const [square, piece] of boardFromFen(fen)) if (piece.type === 'k' && piece.color === color) return square
+  return null
+}
+
 /**
  * One game of chess. chess.js decides every rule. This class adds the things
  * a game needs around it: why it ended, typed history and clean import and export.

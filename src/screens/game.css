@@ -225,10 +225,11 @@
 }
 
 .deck .btn {
-  flex: 1 1 0;
+  flex: 1 1 auto;
   min-height: 48px;
   padding: 6px 10px;
   align-self: center;
+  white-space: nowrap;
 }
 
 .deck .btn[data-kind='primary'] {
@@ -371,6 +372,13 @@
 
   .game-moves {
     border-block: 1px solid var(--line);
+  }
+
+  /* Messages appear over the side panel, never over the board. */
+  .game ~ .toast {
+    right: 16px;
+    left: auto;
+    max-width: clamp(232px, 32vw, 380px);
   }
 
   .type-move {

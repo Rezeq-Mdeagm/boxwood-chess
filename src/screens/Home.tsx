@@ -1,5 +1,6 @@
 import { Palette, Settings2, UserRound } from 'lucide-react'
 import { useMemo } from 'react'
+import { readResume } from '../online/resume.ts'
 import { Link } from '../router.tsx'
 import { readCurrent } from '../state/archive.ts'
 import './home.css'
@@ -19,6 +20,7 @@ const MODES: readonly Mode[] = [
 
 export const Home = () => {
   const current = useMemo(readCurrent, [])
+  const online = useMemo(readResume, [])
   const unfinished = current && !current.outcome && current.ply > 0 ? current : null
   return (
     <main className="home">
@@ -52,7 +54,11 @@ export const Home = () => {
           </Link>
         ))}
       </div>
-      {unfinished && (
+      {online ? (
+        <Link className="continue" to={`/play/${online.code}`}>
+          <strong>{online.waiting ? 'Return to your invitation' : 'Return to your online game'}</strong>
+        </Link>
+      ) : unfinished ? (
         <Link className="continue" to="/game">
           <strong>Continue your game</strong>
           <span>
@@ -60,7 +66,7 @@ export const Home = () => {
             {Math.ceil(unfinished.ply / 2)}
           </span>
         </Link>
-      )}
+      ) : null}
     </main>
   )
 }

@@ -47,6 +47,14 @@ const send = async (name: 'play' | 'account', token: string | null, body: unknow
 }
 const play = (player: Player, action: string, body: Record<string, unknown> = {}) => send('play', player.token, { action, ...body })
 
+let names = 0
+const register = (player: Player) =>
+  send('account', player.token, {
+    action: 'register',
+    username: `player_${Date.now().toString(36)}_${(names += 1)}`.slice(0, 20),
+    password: 'correct horse battery',
+  })
+
 const pair = async (control = '3+2'): Promise<{ white: Player; black: Player; game: GameRow }> => {
   const [white, black] = [await newPlayer(), await newPlayer()]
   const made = await play(white, 'create', { control, color: 'w' })
@@ -94,6 +102,22 @@ describe('playing a friend by link', () => {
     expect((await play(white, 'join', { code: game.code })).game.id).toBe(game.id)
     expect((await play(black, 'join', { code: game.code.toLowerCase() })).game.id).toBe(game.id)
     expect((await play(third, 'join', { code: 'NOSUCHCODE' })).refusal).toBe('missing')
+  })
+
+  it('shows who is inviting before the friend joins, and nothing more', async () => {
+    const host = await newPlayer()
+    await host.client.from('players').update({ name: 'Ada' }).eq('id', host.id)
+    const { game } = await play(host, 'create', { control: '3+2', color: 'w' })
+    const visitor = await send('play', null, { action: 'look', code: game.code })
+    expect(visitor).toEqual({
+      status: 200,
+      now: visitor.now,
+      invite: { open: true, from: 'Ada', color: 'b', initial_ms: 180_000, increment_ms: 2000 },
+    })
+    expect((await play(host, 'look', { code: game.code })).game.id).toBe(game.id)
+    await play(await newPlayer(), 'join', { code: game.code })
+    expect(await send('play', null, { action: 'look', code: game.code })).toMatchObject({ invite: { open: false } })
+    expect((await send('play', null, { action: 'look', code: 'NOSUCHCODE' })).refusal).toBe('missing')
   })
 
   it('spots a threefold repetition, which needs the whole move list', async () => {
@@ -190,6 +214,7 @@ describe('going around the server', () => {
       ['server_finish_game', { p_game: game.id, p_winner: 'w', p_reason: 'checkmate' }],
       ['server_make_move', { p_game: game.id, p_ply: 0, p_change: {} }],
       ['server_load_game', { p_game: game.id }],
+      ['server_find_game', { p_code: game.code }],
       ['server_find_match', { p_player: white.id, p_control: '1+0', p_initial: 60000, p_increment: 0 }],
       ['server_join_game', { p_code: game.code, p_player: white.id }],
       ['server_allow_guest', { p_address: 'x' }],
@@ -207,11 +232,15 @@ describe('going around the server', () => {
     expect((await visitor.from('games').select('id')).data ?? []).toHaveLength(0)
   })
 
-  it('saved settings are private to each player', async () => {
+  it('saved settings belong to accounts, and are private to each one', async () => {
     const [a, b] = [await newPlayer(), await newPlayer()]
+    expect((await a.client.from('player_data').insert({ player: a.id, key: 'theme', data: {} })).error).not.toBeNull()
+    for (const player of [a, b]) await register(player)
     expect((await a.client.from('player_data').insert({ player: a.id, key: 'theme', data: { set: 'wood' } })).error).toBeNull()
     expect((await b.client.from('player_data').select('*').eq('player', a.id)).data).toHaveLength(0)
     expect((await b.client.from('player_data').insert({ player: a.id, key: 'x', data: {} })).error).not.toBeNull()
+    // Nor can anyone look up other players.
+    expect((await a.client.from('players').select('id')).data).toEqual([{ id: a.id }])
   })
 })
 
@@ -357,6 +386,17 @@ describe('quick match and ratings', () => {
     expect(sql(`select count(*) from private.seeks where player = '${c.id}'`)).toBe('0')
   })
 
+  it('leaving right after being paired cancels the game, so nobody waits for a ghost', async () => {
+    const [a, b] = [await newPlayer(), await newPlayer()]
+    await play(a, 'match', { control: '13+1' })
+    const { game } = await play(b, 'match', { control: '13+1' })
+    await play(a, 'leave')
+    const { data } = await b.client.from('games').select('status, reason').eq('id', game.id).single()
+    expect(data).toEqual({ status: 'finished', reason: 'aborted' })
+    expect(await play(b, 'match', { control: '13+1' })).toMatchObject({ waiting: true })
+    await play(b, 'leave')
+  })
+
   it('prefers the nearest rating and widens the range as people wait', async () => {
     const [low, near, far] = [await newPlayer(), await newPlayer(), await newPlayer()]
     sql(`update public.players set rating = 1290 where id = '${near.id}'; update public.players set rating = 1700 where id = '${far.id}'`)
@@ -481,7 +521,8 @@ describe('accounts', () => {
   it('deleting an account removes its data and leaves the opponent their game', async () => {
     const sides = await pair()
     await run(sides, sides.game, 'f2f3 e7e5 g2g4 d8h4')
-    await sides.white.client.from('player_data').insert({ player: sides.white.id, key: 'theme', data: {} })
+    await register(sides.white)
+    expect((await sides.white.client.from('player_data').insert({ player: sides.white.id, key: 'theme', data: {} })).error).toBeNull()
     expect((await send('account', sides.white.token, { action: 'delete' })).status).toBe(200)
     expect(sql(`select count(*) from public.players where id = '${sides.white.id}'`)).toBe('0')
     expect(sql(`select count(*) from public.player_data where player = '${sides.white.id}'`)).toBe('0')

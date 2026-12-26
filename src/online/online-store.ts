@@ -9,23 +9,21 @@ import {
   describeMove,
   describeOutcome,
   moveList,
+  opposite,
   outcomeOf,
   parseUci,
   pressClock,
   seatOf,
   timeLeft,
   toUci,
-  turnFromFen,
 } from '../core/index.ts'
 import type { ClockState, Color, GameRow, MoveInput, PlayedMove } from '../core/index.ts'
 import { moveFeedback, signal } from '../sound/play.ts'
 import { announce, showToast } from '../state/announce.ts'
 import { saveToArchive } from '../state/archive.ts'
-import { removeKey, writeJson } from '../state/storage.ts'
 import { OnlineError, beat, clockOffset, enter, fetchGame, play, supabase } from './client.ts'
 import type { Timed } from './client.ts'
-
-export const RESUME_KEY = 'boxwood.online'
+import { clearResume, saveResume } from './resume.ts'
 
 export interface OnlineView {
   row: GameRow
@@ -37,7 +35,6 @@ export interface OnlineView {
 
 interface OnlineState {
   view: OnlineView | null
-  problem: string | null
   /** A move shown on the board while the server checks it. */
   pending: { ply: number; uci: string } | null
   premove: MoveInput | null
@@ -48,11 +45,14 @@ interface OnlineState {
   goneSince: number | null
   message: { from: Color; text: string; id: number } | null
   busy: boolean
+  /** The last attempt to reach the server failed. */
+  offline: boolean
+  /** The link code of an agreed rematch, once it starts. */
+  rematch: string | null
 }
 
 const EMPTY: OnlineState = {
   view: null,
-  problem: null,
   pending: null,
   premove: null,
   link: 'connecting',
@@ -60,13 +60,15 @@ const EMPTY: OnlineState = {
   goneSince: null,
   message: null,
   busy: false,
+  offline: false,
+  rematch: null,
 }
 
 export const useOnline = create<OnlineState>(() => EMPTY)
 
 const BEAT_MS = 10_000
 const POLL_MS = 1500
-/** Silence longer than two missed beats means the other player has probably dropped. */
+/** Seconds of silence after which the other player has probably dropped. More than two missed beats. */
 const QUIET = 24
 
 let gameId: string | null = null
@@ -104,7 +106,7 @@ const accept = (row: GameRow) => {
   const settled = pending && row.ply > pending.ply
   const nextPending = settled || row.status !== 'active' ? null : pending
   const view = buildView(row, me, nextPending)
-  useOnline.setState({ view, pending: nextPending, offset: clockOffset(), problem: null })
+  useOnline.setState({ view, pending: nextPending, offset: clockOffset(), offline: false })
 
   const fresh = before ? moves.slice(moveList(before.row).length) : []
   // My own move already made its sound when I played it.
@@ -117,14 +119,15 @@ const accept = (row: GameRow) => {
   }
   if (before?.row.status === 'waiting' && row.status === 'active') {
     signal('join')
-    announce(`${(me === 'w' ? row.black_name : row.white_name) ?? 'Your friend'} has joined. The game begins.`)
+    announce(`${nameOf(row, opposite(me))} has joined. The game begins.`)
   }
   if (before?.row.status === 'active' && row.status === 'finished') finished(row, me)
   if (row.draw_offer && row.draw_offer !== me && before?.row.draw_offer !== row.draw_offer) {
     signal('join')
     announce('Your opponent offers a draw')
   }
-  if (row.rematch_offer && row.rematch_offer !== me && !before?.row.rematch_offer) {
+  if (before && row.rematch_game && !before.row.rematch_game) void followRematch(row.rematch_game)
+  else if (row.rematch_offer && row.rematch_offer !== me && !before?.row.rematch_offer) {
     signal('join')
     announce('Your opponent would like a rematch')
   }
@@ -146,46 +149,55 @@ const finished = (row: GameRow, me: Color) => {
   keep(row, me)
 }
 
+export const nameOf = (row: GameRow, color: Color): string => (color === 'w' ? row.white_name : row.black_name) ?? 'Guest'
+
+export const onlinePgn = (row: GameRow): string => {
+  const control = controlOf(row)
+  return Game.fromUci(moveList(row)).toPgn({
+    headers: {
+      Event: row.rated ? 'Rated online game' : 'Online game with a friend',
+      Site: 'Boxwood',
+      Date: row.created_at.slice(0, 10).replace(/-/g, '.'),
+      Round: '-',
+      White: nameOf(row, 'w'),
+      Black: nameOf(row, 'b'),
+      TimeControl: control ? `${control.initial / 1000}+${control.increment / 1000}` : '-',
+    },
+    outcome: outcomeOf(row),
+  })
+}
+
 /** Online games are kept on the device too, for the profile page and reviews. */
 const keep = (row: GameRow, me: Color) => {
   const outcome = outcomeOf(row)
-  if (!outcome || row.ply === 0) return
-  const game = Game.fromUci(moveList(row))
-  const control = controlOf(row)
-  const players = { w: row.white_name ?? 'White', b: row.black_name ?? 'Black' }
+  if (!outcome || row.ply < 2) return
   const change = me === 'w' ? row.white_change : row.black_change
+  const before = me === 'w' ? row.white_rating : row.black_rating
   void saveToArchive({
     id: row.id,
     mode: 'online',
     createdAt: Date.parse(row.created_at),
     updatedAt: Date.parse(row.finished_at ?? row.updated_at),
-    pgn: game.toPgn({
-      headers: {
-        Event: row.rated ? 'Rated online game' : 'Online game with a friend',
-        Site: 'Boxwood',
-        Date: row.created_at.slice(0, 10).replace(/-/g, '.'),
-        Round: '-',
-        White: players.w,
-        Black: players.b,
-        TimeControl: control ? `${control.initial / 1000}+${control.increment / 1000}` : '-',
-      },
-      outcome,
-    }),
+    pgn: onlinePgn(row),
     ply: row.ply,
-    players,
-    control,
+    players: { w: nameOf(row, 'w'), b: nameOf(row, 'b') },
+    control: controlOf(row),
     clock: null,
     clockHistory: [],
     outcome,
     human: me,
-    ...(change === null ? {} : { ratingChange: change }),
+    ...(change === null || before === null ? {} : { ratingChange: change, rating: before + change }),
   })
 }
 
-/** Lets the home screen offer a way back into a running game. */
+const followRematch = async (id: string) => {
+  const next = await fetchGame(id).catch(() => null)
+  if (next && state().view?.row.rematch_game === id) useOnline.setState({ rematch: next.code })
+}
+
 const remember = (row: GameRow) => {
-  if (row.status === 'active') writeJson(RESUME_KEY, { id: row.id, at: Date.now() })
-  else removeKey(RESUME_KEY)
+  if (row.status === 'finished') clearResume(row.code)
+  else saveResume({ code: row.code, at: Date.now(), waiting: row.status === 'waiting' })
 }
 
 // ---- Clocks ----
@@ -242,6 +254,7 @@ const sendMove = async (game: string, move: { ply: number; uci: string }) => {
       const problem = error instanceof OnlineError ? error : new OnlineError('server')
       const retry = (problem.refusal === 'offline' || problem.refusal === 'server') && attempt < RETRIES.length
       if (retry) {
+        useOnline.setState({ offline: problem.refusal === 'offline' })
         // The move number makes this safe: the server saves the same move only once.
         await new Promise((resolve) => setTimeout(resolve, RETRIES[attempt]))
         continue
@@ -331,10 +344,12 @@ export const refresh = async (): Promise<void> => {
   try {
     const row = await fetchGame(id)
     if (gameId !== id) return
-    if (row) accept(row)
-    else if (!state().view) useOnline.setState({ problem: "This game doesn't exist, or you aren't playing in it." })
+    if (row) {
+      accept(row)
+      useOnline.setState({ offline: false })
+    }
   } catch {
-    if (gameId === id && !state().view) useOnline.setState({ problem: "Can't reach the server. Check your connection." })
+    if (gameId === id) useOnline.setState({ offline: true })
   }
 }
 
@@ -342,15 +357,21 @@ const heardFrom = () => {
   if (state().goneSince !== null) useOnline.setState({ goneSince: null })
 }
 
+/** Tells the server this player is here, and asks when the other one was last heard from. */
 const sendBeat = async () => {
   const id = gameId
   if (!id || state().view?.row.status !== 'active') return
   const silence = await beat(id).catch(() => null)
   if (gameId !== id) return
   useOnline.setState({ offset: clockOffset() })
-  if (silence === null) return
-  if (silence > QUIET) useOnline.setState({ goneSince: Date.now() - silence * 1000 })
-  else if (state().goneSince !== null && silence < QUIET / 2) heardFrom()
+  if (silence === null || state().view?.row.status !== 'active') return
+  const seen = Date.now() - silence * 1000
+  const { goneSince } = state()
+  if (goneSince !== null) {
+    if (seen > goneSince + 1000) heardFrom()
+    // The server counts the minute from the last beat it got, so count from the same moment.
+    else if (seen < goneSince) useOnline.setState({ goneSince: seen })
+  } else if (silence > QUIET) useOnline.setState({ goneSince: seen })
 }
 
 /** While live updates are down, ask for the game every so often. The game stays playable without them. */
@@ -367,6 +388,9 @@ const connect = async (id: string, player: string) => {
   const api = await supabase()
   await api.realtime.setAuth()
   if (gameId !== id) return
+  api.realtime.onHeartbeat((status) => {
+    if (status === 'ok') void sendBeat()
+  })
   channel = api.channel(`game:${id}`, { config: { private: true, presence: { key: player } } })
   channel
     .on('broadcast', { event: 'UPDATE' }, ({ payload }) => accept((payload as { record: GameRow }).record))
@@ -377,12 +401,10 @@ const connect = async (id: string, player: string) => {
     .on('presence', { event: 'join' }, ({ key }) => {
       if (key !== player) heardFrom()
     })
-    .on('presence', { event: 'leave' }, ({ key }) => {
-      const here = channel?.presenceState() ?? {}
-      if (key !== player && !here[key] && state().view?.row.status === 'active') {
-        useOnline.setState({ goneSince: Date.now() })
-        void sendBeat()
-      }
+    .on('presence', { event: 'leave' }, ({ key, currentPresences }) => {
+      // Someone with the game open in two tabs is still here when one closes.
+      if (key === player || currentPresences.length || state().view?.row.status !== 'active') return
+      useOnline.setState({ goneSince: Date.now() })
     })
     .subscribe((status) => {
       if (gameId !== id) return
@@ -404,28 +426,25 @@ const onVisible = () => {
   void sendBeat()
 }
 
-/** Opens an online game, or comes back to one after a refresh or a lost connection. */
-export const openOnline = async (id: string): Promise<void> => {
-  if (gameId === id && state().view) return
+/** Shows an online game and keeps it up to date until `closeOnline`. */
+export const openOnline = async ({ game: row }: Timed): Promise<void> => {
+  if (gameId === row.id && state().view) return
   closeOnline()
-  gameId = id
+  gameId = row.id
   useOnline.setState({ ...EMPTY })
   try {
     const me = await enter()
-    if (gameId !== id) return
+    if (gameId !== row.id) return
     playerId = me.id
-    await refresh()
-    if (gameId !== id || !state().view) return
-    void connect(id, me.id).catch(() => {
-      useOnline.setState({ link: 'lost' })
-    })
+    accept(row)
     poll()
     void sendBeat()
     timers.push(window.setInterval(() => void sendBeat(), BEAT_MS))
     document.addEventListener('visibilitychange', onVisible)
     window.addEventListener('online', onVisible)
-  } catch (error) {
-    if (gameId === id) useOnline.setState({ problem: (error as Error).message })
+    await connect(row.id, me.id)
+  } catch {
+    if (gameId === row.id) useOnline.setState({ link: 'lost' })
   }
 }
 
@@ -440,8 +459,8 @@ export const closeOnline = (): void => {
   document.removeEventListener('visibilitychange', onVisible)
   window.removeEventListener('online', onVisible)
   if (old) void supabase().then((api) => api.removeChannel(old))
+  useOnline.setState({ ...EMPTY })
 }
 
-export const canClaimAt = (goneSince: number): number => goneSince + ABSENCE_LIMIT * 1000 + 500
-
-export const onlineTurn = (view: OnlineView): Color => turnFromFen(view.game.fen)
+/** When the other player has been gone long enough to claim the game. */
+export const claimTime = (goneSince: number): number => goneSince + ABSENCE_LIMIT * 1000 + 500

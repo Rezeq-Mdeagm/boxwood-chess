@@ -20,8 +20,9 @@ export interface SavedGame {
   human?: Color
   /** Hints or undo were used, so the game doesn't move the auto level. */
   helped?: boolean
-  /** Rating change from a rated online game. */
+  /** Rating change from a rated online game, and the rating after it. */
   ratingChange?: number
+  rating?: number
 }
 
 const CURRENT = 'boxwood.current'

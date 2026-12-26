@@ -12,7 +12,7 @@ revoke all on schema private from public, anon, authenticated;
 
 create table public.players (
   id uuid primary key references auth.users (id) on delete cascade,
-  name text not null default 'Guest' check (char_length(name) between 1 and 24),
+  name text not null default 'Guest' check (char_length(name) between 1 and 24 and name !~ '[[:cntrl:]]'),
   -- Only accounts have a user name. Guests don't.
   username text unique check (username ~ '^[a-z0-9_]{3,20}$'),
   rating integer not null default 1200,
@@ -93,7 +93,7 @@ create index presence_player on private.presence (player);
 create table public.player_data (
   player uuid not null references public.players (id) on delete cascade,
   key text not null check (char_length(key) between 1 and 80),
-  data jsonb not null check (pg_column_size(data) < 400000),
+  data jsonb not null check (pg_column_size(data) < 200000),
   updated_at timestamptz not null default now(),
   primary key (player, key)
 );
@@ -123,8 +123,9 @@ grant update (name) on public.players to authenticated;
 grant select, insert, update, delete on public.player_data to authenticated;
 grant all on public.players, public.games, public.player_data to service_role;
 
--- Names and ratings are public to other players.
-create policy "Players can see each other" on public.players for select to authenticated using (true);
+-- Opponents' names and ratings are copied into each game, so nobody needs to look up anyone else.
+create policy "Players can see themselves" on public.players for select to authenticated
+  using (id = (select auth.uid()));
 create policy "Players can rename themselves" on public.players for update to authenticated
   using (id = (select auth.uid())) with check (id = (select auth.uid()));
 
@@ -132,8 +133,26 @@ create policy "Players can rename themselves" on public.players for update to au
 create policy "Players can read their own games" on public.games for select to authenticated
   using ((select auth.uid()) in (white, black));
 
-create policy "Players manage their own data" on public.player_data for all to authenticated
-  using (player = (select auth.uid())) with check (player = (select auth.uid()));
+-- Guests keep everything on their own device. Only accounts store it here.
+create function private.has_account() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.players where id = (select auth.uid()) and username is not null)
+$$;
+
+create policy "Accounts manage their own data" on public.player_data for all to authenticated
+  using (player = (select auth.uid()))
+  with check (player = (select auth.uid()) and (select private.has_account()));
+
+create function private.limit_player_data() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if (select count(*) from public.player_data where player = new.player) >= 320 then
+    raise exception 'This account has no room for more';
+  end if;
+  return new;
+end $$;
+
+create trigger limit_player_data before insert on public.player_data for each row execute function private.limit_player_data();
 
 -- ---------------------------------------------------------------------------------------------
 -- New players
@@ -318,6 +337,11 @@ language sql security definer set search_path = '' as $$
   select private.with_time(private.finish_game(p_game, p_winner, p_reason))
 $$;
 
+create function public.server_find_game(p_code text) returns jsonb
+language sql security definer set search_path = '' as $$
+  select private.with_time(g) from public.games g where g.code = upper(p_code)
+$$;
+
 create function private.insert_game(
   p_white uuid, p_black uuid, p_initial integer, p_increment integer, p_rated boolean
 ) returns public.games
@@ -448,9 +472,17 @@ begin
 end $$;
 
 create function public.server_leave_queue(p_player uuid) returns void
-language sql security definer set search_path = '' as $$
-  delete from private.seeks where player = p_player and game is null
-$$;
+language plpgsql security definer set search_path = '' as $$
+declare
+  matched uuid;
+begin
+  perform pg_advisory_xact_lock(hashtext('boxwood-match'));
+  delete from private.seeks where player = p_player returning game into matched;
+  -- Paired a moment before leaving. Don't keep the other player waiting for nobody.
+  if matched is not null then
+    perform private.finish_game(matched, null, 'aborted') from public.games where id = matched and ply < 2;
+  end if;
+end $$;
 
 -- Takes back an open friend link.
 create function public.server_cancel_game(p_game uuid, p_player uuid) returns boolean
@@ -623,9 +655,10 @@ select cron.schedule('close-left-games', '* * * * *', 'select private.close_left
 -- ---------------------------------------------------------------------------------------------
 
 revoke all on all functions in schema private from public, anon;
-grant execute on function private.plays_in(text) to authenticated;
+grant execute on function private.plays_in(text), private.has_account() to authenticated;
 revoke all on function
   public.server_load_game(uuid),
+  public.server_find_game(text),
   public.server_make_move(uuid, integer, jsonb),
   public.server_finish_game(uuid, text, text),
   public.server_create_game(uuid, text, integer, integer),
@@ -641,6 +674,7 @@ revoke all on function
 from public, anon, authenticated;
 grant execute on function
   public.server_load_game(uuid),
+  public.server_find_game(text),
   public.server_make_move(uuid, integer, jsonb),
   public.server_finish_game(uuid, text, text),
   public.server_create_game(uuid, text, integer, integer),

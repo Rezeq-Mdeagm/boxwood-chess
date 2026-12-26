@@ -49,6 +49,29 @@ const readControl = (value: unknown): { label: string; initial: number | null; i
   return { label: `${minutes}+${seconds}`, initial: minutes * 60_000, increment: seconds * 1000 }
 }
 
+const readCode = (value: unknown): string => {
+  const code = cleanCode(typeof value === 'string' ? value : '')
+  if (code.length < 6) throw new Refused('missing', 404)
+  return code
+}
+
+/** What a friend link shows before joining. A game's own players get the whole game. */
+const look = async (body: Body, player: string | null): Promise<unknown> => {
+  const found = await call<Timed | null>('server_find_game', { p_code: readCode(body['code']) })
+  if (!found) throw new Refused('missing', 404)
+  const { game, now } = found
+  if (player && seatOf(game, player)) return found
+  const host: Color = game.white ? 'w' : 'b'
+  const invite = {
+    open: game.status === 'waiting',
+    from: host === 'w' ? game.white_name : game.black_name,
+    color: opposite(host),
+    initial_ms: game.initial_ms,
+    increment_ms: game.increment_ms,
+  }
+  return { invite, now }
+}
+
 const actions: Record<string, (body: Body, player: string) => Promise<unknown>> = {
   async move(body, player) {
     const { game, now } = await load(body, player)
@@ -79,9 +102,7 @@ const actions: Record<string, (body: Body, player: string) => Promise<unknown>> 
   },
 
   async join(body, player) {
-    const code = cleanCode(typeof body['code'] === 'string' ? body['code'] : '')
-    if (code.length < 6) throw new Refused('missing', 404)
-    return unwrap(await call<Answer<Timed>>('server_join_game', { p_code: code, p_player: player }))
+    return unwrap(await call<Answer<Timed>>('server_join_game', { p_code: readCode(body['code']), p_player: player }))
   },
 
   async match(body, player) {
@@ -147,6 +168,8 @@ const actions: Record<string, (body: Body, player: string) => Promise<unknown>> 
 
 serve(async (body, request) => {
   const action = body['action']
+  // Opening a friend link needs no player yet. Everything else does.
+  if (action === 'look') return await look(body, request.headers.has('Authorization') ? await playerFrom(request) : null)
   if (typeof action !== 'string' || !Object.hasOwn(actions, action)) throw new Refused('bad-request', 400)
   return await (actions[action] as (typeof actions)[string])(body, await playerFrom(request))
 })

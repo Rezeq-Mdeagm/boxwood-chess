@@ -1,0 +1,331 @@
+// Two real browsers playing each other through a running Supabase.
+// Build the app with its address (see the README), then set ONLINE=1 to include these tests.
+import { execFileSync } from 'node:child_process'
+import { expect, test } from '@playwright/test'
+import type { Browser, BrowserContext, Page } from '@playwright/test'
+import { center, dragMove, expectPiece, square, tap, tapMove, watchConsole } from './helpers.ts'
+
+test.skip(!process.env['ONLINE'], 'needs a running Supabase')
+test.describe.configure({ mode: 'default' })
+
+const DB = process.env['DB_URL'] ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres'
+const sql = (query: string): string => execFileSync('psql', [DB, '-qtAc', query], { encoding: 'utf8' }).trim()
+
+interface Seat {
+  context: BrowserContext
+  page: Page
+  problems: string[]
+}
+
+const seats: Seat[] = []
+const sit = async (browser: Browser, page?: Page): Promise<Seat> => {
+  if (page) return { context: page.context(), page, problems: watchConsole(page) }
+  const context = await browser.newContext(test.info().project.use)
+  const fresh = await context.newPage()
+  const seat = { context, page: fresh, problems: watchConsole(fresh) }
+  seats.push(seat)
+  return seat
+}
+test.afterEach(async () => {
+  for (const { context } of seats.splice(0)) await context.close()
+})
+
+const idOf = (page: Page) => sql(`select id from public.games where code = '${new URL(page.url()).pathname.split('/')[2]}'`)
+
+const invite = async (host: Page, clock = '5+0', side = 'White'): Promise<string> => {
+  await host.goto('/people')
+  await host.getByText(clock, { exact: true }).click()
+  await host.getByText(side, { exact: true }).click()
+  // One tap makes the game, its link and its QR code.
+  await host.getByRole('button', { name: 'Create a link' }).click()
+  await expect(host.getByRole('img', { name: /QR code/ })).toBeVisible()
+  return await host.getByRole('textbox', { name: 'Game link' }).inputValue()
+}
+
+const pair = async (browser: Browser, page: Page, clock = '5+0') => {
+  const white = await sit(browser, page)
+  const black = await sit(browser)
+  const link = await invite(white.page, clock)
+  await black.page.goto(link)
+  await black.page.getByRole('button', { name: 'Play', exact: true }).click()
+  for (const { page: board } of [white, black]) await expect(board.locator('.board-grid')).toBeVisible()
+  return { white, black, link }
+}
+
+/** Plays moves in turn, each on its own player's screen, and waits for the other screen to show them. */
+const play = async (white: Page, black: Page, moves: string, first: 'w' | 'b' = 'w') => {
+  let side = first
+  for (const move of moves.split(' ')) {
+    const [mover, other] = side === 'w' ? [white, black] : [black, white]
+    const [from, to] = [move.slice(0, 2), move.slice(2, 4)]
+    await tapMove(mover, from, to)
+    await expect(square(other, to)).toHaveAttribute('data-state', /last/)
+    await expect(square(other, from)).toHaveAttribute('aria-label', /empty/)
+    side = side === 'w' ? 'b' : 'w'
+  }
+}
+
+const seconds = async (page: Page, which: 'top' | 'bottom') => {
+  const text = await page.locator(`.game-${which} .clock-digits`).innerText()
+  const [minutes, rest] = text.replace(/\s/g, '').split(':')
+  return Number(minutes) * 60 + Number(rest)
+}
+
+test('a full game from a friend link, with a refresh in the middle', async ({ browser, page }) => {
+  const { white, black, link } = await pair(browser, page)
+  expect(link).toMatch(/\/play\/[A-Z0-9]{10}$/)
+  await play(white.page, black.page, 'e2e4 e7e5 g1f3 b8c6 f1c4')
+  // Black thinks for ten seconds, by the server's clock.
+  sql(`update public.games set turn_started_at = turn_started_at - interval '10 seconds' where id = '${idOf(page)}'`)
+
+  await white.page.reload()
+  await black.page.reload()
+  for (const { page: board } of [white, black]) {
+    await expect(board.locator('.moves-list')).toContainText('Bc4')
+    await expectPiece(board, 'c4', 'white bishop')
+    await expectPiece(board, 'c6', 'black knight')
+  }
+  // White's clock is stopped at what it was. Black's kept running while both pages were away.
+  const clocks = [
+    await seconds(white.page, 'bottom'),
+    await seconds(white.page, 'top'),
+    await seconds(black.page, 'top'),
+    await seconds(black.page, 'bottom'),
+  ]
+  expect(Math.abs((clocks[0] as number) - (clocks[2] as number))).toBeLessThanOrEqual(1)
+  expect(Math.abs((clocks[1] as number) - (clocks[3] as number))).toBeLessThanOrEqual(1)
+  expect(clocks[0]).toBeGreaterThan(290)
+  expect(clocks[1]).toBeLessThan(290)
+  expect(clocks[1]).toBeGreaterThan(275)
+
+  // The game goes on to checkmate.
+  await play(white.page, black.page, 'g8f6 f3g5 f6e4 c4f7 e8e7 g5e4 e7f7 d1f3 f7g8 e4g5 d8g5 f3d5', 'b')
+  await expect(white.page.locator('.game-result')).toContainText('You win')
+  for (const { page: board } of [white, black]) await expect(board.locator('.game-result')).toContainText('Checkmate')
+  expect([...white.problems, ...black.problems]).toEqual([])
+})
+
+test("the opponent's move shows up in under half a second", async ({ browser, page }) => {
+  const { white, black } = await pair(browser, page)
+  await play(white.page, black.page, 'e2e4 e7e5')
+  const times: number[] = []
+  const moves = ['g1f3', 'b8c6', 'f1b5', 'a7a6', 'b5a4', 'g8f6']
+  for (const [index, move] of moves.entries()) {
+    const [mover, other] = index % 2 ? [black.page, white.page] : [white.page, black.page]
+    const to = move.slice(2)
+    await tap(mover, move.slice(0, 2))
+    const seen = other.evaluate(
+      (name) =>
+        new Promise<number>((resolve) => {
+          const cell = document.querySelector(`.board-grid [data-sq="${name}"]`) as HTMLElement
+          const check = () => /last/.test(cell.dataset['state'] ?? '') && resolve(Date.now())
+          new MutationObserver(check).observe(cell, { attributes: true })
+          check()
+        }),
+      to,
+    )
+    const start = Date.now()
+    await tap(mover, to)
+    times.push((await seen) - start)
+  }
+  console.log(`opponent's move after ${times.map((time) => `${time} ms`).join(', ')}`)
+  for (const time of times) expect(time).toBeLessThan(500)
+})
+
+test('a move the server refuses slides back', async ({ browser, page }) => {
+  const { white, black } = await pair(browser, page)
+  // Stand in for a server that disagrees with this screen.
+  await white.page.route('**/functions/v1/play', async (route) => {
+    const body = route.request().postDataJSON() as { action: string }
+    if (body.action !== 'move') return route.fallback()
+    return route.fulfill({ status: 409, json: { refusal: 'illegal' }, headers: { 'Access-Control-Allow-Origin': '*' } })
+  })
+  await tapMove(white.page, 'e2', 'e4')
+  await expect(white.page.locator('.toast')).toHaveText("That move isn't legal.")
+  await expectPiece(white.page, 'e2', 'white pawn')
+  await expectPiece(white.page, 'e4', 'empty')
+  await white.page.unroute('**/functions/v1/play')
+  await play(white.page, black.page, 'd2d4 d7d5')
+})
+
+test('a move made while offline arrives once the connection is back', async ({ browser, page }) => {
+  const { white, black } = await pair(browser, page)
+  await play(white.page, black.page, 'e2e4 e7e5')
+  await white.context.setOffline(true)
+  await tapMove(white.page, 'g1', 'f3')
+  await expect(white.page.locator('.game-title')).toContainText("Can't reach the server")
+  await expectPiece(white.page, 'f3', 'white knight')
+  await white.context.setOffline(false)
+  await expectPiece(black.page, 'f3', 'white knight')
+  await expect(white.page.locator('.game-title')).not.toContainText("Can't reach the server")
+
+  // And moves missed while away appear by themselves.
+  await black.context.setOffline(true)
+  await black.page.waitForTimeout(300)
+  await black.context.setOffline(false)
+  await play(white.page, black.page, 'b8c6 f1b5', 'b')
+})
+
+test('premoves play the moment it is your turn', async ({ browser, page }) => {
+  const { white, black } = await pair(browser, page)
+  await tapMove(black.page, 'e7', 'e5')
+  await expect(square(black.page, 'e5')).toHaveAttribute('data-state', /premove/)
+  await expectPiece(black.page, 'e7', 'black pawn')
+  await tapMove(white.page, 'e2', 'e4')
+  await expectPiece(white.page, 'e5', 'black pawn')
+  await expect(square(black.page, 'e5')).not.toHaveAttribute('data-state', /premove/)
+
+  // Tapping elsewhere cancels one, and one that became illegal does nothing.
+  await dragMove(black.page, 'b8', 'c6')
+  await expect(square(black.page, 'c6')).toHaveAttribute('data-state', /premove/)
+  await tap(black.page, 'h5')
+  await expect(square(black.page, 'c6')).not.toHaveAttribute('data-state', /premove/)
+  await tapMove(black.page, 'f8', 'b4')
+  await tapMove(white.page, 'c2', 'c3')
+  await expectPiece(white.page, 'b4', 'black bishop')
+  await tapMove(black.page, 'b4', 'd2')
+  await expectPiece(white.page, 'b4', 'black bishop')
+  await tapMove(white.page, 'c3', 'b4')
+  await expectPiece(black.page, 'b4', 'white pawn')
+  await expect(black.page.locator('.game-title')).toContainText('Your move')
+})
+
+test('draw offers, messages, resigning and a rematch with colors swapped', async ({ browser, page }) => {
+  const { white, black, link } = await pair(browser, page)
+  await expect(white.page.getByRole('button', { name: 'Draw' })).toBeDisabled()
+  await play(white.page, black.page, 'e2e4 e7e5')
+
+  await black.page.getByRole('button', { name: 'Say' }).click()
+  await black.page.getByRole('button', { name: 'Good luck!' }).click()
+  await expect(white.page.locator('.game-top .said')).toHaveText('Good luck!')
+
+  await white.page.getByRole('button', { name: 'Draw' }).click()
+  await expect(black.page.locator('.game-top')).toContainText('offers a draw')
+  await black.page.getByRole('button', { name: 'Decline' }).click()
+  await expect(black.page.getByRole('button', { name: 'Decline' })).toBeHidden()
+
+  await black.page.getByRole('button', { name: 'Resign' }).click()
+  await expect(black.page.locator('.game-result')).toHaveCount(0)
+  await black.page.getByRole('button', { name: 'Tap to resign' }).click()
+  await expect(white.page.locator('.game-result')).toContainText('You win')
+  await expect(black.page.locator('.game-result')).toContainText('wins')
+
+  await white.page.getByRole('button', { name: 'Rematch' }).click()
+  await expect(white.page.getByRole('button', { name: 'Rematch offered' })).toBeDisabled()
+  await black.page.getByRole('button', { name: 'Accept rematch' }).click()
+  await expect(white.page).not.toHaveURL(link)
+  await expect.poll(() => black.page.url()).toBe(white.page.url())
+  await expect(white.page.getByRole('grid')).toHaveAttribute('aria-label', /you play black/)
+  await expect(black.page.getByRole('grid')).toHaveAttribute('aria-label', /you play white/)
+  await play(black.page, white.page, 'd2d4 d7d5')
+
+  // The agreed draw.
+  await black.page.getByRole('button', { name: 'Draw' }).click()
+  await white.page.getByRole('button', { name: 'Accept draw' }).click()
+  for (const { page: board } of [white, black]) await expect(board.locator('.game-result')).toContainText('Draw')
+})
+
+test('shows when the opponent has dropped, and lets the other player claim after a minute', async ({ browser, page }) => {
+  const { white, black } = await pair(browser, page)
+  await play(white.page, black.page, 'e2e4 e7e5')
+  await black.context.close()
+  await expect(white.page.locator('.game-top')).toContainText('Away', { timeout: 15_000 })
+  await expect(white.page.getByRole('button', { name: 'Claim the win' })).toHaveCount(0)
+  // Skip ahead: the server last heard from Black 65 seconds ago.
+  sql(`update private.presence set seen_at = now() - interval '65 seconds'
+       where game = '${idOf(page)}' and player = (select black from public.games where id = '${idOf(page)}')`)
+  await white.page.getByRole('button', { name: 'Claim the win' }).click({ timeout: 25_000 })
+  await expect(white.page.locator('.game-result')).toContainText('You win')
+})
+
+test('a flag falls on both screens at the same moment', async ({ browser, page }) => {
+  const { white, black } = await pair(browser, page, '1+0')
+  await play(white.page, black.page, 'e2e4 e7e5')
+  sql(`update public.games set turn_started_at = turn_started_at - interval '57 seconds' where id = '${idOf(page)}'`)
+  await expect(black.page.locator('.game-result')).toContainText('You win', { timeout: 12_000 })
+  await expect(white.page.locator('.game-result')).toContainText('wins')
+  await expect(white.page.locator('.game-result')).toContainText(/time/i)
+  await expect(white.page.locator('.game-bottom .clock-digits')).toHaveText(/^0[.:]0/)
+})
+
+test('quick match pairs two players and moves both ratings', async ({ browser, page }) => {
+  const [a, b] = [await sit(browser, page), await sit(browser)]
+  const clock = test.info().project.name === 'phone' ? '17+3' : '18+3'
+  await a.page.goto(`/match?clock=${encodeURIComponent(clock)}`)
+  await expect(a.page.getByText(/Matching ratings from/)).toBeVisible()
+  await b.page.goto(`/match?clock=${encodeURIComponent(clock)}`)
+  for (const { page: board } of [a, b]) await expect(board.locator('.board-grid')).toBeVisible({ timeout: 10_000 })
+  const aIsWhite = /you play white/.test((await a.page.getByRole('grid').getAttribute('aria-label')) ?? '')
+  const [white, black] = aIsWhite ? [a, b] : [b, a]
+  await expect(white.page.locator('.game-top')).toContainText('(1200)')
+  await play(white.page, black.page, 'f2f3 e7e5 g2g4 d8h4')
+  await expect(black.page.locator('.game-result')).toContainText('You win')
+  await expect(black.page.locator('.game-bottom')).toContainText('(1220)')
+  await expect(black.page.locator('.game-bottom')).toContainText('+20')
+  await expect(white.page.locator('.game-bottom')).toContainText('(1180)')
+  await expect(white.page.getByRole('button', { name: 'New opponent' })).toBeVisible()
+})
+
+test('after 30 seconds without an opponent, the computer is offered', async ({ page }) => {
+  await page.clock.install()
+  await page.goto('/match?clock=19%2B7')
+  await expect(page.getByText('Looking for an opponent')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Play the computer' })).toHaveCount(0)
+  await page.clock.runFor(31_000)
+  await page.getByRole('button', { name: 'Play the computer' }).click()
+  await expect(page.locator('.board-grid')).toBeVisible()
+  await expect(page.locator('.clock').first()).toBeVisible()
+})
+
+test('a third person and a wrong link get a clear answer', async ({ browser, page }) => {
+  const { link } = await pair(browser, page)
+  const third = await sit(browser)
+  await third.page.goto(link)
+  await expect(third.page.getByRole('heading', { name: 'This game is taken' })).toBeVisible()
+  await third.page.goto('/play/NOSUCHGAME')
+  await expect(third.page.getByText(/doesn't exist/)).toBeVisible()
+})
+
+test('everything fits on the screen, and nothing covers the board', async ({ browser, page }) => {
+  const { white, black } = await pair(browser, page)
+  const clear = async (view: Page) => {
+    const board = await view.locator('.board').boundingBox()
+    const size = view.viewportSize()
+    if (!board || !size) throw new Error('No board')
+    const result = await view.evaluate(() => ({
+      wide: document.documentElement.scrollWidth - innerWidth,
+      tall: document.documentElement.scrollHeight - innerHeight,
+      cut: [...document.querySelectorAll<HTMLElement>('.game-deck button, .game-title p')]
+        .filter((item) => item.scrollWidth > item.clientWidth + 1)
+        .map((item) => item.innerText),
+    }))
+    expect(result).toEqual({ wide: 0, tall: 0, cut: [] })
+    for (const name of ['a1', 'a8', 'h1', 'h8', 'd4', 'e5']) {
+      const { x, y } = await center(view, name)
+      const top = await view.evaluate(([px, py]) => Boolean(document.elementFromPoint(px as number, py as number)?.closest('.board')), [x, y])
+      expect(top, name).toBe(true)
+    }
+  }
+  const sizes = test.info().project.name === 'phone' ? [[360, 740], [360, 640], [320, 568], [740, 360]] : [[1280, 800], [1024, 640]]
+  await play(white.page, black.page, 'e2e4 e7e5')
+  for (const [width, height] of sizes) {
+    await white.page.setViewportSize({ width: width as number, height: height as number })
+    await clear(white.page)
+  }
+  await white.page.getByRole('button', { name: 'Draw' }).click()
+  await expect(white.page.locator('.toast')).toHaveText('Draw offered')
+  await clear(white.page)
+  await black.page.getByRole('button', { name: 'Decline' }).click()
+  await black.page.getByRole('button', { name: 'Resign' }).click()
+  for (const [width, height] of sizes) {
+    await black.page.setViewportSize({ width: width as number, height: height as number })
+    await clear(black.page)
+  }
+  await black.page.getByRole('button', { name: 'Tap to resign' }).click()
+  await black.page.getByRole('button', { name: 'Rematch' }).click()
+  await expect(black.page.getByRole('button', { name: 'Rematch offered' })).toBeVisible()
+  for (const [width, height] of sizes) {
+    await black.page.setViewportSize({ width: width as number, height: height as number })
+    await clear(black.page)
+  }
+})

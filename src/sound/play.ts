@@ -54,10 +54,12 @@ export const lastSound: { name: SoundName | null; count: number } = { name: null
 
 const vibrate = (pattern: number | number[]): void => {
   if (!useSettings.getState().vibration || typeof navigator.vibrate !== 'function') return
+  // Browsers refuse before the first tap, and report an error for asking.
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return
   try {
     navigator.vibrate(pattern)
   } catch {
-    // Some browsers refuse before the first tap.
+    // Not every device that has the function can vibrate.
   }
 }
 

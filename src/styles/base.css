@@ -422,6 +422,11 @@ textarea {
   background: var(--raised);
 }
 
+.text-input::placeholder {
+  color: var(--ink-2);
+  opacity: 1;
+}
+
 textarea.text-input {
   min-height: 130px;
   resize: vertical;
@@ -492,23 +497,24 @@ input[type='range'] {
 .toast {
   position: fixed;
   z-index: 50;
-  left: 50%;
+  right: 16px;
   bottom: calc(20px + env(safe-area-inset-bottom));
-  max-width: calc(100vw - 32px);
+  left: 16px;
+  width: fit-content;
+  margin-inline: auto;
   padding: 12px 18px;
   border-radius: 12px;
   background: var(--ink);
   color: var(--bg);
   font-weight: 600;
   box-shadow: var(--shadow);
-  transform: translateX(-50%);
   animation: toast-in 180ms ease-out;
 }
 
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translate(-50%, 8px);
+    transform: translateY(8px);
   }
 }
 

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { GameRow, Refusal } from '../core/index.ts'
+import type { Color, GameRow, Refusal } from '../core/index.ts'
 
 const URL = import.meta.env['VITE_SUPABASE_URL'] as string | undefined
 const KEY = import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'] as string | undefined
@@ -18,7 +18,8 @@ export const supabase = (): Promise<SupabaseClient> => {
     .then(({ createClient }) =>
       createClient(URL as string, KEY as string, {
         auth: { storageKey: SESSION_KEY, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
-        realtime: { params: { eventsPerSecond: 20 } },
+        // The worker keeps the connection alive while the tab is in the background, where normal timers slow down.
+        realtime: { worker: true, heartbeatIntervalMs: 15_000 },
       }),
     )
     .catch((error: unknown) => {
@@ -111,9 +112,20 @@ export const enter = (): Promise<Me> => {
   return entering
 }
 
+/** Signs out on this device only. */
+export const forgetSession = async (): Promise<void> => {
+  const api = await supabase()
+  await api.auth.signOut({ scope: 'local' }).catch(() => {})
+}
+
 const TIMEOUT = 9000
 
-const post = async <T>(name: 'play' | 'account', token: string | null, body: Record<string, unknown>): Promise<T> => {
+const post = async <T>(
+  name: 'play' | 'account',
+  token: string | null,
+  body: Record<string, unknown>,
+  keepalive = false,
+): Promise<T> => {
   let response: Response
   try {
     response = await fetch(`${FUNCTIONS}/${name}`, {
@@ -124,6 +136,7 @@ const post = async <T>(name: 'play' | 'account', token: string | null, body: Rec
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: JSON.stringify(body),
+      keepalive,
       signal: AbortSignal.timeout(TIMEOUT),
     })
   } catch {
@@ -132,6 +145,8 @@ const post = async <T>(name: 'play' | 'account', token: string | null, body: Rec
   const answer = (await response.json().catch(() => null)) as (Partial<Timed> & { refusal?: Refusal }) | null
   if (response.ok && answer) return answer as T
   const timed = answer?.game && answer.now ? { game: answer.game, now: answer.now } : null
+  // The account was deleted, or the session can't be renewed. Forget it, so the next try starts fresh.
+  if (answer?.refusal === 'signed-out' && token) await forgetSession()
   throw new OnlineError(answer?.refusal ?? (response.status >= 500 ? 'server' : 'bad-request'), timed)
 }
 
@@ -166,6 +181,27 @@ export const play = async <T = Timed>(action: string, body: Record<string, unkno
     if (error instanceof OnlineError && error.timed) learnTime(error.timed.now, sent, Date.now())
     throw error
   }
+}
+
+export interface Invite {
+  open: boolean
+  from: string | null
+  color: Color
+  initial_ms: number | null
+  increment_ms: number | null
+}
+
+/** Opens a friend link. Players of the game get the game, everyone else gets the invitation. */
+export const look = async (code: string): Promise<{ invite: Invite } | Timed> => {
+  const token = hasSession() ? (await enter()).token : null
+  return post<{ invite: Invite } | Timed>('play', token, { action: 'look', code })
+}
+
+/** Stops looking for an opponent, even while the page is closing. */
+export const leaveQueue = async (): Promise<void> => {
+  if (!hasSession()) return
+  const me = await enter()
+  await post('play', me.token, { action: 'leave' }, true).catch(() => {})
 }
 
 export const account = async <T>(action: string, body: Record<string, unknown> = {}): Promise<T> => {

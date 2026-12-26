@@ -21,6 +21,7 @@ import {
   colorName,
   describeMove,
   describeOutcome,
+  kingSquare,
   materialBalance,
   readTypedMove,
   turnFromFen,
@@ -64,6 +65,7 @@ import { PlayerBar } from '../ui/PlayerBar.tsx'
 import { ResultPanel } from '../ui/ResultPanel.tsx'
 import { TypeMove } from '../ui/TypeMove.tsx'
 import { copyText, downloadText } from '../ui/share.ts'
+import { useBoardKeys } from '../ui/use-board-keys.ts'
 import { useOpening } from '../ui/use-opening.ts'
 import './game.css'
 
@@ -147,8 +149,7 @@ const Playing = ({ live }: { live: LiveGame }) => {
   const lastMove = useMemo(() => (shown ? { from: shown.from, to: shown.to } : null), [shown])
   const check = useMemo(() => {
     if (shown ? !shown.check : !game.inCheck) return null
-    for (const [square, piece] of boardOf(fen)) if (piece === `${turn}k`) return square
-    return null
+    return kingSquare(fen, turn)
   }, [shown, game, fen, turn])
 
   const taken = useMemo(() => capturedPieces(moves.slice(0, ply)), [moves, ply])
@@ -161,7 +162,7 @@ const Playing = ({ live }: { live: LiveGame }) => {
     playMove(move)
   }, [])
 
-  useBoardKeys(ply, atLive)
+  useBoardKeys(ply, atLive, viewMove)
 
   const bar = (color: Color) => (
     <PlayerBar
@@ -339,22 +340,6 @@ const LevelNews = ({ live, next }: { live: LiveGame; next: number | null }) => {
   )
 }
 
-const boardOf = (fen: string): Map<Square, string> => {
-  const map = new Map<Square, string>()
-  ;(fen.split(' ')[0] ?? '').split('/').forEach((row, index) => {
-    let file = 0
-    for (const char of row) {
-      if (Number(char)) file += Number(char)
-      else {
-        const type = char.toLowerCase()
-        map.set(`${'abcdefgh'[file]}${8 - index}` as Square, `${char === type ? 'b' : 'w'}${type}`)
-        file += 1
-      }
-    }
-  })
-  return map
-}
-
 const rematch = (live: LiveGame, nextLevel: number | null) => {
   if (live.mode === 'computer' && live.human) {
     const { side } = useSettings.getState()
@@ -363,31 +348,6 @@ const rematch = (live: LiveGame, nextLevel: number | null) => {
   } else {
     startGame({ mode: 'local', players: live.players, control: live.control })
   }
-}
-
-/** Arrow keys step through the moves, unless they are moving around the board or inside a text box. */
-const useBoardKeys = (ply: number, atLive: boolean) => {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.altKey || event.ctrlKey || event.metaKey) return
-      const target = event.target as HTMLElement
-      if (target.closest('input, textarea, select, dialog, [role="grid"]')) return
-      if (event.key === 'ArrowLeft') viewMove(ply - 1)
-      else if (event.key === 'ArrowRight') viewMove(ply + 1)
-      else if (event.key === 'ArrowUp' || event.key === 'Home') viewMove(0)
-      else if (event.key === 'ArrowDown' || event.key === 'End') viewMove(null)
-      else if (/^[a-hNBRQKO]$/.test(event.key) && atLive) {
-        // Start typing a move from anywhere on the page.
-        const box = document.querySelector<HTMLInputElement>('.type-move input')
-        if (!box || !box.offsetParent) return
-        box.focus()
-        return
-      } else return
-      event.preventDefault()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [ply, atLive])
 }
 
 const GameMenu = ({
