@@ -204,7 +204,7 @@ export const OnlineGame = ({ view }: { view: OnlineView }) => {
         {!active ? (
           <div className="deck" data-over="">
             {canRematch && (
-              <Button kind="primary" disabled={busy || row.rematch_offer === me} onClick={() => void askRematch()}>
+              <Button kind="primary" className="btn-wrap" disabled={busy || row.rematch_offer === me} onClick={() => void askRematch()}>
                 {row.rematch_offer === me ? 'Rematch offered' : row.rematch_offer ? 'Accept rematch' : 'Rematch'}
               </Button>
             )}

@@ -59,7 +59,8 @@
   min-height: 44px;
   border: 0;
   background: none;
-  color: var(--ink-2);
+  /* Fields are the color of paper in both looks. */
+  color: #5a3a1c;
   cursor: pointer;
 }
 

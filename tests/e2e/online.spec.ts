@@ -296,7 +296,13 @@ test('everything fits on the screen, and nothing covers the board', async ({ bro
       wide: document.documentElement.scrollWidth - innerWidth,
       tall: document.documentElement.scrollHeight - innerHeight,
       cut: [...document.querySelectorAll<HTMLElement>('.game-deck button, .game-title h1, .game-title p')]
-        .filter((item) => item.scrollWidth > item.clientWidth + 1)
+        // The words themselves count. The light around a plank reaches past its edge.
+        .filter((item) => {
+          const range = document.createRange()
+          range.selectNodeContents(item)
+          const [words, box] = [range.getBoundingClientRect(), item.getBoundingClientRect()]
+          return words.width > 0 && (words.left < box.left - 1 || words.right > box.right + 1)
+        })
         .map((item) => item.innerText),
     }))
     expect(result).toEqual({ wide: 0, tall: 0, cut: [] })
@@ -353,7 +359,11 @@ test('an account carries games, puzzles and looks to another device', async ({ b
   await expect(first.page.locator('#account-title')).toHaveText(name)
   await first.page.goto('/board')
   await first.page.getByRole('button', { name: 'Late arcade' }).click()
-  await first.page.waitForTimeout(3500)
+  const chosen = Date.now()
+  const stored = `select count(*) from public.player_data d join public.players p on p.id = d.player where p.username = '${name}' and d.key = 'theme' and d.data::text ilike '%36415C%'`
+  await expect.poll(() => sql(stored), { timeout: 20_000 }).toBe('1')
+  test.info().annotations.push({ type: 'sync', description: `the new look reached the server after ${Date.now() - chosen} ms` })
+  console.log(`the new look reached the server after ${Date.now() - chosen} ms`)
 
   await second.page.goto('/profile')
   await second.page.getByRole('button', { name: 'Sign in' }).click()
@@ -384,4 +394,42 @@ test('an account carries games, puzzles and looks to another device', async ({ b
   await first.page.getByRole('button', { name: /Tap again/ }).click()
   await expect(first.page.locator('#account-title')).toHaveText('Playing as a guest')
   expect(sql(`select count(*) from public.players where username = '${name}'`)).toBe('0')
+})
+
+test('an account works where anonymous sign-in is switched off', async ({ browser }) => {
+  // The hosted project works like this: the server function makes the guest.
+  const { page, problems } = await sit(browser)
+  await page.route('**/auth/v1/settings', (route) => route.fulfill({ json: { external: { anonymous_users: false } } }))
+  const name = `guest_${Date.now().toString(36)}`
+  await page.goto('/profile')
+  await page.getByRole('button', { name: 'Create an account' }).click()
+  await page.getByLabel('User name').fill(name)
+  await page.getByLabel('Password').fill('correct horse battery')
+  // What was typed can be checked before it is sent.
+  await page.getByRole('button', { name: 'Show what I typed' }).click()
+  await expect(page.getByLabel('Password')).toHaveAttribute('type', 'text')
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await expect(page.locator('#account-title')).toHaveText(name, { timeout: 15_000 })
+  expect(sql(`select count(*) from public.players where username = '${name}'`)).toBe('1')
+
+  // Lessons follow the account to a new device.
+  await page.goto('/learn/lesson/stalemate')
+  await tapMove(page, 'g2', 'g7')
+  await page.getByRole('button', { name: 'Next' }).click()
+  await tapMove(page, 'd7', 'd8')
+  await page.getByRole('button', { name: 'Finish' }).click()
+  await expect(page.getByRole('heading', { name: 'Lesson done' })).toBeVisible()
+  await page.waitForTimeout(3500)
+  const other = await sit(browser)
+  await other.page.route('**/auth/v1/settings', (route) => route.fulfill({ json: { external: { anonymous_users: false } } }))
+  await other.page.goto('/profile')
+  await other.page.getByRole('button', { name: 'Sign in' }).click()
+  await other.page.getByLabel('User name').fill(name)
+  await other.page.getByLabel('Password').fill('correct horse battery')
+  await other.page.locator('dialog').getByRole('button', { name: 'Sign in' }).click()
+  await expect(other.page.locator('#account-title')).toHaveText(name, { timeout: 15_000 })
+  await other.page.goto('/learn')
+  await expect(other.page.locator('.learn-count')).toContainText('1 of 19 done')
+  expect(problems).toEqual([])
+  expect(other.problems).toEqual([])
 })

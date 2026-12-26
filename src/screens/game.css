@@ -359,6 +359,14 @@
   flex-grow: 1.5;
 }
 
+/* Two words that may stand on top of each other when there is little room. */
+.deck .btn-wrap {
+  flex: 1.5 1 0;
+  min-width: 92px;
+  line-height: 1.08;
+  white-space: normal;
+}
+
 .deck[data-over] {
   gap: 2px;
   height: 100%;
