@@ -8,7 +8,7 @@ import { zstdDecompressSync } from 'node:zlib'
 import { Game, parseUci, turnFromFen } from '../src/core/index.ts'
 
 const SOURCE = 'https://database.lichess.org/lichess_db_puzzle.csv.zst'
-const OUTPUT = 'public/puzzles'
+const OUTPUT = 'public/puzzle-files'
 
 const WANTED = 20_000
 const PER_FILE = 500

@@ -28,7 +28,7 @@ export class PuzzleLoadError extends Error {
 const getJson = async <T>(name: string): Promise<T> => {
   let response: Response
   try {
-    response = await fetch(`/puzzles/${name}`)
+    response = await fetch(`/puzzle-files/${name}`)
   } catch {
     throw new PuzzleLoadError("These puzzles aren't on this device yet. Connect to the internet to download them.")
   }

@@ -6,10 +6,10 @@ import type { MoveInput, Puzzle } from '../../src/core/index.ts'
 import { dragMove, expectPiece, square, tapMove, watchConsole } from './helpers.ts'
 
 type Row = [string, string, string, number, number[]]
-const index = JSON.parse(readFileSync('public/puzzles/index.json', 'utf8')) as { themes: string[]; files: { file: string }[] }
+const index = JSON.parse(readFileSync('public/puzzle-files/index.json', 'utf8')) as { themes: string[]; files: { file: string }[] }
 const library = new Map<string, Puzzle>()
 for (const name of [...index.files.map((file) => file.file), 'daily.json']) {
-  for (const [id, fen, moves, rating, themes] of JSON.parse(readFileSync(`public/puzzles/${name}`, 'utf8')) as Row[]) {
+  for (const [id, fen, moves, rating, themes] of JSON.parse(readFileSync(`public/puzzle-files/${name}`, 'utf8')) as Row[]) {
     library.set(id, { id, fen, moves: moves.split(' '), rating, themes: themes.map((theme) => index.themes[theme] as string) })
   }
 }

@@ -8,7 +8,7 @@ import { currentStreak } from '../../src/puzzles/puzzle-store.ts'
 import { THEMES, explain } from '../../src/puzzles/themes.ts'
 
 type Row = [string, string, string, number, number[]]
-const read = <T>(name: string): T => JSON.parse(readFileSync(`public/puzzles/${name}`, 'utf8')) as T
+const read = <T>(name: string): T => JSON.parse(readFileSync(`public/puzzle-files/${name}`, 'utf8')) as T
 const index = read<PuzzleIndex>('index.json')
 const load = (name: string): Puzzle[] =>
   read<Row[]>(name).map(([id, fen, moves, rating, themes]) => ({
@@ -156,5 +156,5 @@ describe('choosing puzzles', () => {
 })
 
 it('ships the pack with the app', () => {
-  expect(existsSync('public/puzzles/index.json')).toBe(true)
+  expect(existsSync('public/puzzle-files/index.json')).toBe(true)
 })
