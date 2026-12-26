@@ -75,6 +75,7 @@ Everything here is already built. These commands make it again:
 | `src/pieces`, `src/theme` | The eight piece sets, the boards and the customizer |
 | `src/puzzles`, `src/review` | Puzzle modes and game review |
 | `src/online` | Friend links, quick matches, accounts and syncing |
+| `src/sound` | Every sound, made in code by a background worker |
 | `src/state` | Settings, saved games and the game in progress |
 | `supabase` | The database and the two server functions |
 
@@ -88,6 +89,7 @@ Stockfish runs unmodified from `public/engine`.
 - Clocks start after both sides have made their first move, so nobody loses time to a slow start.
 - Running out of time is a draw when the other side couldn't give checkmate even with help. That is the official rule, and it is slightly wider than counting pieces.
 - The third repetition and the fifty-move rule end a game at once. Nobody has to claim them.
+- A tap moves the piece first. Everything else, such as the move list and saving, follows once the piece is moving.
 - On one device, a clock pauses while the app is closed or hidden. Online, it never does.
 - Hints and undo are free, but a game that used them doesn't move the auto level.
 - The computer agrees to a draw only after move 20, and only when it isn't clearly better.
