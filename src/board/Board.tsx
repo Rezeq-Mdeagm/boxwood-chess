@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { MouseEvent, PointerEvent as ReactPointerEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { afterPaint } from '../after-paint.ts'
 import type { Color, Square } from '../core/index.ts'
 import { PromotionPicker } from './PromotionPicker.tsx'
@@ -8,6 +9,7 @@ import type { TrackedPiece } from './track-pieces.ts'
 import { BADGE_TEXT } from './types.ts'
 import type { Badge, BoardProps, Shape } from './types.ts'
 import { MOVE_MS, NO_SHAPES, useBoardInput } from './use-board-input.ts'
+import type { BoardInput } from './use-board-input.ts'
 import './board.css'
 
 const place = (square: Square, orientation: Color): string => {
@@ -76,6 +78,13 @@ interface Drag {
   hover: HTMLElement | null
 }
 
+interface Latest {
+  pieces: readonly TrackedPiece[]
+  commit: BoardInput['commit']
+  orientation: Color
+  onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => void
+}
+
 /** The 2D board. */
 export const Board = memo(function Board(props: BoardProps) {
   const {
@@ -111,11 +120,13 @@ export const Board = memo(function Board(props: BoardProps) {
 
   // ---- Playing a move ----
 
-  const latest = useRef({ pieces, commit, orientation })
+  /** What the last drawn board knew. A move that waits for the screen must not use anything older. */
+  const latest = useRef<Latest | null>(null)
   useLayoutEffect(() => {
-    latest.current = { pieces, commit, orientation }
+    latest.current = { pieces, commit, orientation, onPointerDown }
   })
-  const sliding = useRef(false)
+  /** A move whose piece is already sliding, but which hasn't been played yet. */
+  const unplayed = useRef<(() => void) | null>(null)
 
   /**
    * Starts the slide, lets the screen update, and only then plays the move. The rest of the app
@@ -143,19 +154,22 @@ export const Board = memo(function Board(props: BoardProps) {
       element.style.transform = place(end, orientation)
       return [{ id: piece.id, element }]
     })
-    sliding.current = true
-    afterPaint(() => {
-      sliding.current = false
+    const finish = () => {
+      if (unplayed.current !== finish) return
+      unplayed.current = null
       if (!layer.current) return
-      latest.current.commit(from, to, undefined, at)
+      latest.current?.commit(from, to, undefined, at)
       // Everything now stands where the game says. After a refused move, that is back where it came from.
       requestAnimationFrame(() => {
+        const now = latest.current
         for (const { id, element } of moving) {
-          const piece = latest.current.pieces.find((entry) => entry.id === id)
-          if (piece) element.style.transform = place(piece.square, latest.current.orientation)
+          const piece = now?.pieces.find((entry) => entry.id === id)
+          if (now && piece) element.style.transform = place(piece.square, now.orientation)
         }
       })
-    })
+    }
+    unplayed.current = finish
+    afterPaint(finish)
   }
 
   const focusSquare = (square: Square) => grid.current?.querySelector<HTMLElement>(`[data-sq="${square}"]`)?.focus()
@@ -206,8 +220,14 @@ export const Board = memo(function Board(props: BoardProps) {
   useEffect(() => () => cancelAnimationFrame(drag.current?.frame ?? 0), [])
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (unplayed.current) {
+      // A very quick tap. Play the last move first, then look at this one again.
+      flushSync(unplayed.current)
+      latest.current?.onPointerDown(event)
+      return
+    }
     const element = grid.current
-    if (!element || !event.isPrimary || promotion || sliding.current) return
+    if (!element || !event.isPrimary || promotion) return
     const rect = element.getBoundingClientRect()
     const square = squareAt(event.clientX, event.clientY, rect)
     if (!square) return

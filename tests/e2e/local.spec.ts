@@ -309,3 +309,18 @@ test('a dropped piece slides into place, and castling moves both pieces together
   await expectPiece(page, 'g1', 'white king')
   await expectPiece(page, 'f1', 'white rook')
 })
+
+test('taps are never lost, even when they come faster than the screen updates', async ({ page }) => {
+  await startLocal(page)
+  const client = await page.context().newCDPSession(page)
+  const spots = await Promise.all(['e2', 'e4', 'e7', 'e5', 'g1', 'f3', 'b8', 'c6', 'f1', 'c4'].map((name) => center(page, name)))
+  // All ten taps are on their way before the first one has been answered.
+  await Promise.all(
+    spots.flatMap(({ x, y }) =>
+      (['mousePressed', 'mouseReleased'] as const).map((type) => client.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 })),
+    ),
+  )
+  await expect(page.locator('.move')).toHaveText(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4'])
+  await expectPiece(page, 'c4', 'white bishop')
+  await expectPiece(page, 'f1', 'empty')
+})

@@ -36,6 +36,8 @@ const solve = async (page: Page, puzzle: Puzzle) => {
     await play(page, move)
     run.attempt(move)
     run.reply()
+    // The piece slides before the puzzle takes the move, so give it that moment.
+    await page.waitForTimeout(150)
   }
 }
 
