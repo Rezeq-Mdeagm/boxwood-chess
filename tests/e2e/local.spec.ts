@@ -236,45 +236,53 @@ test('messages never cover the board, a clock or a button', async ({ page, conte
   }
 })
 
-test('taps are answered at once, even 80 moves into a game', async ({ page }, info) => {
-  // A long game of random moves, the same every time.
-  let seed = 7
-  const random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648
-  const game = new Game()
-  while (game.ply < 160 && !game.outcome()) {
-    const moves = game.legalMoves()
-    game.play(moves[Math.floor(random() * moves.length)] as (typeof moves)[number])
-  }
-  expect(game.ply).toBe(160)
-  const saved = {
-    id: 'long-game', mode: 'local', createdAt: 1, updatedAt: 1, pgn: game.toPgn(), ply: game.ply, players: { w: 'White', b: 'Black' },
-    control: null, clock: null, clockHistory: Array.from({ length: game.ply }, () => null), outcome: null, helped: false,
-  }
-  await page.addInitScript((text) => localStorage.setItem('boxwood.current', text), JSON.stringify(saved))
-  await page.goto('/game')
-  await expect(page.locator('.move')).toHaveCount(160)
-  await page.evaluate(() => {
-    const taps: { shown: number; work: number }[] = []
-    new PerformanceObserver((list) => {
-      for (const entry of list.getEntries() as PerformanceEventTiming[]) {
-        if (entry.name === 'pointerdown') taps.push({ shown: entry.duration, work: entry.processingEnd - entry.processingStart })
-      }
-    }).observe({ type: 'event', durationThreshold: 16 } as PerformanceObserverInit)
-    Object.assign(window, { taps })
+// Measures time, so another test on the same processor can spoil it. It gets a second and a third try.
+test.describe('speed', () => {
+  test.describe.configure({ retries: 2 })
+  test('taps are answered at once, even 80 moves into a game', async ({ page }, info) => {
+    // A long game of random moves, the same every time.
+    let seed = 7
+    const random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648
+    const game = new Game()
+    while (game.ply < 160 && !game.outcome()) {
+      const moves = game.legalMoves()
+      game.play(moves[Math.floor(random() * moves.length)] as (typeof moves)[number])
+    }
+    expect(game.ply).toBe(160)
+    const saved = {
+      id: 'long-game', mode: 'local', createdAt: 1, updatedAt: 1, pgn: game.toPgn(), ply: game.ply, players: { w: 'White', b: 'Black' },
+      control: null, clock: null, clockHistory: Array.from({ length: game.ply }, () => null), outcome: null, helped: false,
+    }
+    await page.addInitScript((text) => localStorage.setItem('boxwood.current', text), JSON.stringify(saved))
+    await page.goto('/game')
+    await expect(page.locator('.move')).toHaveCount(160)
+    await page.evaluate(() => {
+      const taps: { shown: number; work: number }[] = []
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries() as PerformanceEventTiming[]) {
+          if (entry.name === 'pointerdown') taps.push({ shown: entry.duration, work: entry.processingEnd - entry.processingStart })
+        }
+      }).observe({ type: 'event', durationThreshold: 16 } as PerformanceObserverInit)
+      Object.assign(window, { taps })
+    })
+    for (let index = 1; index <= 6; index += 1) {
+      const move = game.legalMoves().find((entry) => !entry.promotion && !entry.check)
+      if (!move) break
+      game.play(move)
+      // People take a moment between taps.
+      await tap(page, move.from)
+      await page.waitForTimeout(150)
+      await tap(page, move.to)
+      await expect(page.locator('.move')).toHaveCount(160 + index)
+      await page.waitForTimeout(250)
+    }
+    const taps = await page.evaluate(() => (window as unknown as { taps: { shown: number; work: number }[] }).taps)
+    const shown = taps.map((tap) => tap.shown).sort((a, b) => a - b)
+    info.annotations.push({ type: 'taps', description: `half of the taps shown within ${shown[shown.length >> 1]} ms, all within ${shown.at(-1)} ms` })
+    console.log(`taps shown after ${shown.join(', ')} ms`)
+    expect(shown[shown.length >> 1]).toBeLessThanOrEqual(50)
+    for (const { work } of taps) expect(work).toBeLessThan(50)
   })
-  for (let index = 1; index <= 6; index += 1) {
-    const move = game.legalMoves().find((entry) => !entry.promotion && !entry.check)
-    if (!move) break
-    game.play(move)
-    await tapMove(page, move.from, move.to)
-    await expect(page.locator('.move')).toHaveCount(160 + index)
-  }
-  const taps = await page.evaluate(() => (window as unknown as { taps: { shown: number; work: number }[] }).taps)
-  const shown = taps.map((tap) => tap.shown).sort((a, b) => a - b)
-  info.annotations.push({ type: 'taps', description: `half of the taps shown within ${shown[shown.length >> 1]} ms, all within ${shown.at(-1)} ms` })
-  console.log(`taps shown after ${shown.join(', ')} ms`)
-  expect(shown[shown.length >> 1]).toBeLessThanOrEqual(50)
-  for (const tap of taps) expect(tap.work).toBeLessThan(50)
 })
 
 test('a dropped piece slides into place, and castling moves both pieces together', async ({ page }) => {

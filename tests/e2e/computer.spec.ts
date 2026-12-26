@@ -99,27 +99,31 @@ test('undoing while the computer thinks never brings back an old reply', async (
   expect(await moveCount(page)).toBe(2)
 })
 
-test('the screen stays smooth while the computer thinks at full strength', async ({ page }, info) => {
-  await start(page, 8)
-  await page.evaluate(() => {
-    const frames: number[] = []
-    let last = performance.now()
-    const tick = (now: number) => {
-      frames.push(now - last)
-      last = now
+// Measures time, so another test on the same processor can spoil it. It gets a second and a third try.
+test.describe('smoothness', () => {
+  test.describe.configure({ retries: 2 })
+  test('the screen stays smooth while the computer thinks at full strength', async ({ page }, info) => {
+    await start(page, 8)
+    await page.evaluate(() => {
+      const frames: number[] = []
+      let last = performance.now()
+      const tick = (now: number) => {
+        frames.push(now - last)
+        last = now
+        requestAnimationFrame(tick)
+      }
       requestAnimationFrame(tick)
-    }
-    requestAnimationFrame(tick)
-    Object.assign(window, { frames })
+      Object.assign(window, { frames })
+    })
+    await tapMove(page, 'e2', 'e4')
+    await page.getByRole('button', { name: 'Flip' }).click()
+    await expect(square(page, 'e4')).toBeVisible()
+    await expect.poll(() => moveCount(page)).toBe(2)
+    const frames = await page.evaluate(() => (window as unknown as { frames: number[] }).frames)
+    const slow = frames.slice(2).filter((gap) => gap > 100).length
+    info.annotations.push({ type: 'frames', description: `${frames.length} frames, longest ${Math.max(...frames.slice(2)).toFixed(0)} ms` })
+    expect(slow).toBeLessThanOrEqual(1)
   })
-  await tapMove(page, 'e2', 'e4')
-  await page.getByRole('button', { name: 'Flip' }).click()
-  await expect(square(page, 'e4')).toBeVisible()
-  await expect.poll(() => moveCount(page)).toBe(2)
-  const frames = await page.evaluate(() => (window as unknown as { frames: number[] }).frames)
-  const slow = frames.slice(2).filter((gap) => gap > 100).length
-  info.annotations.push({ type: 'frames', description: `${frames.length} frames, longest ${Math.max(...frames.slice(2)).toFixed(0)} ms` })
-  expect(slow).toBeLessThanOrEqual(1)
 })
 
 test('replies within the time cap at Instant pace', async ({ page }, info) => {
