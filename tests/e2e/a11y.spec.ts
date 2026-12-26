@@ -41,9 +41,9 @@ for (const look of ['light', 'dark'] as const) {
     await check(page, 'review')
     await checkSizes(page, 'review')
     for (const path of [
-      '/', '/computer', '/people', '/puzzles', '/puzzles/daily', '/puzzles/rush', '/puzzles/streak', '/puzzles/mistakes', '/board', '/explore',
+      '/', '/computer', '/people', '/puzzles', '/puzzles/daily', '/puzzles/rush', '/puzzles/streak', '/puzzles/mistakes', '/board', '/explore', '/setup',
       '/learn', '/learn/openings', '/learn/endings', '/learn/squares', '/learn/lesson/rook', '/learn/opening/italian', '/learn/opening/italian/greco', '/learn/find/w',
-      '/profile', '/settings', '/import', '/credits', '/play/NOSUCHGAME',
+      '/profile', '/profile/stats', '/profile/trophies', '/profile/games', '/settings', '/import', '/credits', '/play/NOSUCHGAME',
     ]) {
       await page.goto(path)
       await page.locator('h1').first().waitFor()

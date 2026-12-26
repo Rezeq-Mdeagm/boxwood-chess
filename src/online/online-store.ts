@@ -20,6 +20,7 @@ import {
 import type { ClockState, Color, GameRow, MoveInput, PlayedMove } from '../core/index.ts'
 import { endMusic, moveFeedback, signal } from '../sound/play.ts'
 import { announce, showToast } from '../state/announce.ts'
+import { noticeProgress } from '../progress/notice.ts'
 import { saveToArchive } from '../state/archive.ts'
 import { OnlineError, beat, clockOffset, enter, fetchGame, play, supabase } from './client.ts'
 import type { Timed } from './client.ts'
@@ -154,7 +155,9 @@ const finished = (row: GameRow, me: Color) => {
 /** Online games are kept on the device too, for the profile page and reviews. */
 const keep = (row: GameRow, me: Color) => {
   const game = toSavedOnline(row, me)
-  if (game) void saveToArchive(game)
+  if (!game) return
+  void saveToArchive(game)
+  if (game.outcome && game.outcome.reason !== 'aborted' && game.outcome.reason !== 'both-left') noticeProgress('games', 'games', 2600)
 }
 
 const followRematch = async (id: string) => {

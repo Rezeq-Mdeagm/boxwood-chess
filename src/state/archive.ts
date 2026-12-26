@@ -1,4 +1,5 @@
 import type { ClockState, Color, Judged, MoveLabel, Outcome, TimeControl } from '../core/index.ts'
+import type { Digest } from '../progress/digest.ts'
 import { readJson, writeJson } from './storage.ts'
 
 export type GameMode = 'computer' | 'local' | 'online' | 'import'
@@ -31,6 +32,10 @@ export interface SavedGame {
   rating?: number
   /** What the engine thought of every position, once the game has been reviewed. */
   review?: Judged[]
+  /** What came out of the review, for the statistics. */
+  summary?: { accuracy: Record<Color, number | null>; brilliant: Record<Color, number> }
+  /** What else the statistics need to know, read from the moves once. */
+  digest?: Digest
 }
 
 const CURRENT = 'boxwood.current'

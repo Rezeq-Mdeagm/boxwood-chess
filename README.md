@@ -1,6 +1,6 @@
 # Boxwood
 
-A chess game for phones and computers. Play the computer at eight levels, play people on one device, by link or matched online, and solve 20,000 rated puzzles. Restyle the board and pieces in 2D or 3D, review your games, and install it as an app that works offline.
+A chess game for phones and computers. Learn chess from zero, play the computer at eight levels with or without a coach, play people on one device, by link or matched online, and solve 20,000 rated puzzles. Review your games, win trophies, set up positions, share games as pictures or animations, restyle the board and pieces in 2D or 3D, and install it as an app that works offline.
 
 Built with React, TypeScript, Vite, chess.js, Stockfish 19, Three.js with React Three Fiber, Zustand and Supabase.
 
@@ -76,6 +76,9 @@ Everything here is already built. These commands make it again:
 | `src/board`, `src/board3d` | The 2D and 3D boards. They share one set of rules for touching pieces |
 | `src/pieces`, `src/theme` | The eight piece sets, the boards and the customizer |
 | `src/puzzles`, `src/review` | Puzzle modes and game review |
+| `src/learn` | Lessons, the opening trainer, endings and the square finder |
+| `src/progress` | Statistics, trophies and daily goals |
+| `src/setup`, `src/share` | The position editor, and pictures and animations to share |
 | `src/online` | Friend links, quick matches, accounts and syncing |
 | `src/sound` | Every sound, made in code by a background worker |
 | `src/state` | Settings, saved games and the game in progress |
@@ -122,6 +125,8 @@ Stockfish runs unmodified from `public/engine`.
 - A move is an inaccuracy when it gives away 5 points of winning chances out of 100, a mistake at 10 and a blunder at 15. A mistake that lets the other side off the hook, without losing the game, is a missed chance.
 - Brilliant means the move gives something up, is as good as the best move, and the game wasn't won anyway. Great means nothing else came close, and it wasn't just taking back or taking something free. Book moves follow a named opening.
 - Accuracy uses the curve Lichess publishes for turning lost winning chances into a score, halfway between the plain average and the harmonic one, so one disaster shows.
+- Mistakes in games you played and reviewed come back under "From your games" in the puzzles, until you find a better move.
+- The analysis board names every opening that is one move away. The order follows how many named lines go through each move.
 - Every mistake says what it allows, with a red arrow, and what was better, with a green one. "Show me" plays the better line on the board.
 - The engine looks at each position for up to a quarter of a second, which takes under a minute for most games.
 - The coach looks at each of your moves before the computer answers, with the same labels. It stops the game at a mistake or a blunder so you can take it back, and points out what the computer threatens. It needs time, so games with the coach have no clock, and they don't move the auto level.
@@ -135,6 +140,19 @@ Stockfish runs unmodified from `public/engine`.
 - Three stars mean no slips, two mean one or two, and one means it is done. Only the best result is kept.
 - Games that start from a set position, such as an ending or the end of an opening line, don't count for or against a level.
 
+**Progress**
+
+- Everything on the statistics page is worked out from the games saved on the device, the puzzles tried and the lessons done. Games from a set position, imported games and games between two people on one device don't count as yours.
+- There are 30 trophies, most of them in steps from bronze to crystal. A trophy stays won, even if the games behind it are deleted.
+- Three small goals a day: the daily puzzle, one finished game, and five puzzles or something new learned. Any of them keeps the row of days going.
+- Newcomers get one question on the main menu: how well do you play? It sets the first opponent, the coach and the first puzzles, and it can be ignored.
+- With an account, lessons, trophies and goals follow you to other devices, and the better result wins.
+
+**Setting up and sharing**
+
+- The editor accepts any legal position. It says in words what is missing, such as a king or whose move it has to be, and castling is offered only where king and rook are at home.
+- Shared pictures use the player's own board, pieces and colors. The animation of a game stores only the squares that change, so a long game stays small. Both are made on the device, and nothing is uploaded.
+
 **The menus**
 
 - Every menu is a place, not a page. One rendered table stays behind all of them, and the camera moves in when you open one. It is night there in the dark look and morning in the light look.
@@ -142,6 +160,7 @@ Stockfish runs unmodified from `public/engine`.
 - The parts are rendered once from the game's own 3D pieces and stretched in nine parts, so they cost about as much as one photo and stay sharp at any size.
 - The eight levels are eight opponents, from a plain wooden pawn to a crystal king. A crown marks everyone you have beaten.
 - Arrow keys walk through the main menu. Swiping changes the opponent.
+- The profile and the Learn section are split into four tabs each, so no page gets long.
 - The background color you choose becomes the cloth on the table and inside every box.
 
 **Touch, sound and motion**

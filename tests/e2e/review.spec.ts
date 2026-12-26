@@ -137,3 +137,34 @@ test('the review fits small screens', async ({ page }) => {
     expect(report, `${width} x ${height}`).toEqual({ scrolls: false, cut: false, covering: [] })
   }
 })
+
+test('mistakes from your own games come back as puzzles', async ({ page }) => {
+  await page.goto('/puzzles')
+  await page.getByRole('link', { name: /From your games/ }).click()
+  await expect(page.getByText('Review a game you played.')).toBeVisible()
+  // A game you played with White, not reviewed yet.
+  await page.evaluate(async (pgn) => {
+    const now = Date.now()
+    const game = { id: 'mine', mode: 'computer', createdAt: now, updatedAt: now, pgn, ply: 12, level: 3, human: 'w', players: { w: 'You', b: 'Level 3' }, control: null, clock: null, clockHistory: [], outcome: { winner: 'b', reason: 'resignation' } }
+    const database = await new Promise<IDBDatabase>((resolve) => {
+      const request = indexedDB.open('boxwood', 1)
+      request.onsuccess = () => resolve(request.result)
+    })
+    await new Promise<void>((resolve) => {
+      const change = database.transaction('games', 'readwrite')
+      change.objectStore('games').put(game)
+      change.oncomplete = () => resolve()
+    })
+  }, '1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 Nxe4 5. Bxf7+ Ke7 6. Bb3 Qe8 0-1')
+  await page.goto('/review/mine')
+  await expect(page.locator('.game-title')).toContainText('Reviewed', { timeout: 60_000 })
+  await page.goto('/puzzles')
+  await expect(page.locator('.mode-card', { hasText: 'From your games' }).locator('.medal b')).toHaveText('1')
+  await page.getByRole('link', { name: /From your games/ }).click()
+  await expect(page.locator('.review-note h2')).toHaveText('Find something better than Bb3')
+  await expectPiece(page, 'f7', 'white bishop')
+  await tapMove(page, 'd2', 'd4')
+  await expect(page.locator('.review-note h2')).toHaveText('d4 is better', { timeout: 15_000 })
+  await page.getByRole('button', { name: 'Next one' }).click()
+  await expect(page.getByRole('heading', { name: 'All put right' })).toBeVisible()
+})

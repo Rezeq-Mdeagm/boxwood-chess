@@ -847,3 +847,73 @@ input[type='range']:disabled {
   border: 0;
   background: linear-gradient(to right, transparent, var(--brass), transparent);
 }
+
+/* ---- Tabs ---- */
+
+.group-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+
+.group-tabs button {
+  --s: 0.17;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 62px;
+  padding: 0;
+  border: 4px solid transparent;
+  border-radius: calc(37px * var(--s));
+  border-image: url('/menu/tile.webp') 70 fill / calc(70px * var(--s)) / calc(24.2px * var(--s)) stretch;
+  background: var(--wood-deep) border-box;
+  color: var(--wood-ink);
+  font: 700 clamp(0.7188rem, 3.15vw, 0.9375rem) / 1.1 var(--display);
+  letter-spacing: -0.01em;
+  text-shadow: var(--carved);
+  cursor: pointer;
+}
+
+.group-tabs button[aria-selected='true'] {
+  border-image-source: url('/menu/tile-gold.webp');
+  background-color: var(--gold);
+  color: var(--gold-ink);
+  text-shadow: var(--stamped);
+}
+
+.group-tabs .pin {
+  font-size: 1rem;
+  text-shadow: none;
+}
+
+/* With a picture on each. */
+
+.group-tabs.big-tabs {
+  gap: 7px;
+}
+
+.group-tabs.big-tabs button {
+  --s: 0.21;
+  min-height: 84px;
+  border-width: 6px;
+  font-size: clamp(0.8125rem, 3.7vw, 1.0625rem);
+}
+
+.big-tabs .pc-still {
+  width: 42px;
+  height: 42px;
+}
+
+.big-tabs svg {
+  width: 30px;
+  height: 30px;
+  margin: 6px;
+}
+
+.tab-panel {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}

@@ -1,10 +1,13 @@
-import { useMemo, useRef } from 'react'
+import { Suspense, lazy, useMemo, useRef } from 'react'
 import { BoardIcon, NextIcon, PlayerIcon, SettingsIcon } from '../menu/icons.tsx'
 import { useArrowKeys } from '../menu/use-arrow-keys.ts'
 import { readResume } from '../online/resume.ts'
 import { Link } from '../router.tsx'
 import { readCurrent } from '../state/archive.ts'
 import './home.css'
+
+/** Comes a moment after the menu, so it never holds it up. */
+const TodayPlate = lazy(() => import('../progress/TodayPlate.tsx').then((module) => ({ default: module.TodayPlate })))
 
 const MODES = [
   { to: '/computer', title: 'Play the computer', note: 'Eight opponents to choose from', art: 'computer', width: 230, height: 296 },
@@ -30,6 +33,9 @@ export const Home = () => {
       <h1 className="title-logo">
         <img src="/menu/logo.webp" width={1128} height={353} alt="Boxwood" fetchPriority="high" draggable={false} />
       </h1>
+      <Suspense fallback={null}>
+        <TodayPlate />
+      </Suspense>
       <div className="title-menu">
         {online ? (
           <Link className="resume plank" data-gold="" to={`/play/${online.code}`}>

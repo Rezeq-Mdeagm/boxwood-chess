@@ -1,36 +1,19 @@
 /* ---- The Learn menu ---- */
 
 .learn,
-.learn-panel {
+.tab-panel {
   display: grid;
   gap: 18px;
   min-width: 0;
 }
 
-.learn-panel h2 {
+.tab-panel h2 {
   margin-bottom: 10px;
 }
 
-.learn-panel .box > p {
+.learn .box > p {
   max-width: 62ch;
   margin-bottom: 14px;
-}
-
-.learn-tabs {
-  grid-template-columns: repeat(4, 1fr);
-  gap: 7px;
-}
-
-.learn-tabs button {
-  --s: 0.21;
-  min-height: 84px;
-  border-width: 6px;
-  font-size: clamp(0.8125rem, 3.7vw, 1.0625rem);
-}
-
-.learn-tabs .pc-still {
-  width: 42px;
-  height: 42px;
 }
 
 .tab-square {

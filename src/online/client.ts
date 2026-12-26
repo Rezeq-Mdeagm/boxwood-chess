@@ -82,6 +82,17 @@ export interface Me {
   token: string
 }
 
+/** Whether the project lets people in without an account by itself. Asking first keeps a refused sign-in out of the way. */
+const letsGuestsIn = async (): Promise<boolean> => {
+  try {
+    const response = await fetch(`${URL}/auth/v1/settings`, { headers: { apikey: KEY as string }, signal: AbortSignal.timeout(6000) })
+    const settings = (await response.json()) as { external?: { anonymous_users?: boolean } }
+    return Boolean(settings.external?.anonymous_users)
+  } catch {
+    return false
+  }
+}
+
 let entering: Promise<Me> | null = null
 
 /** The player on this device. Creates a guest the first time, with nothing to fill in. */
@@ -91,10 +102,9 @@ export const enter = (): Promise<Me> => {
     const existing = await api.auth.getSession()
     let session = existing.data.session
     if (!session) {
-      const guest = await api.auth.signInAnonymously()
-      session = guest.data.session
+      if (await letsGuestsIn()) session = (await api.auth.signInAnonymously()).data.session
       if (!session) {
-        // Some projects have anonymous sign-in switched off. The server can make a guest instead.
+        // Anonymous sign-in is switched off in this project, so the server function makes the guest.
         const made = await post<{ email: string; password: string }>('account', null, { action: 'guest' })
         const signedIn = await api.auth.signInWithPassword(made)
         session = signedIn.data.session

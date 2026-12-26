@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
-import { expectPiece, playAll, startLocal, watchConsole } from './helpers.ts'
+import { expectPiece, playAll, startLocal, tapMove, watchConsole } from './helpers.ts'
 
 const PGN = `[Event "Test"]
 [White "Ada"]
@@ -75,6 +75,7 @@ test('the profile keeps every game, and an unfinished one can go on', async ({ p
   await startLocal(page)
   await page.goto('/')
   await page.getByRole('link', { name: 'Profile' }).click()
+  await page.getByRole('tab', { name: 'Games' }).click()
   await expect(page.locator('.games li')).toHaveCount(2)
   await expect(page.locator('.games')).toContainText('Black won by checkmate')
   await page.locator('.game-row', { hasText: 'Not finished' }).click()
@@ -82,7 +83,7 @@ test('the profile keeps every game, and an unfinished one can go on', async ({ p
   await expectPiece(page, 'e5', 'black pawn')
   await playAll(page, 'g1f3')
 
-  await page.goto('/profile')
+  await page.goto('/profile/games')
   await page.locator('.games li', { hasText: 'checkmate' }).getByRole('button', { name: /Delete the game/ }).click()
   await page.getByRole('button', { name: 'Delete?' }).click()
   await expect(page.locator('.games li')).toHaveCount(1)
@@ -114,4 +115,48 @@ test('credits name Stockfish, its license and its source', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'this browser build' })).toHaveAttribute('href', 'https://github.com/nmrugg/stockfish.js')
   const license = await page.request.get(await page.getByRole('link', { name: 'the full license' }).evaluate((link: HTMLAnchorElement) => link.href))
   expect(await license.text()).toContain('GNU GENERAL PUBLIC LICENSE')
+})
+
+test('a finished game shows up in the statistics, the trophies and the goals of the day', async ({ page }) => {
+  const problems = watchConsole(page)
+  // One move before the scholar's mate, against the first level.
+  await page.addInitScript(() => {
+    if (localStorage.getItem('boxwood.current')) return
+    const now = Date.now()
+    const game = {
+      id: 'scholar', mode: 'computer', createdAt: now, updatedAt: now, pgn: '1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 *', ply: 6, level: 1, human: 'w', helped: false,
+      players: { w: 'You', b: 'Level 1, First steps' }, control: null, clock: null, clockHistory: [], outcome: null,
+    }
+    localStorage.setItem('boxwood.current', JSON.stringify(game))
+  })
+  await page.goto('/profile/stats')
+  await expect(page.getByText('Finish a game against the computer or online')).toBeVisible()
+  await page.goto('/game')
+  await tapMove(page, 'h5', 'f7')
+  await expect(page.getByRole('heading', { name: 'You win' })).toBeVisible()
+  // Winner, crown collector and short work, all at once.
+  await expect(page.locator('.toast')).toContainText('new trophies', { timeout: 10_000 })
+
+  await page.goto('/')
+  await expect(page.getByRole('link', { name: /^Today: 1 of 3 goals done/ })).toBeVisible()
+  await page.getByRole('link', { name: /^Today/ }).click()
+  await expect(page.locator('.goals li[data-done]')).toHaveCount(1)
+  await expect(page.locator('.trophies')).toContainText('Short work')
+
+  await page.getByRole('tab', { name: 'Statistics' }).click()
+  await expect(page.locator('.stats')).toContainText('1 won, 0 drawn, 0 lost')
+  await expect(page.locator('.openings-table')).toContainText("Bishop's Opening")
+  await expect(page.locator('.stats')).toContainText('Checkmate')
+  await expect(page.locator('.results tr', { hasText: 'First steps' })).toContainText('100')
+
+  await page.getByRole('tab', { name: 'Trophies' }).click()
+  await expect(page.locator('.trophy[data-won]')).toHaveCount(3)
+  // Deleting the game empties the statistics, but a trophy stays won.
+  await page.getByRole('tab', { name: 'Games' }).click()
+  await page.getByRole('button', { name: /Delete the game/ }).click()
+  await page.getByRole('button', { name: 'Delete?' }).click()
+  await expect(page.locator('.games li')).toHaveCount(0)
+  await page.getByRole('tab', { name: 'Trophies' }).click()
+  await expect(page.locator('.trophy[data-won]')).toHaveCount(3)
+  expect(problems).toEqual([])
 })

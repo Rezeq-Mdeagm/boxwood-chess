@@ -364,17 +364,21 @@ test('an account carries games, puzzles and looks to another device', async ({ b
   await second.page.getByLabel('Password').fill('correct horse battery')
   await second.page.locator('dialog').getByRole('button', { name: 'Sign in' }).click()
   await expect(second.page.locator('#account-title')).toHaveText(name)
+  await second.page.getByRole('tab', { name: 'Games' }).click()
   await expect(second.page.locator('.games li')).toHaveCount(1)
   await expect(second.page.locator('.games')).toContainText('Black won by checkmate')
+  await second.page.getByRole('tab', { name: 'Statistics' }).click()
   await expect(second.page.locator('.results tr', { hasText: 'Casual' })).toContainText('201')
   await expect.poll(() => second.page.evaluate(() => document.documentElement.style.getPropertyValue('--sq-dark'))).toBe('#36415C')
 
   // A game deleted on one device goes from the other as well.
+  await second.page.getByRole('tab', { name: 'Games' }).click()
   await second.page.getByRole('button', { name: /Delete the game/ }).click()
   await second.page.getByRole('button', { name: 'Delete?' }).click()
   await second.page.waitForTimeout(3500)
-  await first.page.goto('/profile')
+  await first.page.goto('/profile/games')
   await expect(first.page.locator('.games li')).toHaveCount(0)
+  await first.page.goto('/profile')
 
   await first.page.getByRole('button', { name: 'Delete account' }).click()
   await first.page.getByRole('button', { name: /Tap again/ }).click()

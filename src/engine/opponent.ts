@@ -11,6 +11,7 @@ import { engine } from './engine.ts'
 import { findEnding, setUpEnding } from '../learn/endings.ts'
 import type { Ending } from '../learn/endings.ts'
 import { recordEnding } from '../learn/learn-store.ts'
+import { noticeProgress } from '../progress/notice.ts'
 import { findLevel } from './levels.ts'
 import { chooseMove, findHint } from './think.ts'
 
@@ -187,6 +188,7 @@ export const watchGame = (): void => {
       const nextLevel = countGame(live.id, live.level, resultFor(event.outcome, live.human), live.helped)
       useOpponent.setState({ nextLevel })
     }
+    if (event.type === 'end' && live && !live.ending && !live.practice) noticeProgress('games', 'games', 2600)
     void considerReply()
   })
   watchCoach()

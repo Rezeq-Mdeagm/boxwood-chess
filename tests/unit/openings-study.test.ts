@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { Game, findOpening, openingDepth } from '../../src/core/index.ts'
+import { Game, bookMoves, findOpening, openingDepth } from '../../src/core/index.ts'
 import type { OpeningBook } from '../../src/core/index.ts'
 import { OPENINGS } from '../../src/learn/openings.ts'
 
@@ -29,4 +29,17 @@ describe('the openings to study', () => {
       expect(study.show).toBeLessThanOrEqual((study.lines[0]?.moves.split(' ').length ?? 0))
     })
   }
+})
+
+describe('openings on the analysis board', () => {
+  it('are named, with the busiest first', () => {
+    const first = bookMoves(book, new Game())
+    expect(first.slice(0, 2).map(({ san, name }) => `${san} ${name}`)).toEqual(["e4 King's Pawn Game", "d4 Queen's Pawn Game"])
+    const game = new Game()
+    game.play('e4')
+    const answers = bookMoves(book, game)
+    expect(answers.slice(0, 6).map((move) => move.name)).toEqual(expect.arrayContaining(['Sicilian Defense', 'French Defense', 'Caro-Kann Defense']))
+    // Far from any opening there is nothing to name.
+    expect(bookMoves(book, new Game('4k3/8/8/8/8/8/4P3/4K3 w - - 0 1'))).toEqual([])
+  })
 })

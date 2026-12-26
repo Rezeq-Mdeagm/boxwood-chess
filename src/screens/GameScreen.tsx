@@ -1,5 +1,5 @@
-import { Copy, Download, Flag, Gauge, GraduationCap, Handshake, Keyboard, Plus } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Copy, Download, Flag, Gauge, GraduationCap, Handshake, Keyboard, Plus, Share2 } from 'lucide-react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BackIcon, FlipIcon, HintIcon, MoreIcon, NextIcon, ReviewIcon, UndoIcon } from '../menu/icons.tsx'
 import { PlayBoard } from '../board/PlayBoard.tsx'
 import type { BoardHandle, Shape } from '../board/types.ts'
@@ -66,6 +66,7 @@ import './game.css'
 
 const NO_DESTINATIONS: Destinations = new Map()
 const NO_SHAPES: readonly Shape[] = []
+const ShareSheet = lazy(() => import('../share/ShareSheet.tsx').then((module) => ({ default: module.ShareSheet })))
 
 watchGame()
 
@@ -87,6 +88,7 @@ const Playing = ({ live }: { live: LiveGame }) => {
   const { asking, shown: betterShown } = useCoach()
   const [menuOpen, setMenuOpen] = useState(false)
   const [typing, setTyping] = useState(false)
+  const [sharing, setSharing] = useState(false)
   const board = useRef<BoardHandle>(null)
 
   const { game } = live
@@ -339,7 +341,19 @@ const Playing = ({ live }: { live: LiveGame }) => {
           setMenuOpen(false)
           setTyping(true)
         }}
+        onShare={() => setSharing(true)}
       />
+      {sharing && (
+        <Suspense fallback={null}>
+          <ShareSheet
+            open
+            onClose={() => setSharing(false)}
+            picture={{ fen, orientation, last: shown, title: `${live.players.w} vs ${live.players.b}`, subtitle: live.outcome ? describeOutcome(live.outcome).title : (opening?.name ?? '') }}
+            game={{ game, orientation }}
+            name={`${live.players.w} vs ${live.players.b}`.replace(/[^\p{L}\p{N} ._-]/gu, '')}
+          />
+        </Suspense>
+      )}
     </main>
   )
 }
@@ -397,12 +411,14 @@ const GameMenu = ({
   turnBoard,
   onClose,
   onType,
+  onShare,
 }: {
   live: LiveGame
   open: boolean
   turnBoard: boolean
   onClose: () => void
   onType: () => void
+  onShare: () => void
 }) => {
   const showEval = useSettings((state) => state.evalBar)
   const playing = !live.outcome
@@ -461,6 +477,10 @@ const GameMenu = ({
           </Button>
         )}
         <hr />
+        <Button kind="quiet" onClick={act(onShare)}>
+          <Share2 aria-hidden="true" />
+          Share as a picture or animation
+        </Button>
         <Button
           kind="quiet"
           onClick={act(async () => showToast((await copyText(livePgn(live))) ? 'Game copied' : "Couldn't copy the game"))}

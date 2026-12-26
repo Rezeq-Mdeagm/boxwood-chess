@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { Game, accuracyOf, chanceLost, factsOf, isSlip, labelMove, labelMoves, moveAccuracy } from '../../src/core/index.ts'
 import type { Judged } from '../../src/core/index.ts'
+import { ownMistakes } from '../../src/review/own-mistakes.ts'
+import type { SavedGame } from '../../src/state/archive.ts'
 
 const at = (cp: number | null, best: string | null = 'a2a3', mate: number | null = null): Judged => ({ score: { cp, mate }, best })
 
@@ -87,5 +89,25 @@ describe('accuracy', () => {
     expect(accuracyOf(judged, moves, 'b')).toBeCloseTo(100, 0)
     expect(accuracyOf(judged, moves, 'w')).toBeLessThan(60)
     expect(accuracyOf([null, null], moves, 'w')).toBeNull()
+  })
+})
+
+describe('mistakes from your own games', () => {
+  const game = (human: 'w' | 'b', pgn = '1. e4 e5 2. Qh5 Ke7 *'): SavedGame => ({
+    id: 'own', mode: 'computer', createdAt: 1, updatedAt: 1, pgn, ply: 4, players: { w: 'A', b: 'B' }, control: null, clock: null, clockHistory: [], outcome: null, human,
+    review: [at(20, 'e2e4'), at(20, 'e7e5'), at(20, 'g1f3'), at(-60, 'b8c6'), at(null, null, 1)],
+  })
+  it('are found for the side you played', () => {
+    expect(ownMistakes([game('b')]).map(({ ply }) => ply)).toEqual([4])
+    // Losing a little is no mistake.
+    expect(ownMistakes([game('w')])).toEqual([])
+    expect(ownMistakes([{ ...game('b'), review: [] }])).toEqual([])
+  })
+  it('know who moves first in a set position', () => {
+    const set = game('w', '[FEN "4k3/8/8/8/8/8/8/4K2R b - - 0 1"]\n\n1... Kd7 *')
+    const review = [...set.review!.slice(0, 4), at(-900)]
+    // Black began, so the fourth half-move is White's.
+    expect(ownMistakes([{ ...set, review }]).map(({ ply }) => ply)).toEqual([4])
+    expect(ownMistakes([{ ...set, human: 'b', review }])).toEqual([])
   })
 })

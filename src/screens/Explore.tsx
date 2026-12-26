@@ -1,15 +1,15 @@
-import { Copy, Swords } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Pencil, Share2, Swords } from 'lucide-react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
 import { BackIcon, FlipIcon, UndoIcon } from '../menu/icons.tsx'
 import { PlayBoard } from '../board/PlayBoard.tsx'
 import type { Shape } from '../board/types.ts'
-import { Game, colorName, describeMove, formatScore, opposite, readTypedMove, spokenScore, turnFromFen } from '../core/index.ts'
+import { Game, bookMoves, colorName, describeMove, formatScore, opposite, parseUci, readTypedMove, spokenScore, turnFromFen } from '../core/index.ts'
 import type { Color, MoveInput } from '../core/index.ts'
 import { startComputerGame } from '../engine/opponent.ts'
 import { useAnalysis } from '../engine/use-analysis.ts'
 import { goBack, navigate, useQuery } from '../router.tsx'
 import { moveFeedback } from '../sound/play.ts'
-import { announce, showToast } from '../state/announce.ts'
+import { announce } from '../state/announce.ts'
 import { readFromArchive } from '../state/archive.ts'
 import { useSettings } from '../state/settings.ts'
 import { useTheme } from '../state/theme-store.ts'
@@ -18,11 +18,12 @@ import { IconButton } from '../ui/controls.tsx'
 import { EvalBar } from '../ui/EvalBar.tsx'
 import { FitTitle } from '../ui/FitTitle.tsx'
 import { MoveList } from '../ui/MoveList.tsx'
-import { copyText } from '../ui/share.ts'
 import { TypeMove } from '../ui/TypeMove.tsx'
-import { useOpening } from '../ui/use-opening.ts'
+import { useBook, useOpening } from '../ui/use-opening.ts'
 import './game.css'
 import './explore.css'
+
+const ShareSheet = lazy(() => import('../share/ShareSheet.tsx').then((module) => ({ default: module.ShareSheet })))
 
 interface Start {
   game: Game
@@ -71,6 +72,7 @@ const ExploreBoard = ({ start }: { start: Start }) => {
   const [game, setGame] = useState(start.game)
   const [ply, setPly] = useState(start.at)
   const [orientation, setOrientation] = useState(start.side)
+  const [sharing, setSharing] = useState(false)
   const fen = game.fenAt(ply)
   const turn = turnFromFen(fen)
   const shown = ply > 0 ? (game.moves[ply - 1] ?? null) : null
@@ -79,6 +81,9 @@ const ExploreBoard = ({ start }: { start: Start }) => {
   const over = here.outcome()
   const { lines, problem } = useAnalysis(game, ply, !over || over.reason === 'threefold')
   const opening = useOpening(game, ply)
+  const book = useBook()
+  // Everything has a name on the first moves. After that the list gets shorter, and then it ends.
+  const names = useMemo(() => (book && ply < 40 ? bookMoves(book, here).slice(0, 12) : []), [book, here, ply])
   const best = lines[0]
 
   const play = useCallback(
@@ -109,7 +114,7 @@ const ExploreBoard = ({ start }: { start: Start }) => {
   }
 
   return (
-    <main className="game explore" data-eval="">
+    <main className="game explore" data-eval="" data-book={names.length > 0 || undefined}>
       <header className="game-head">
         <IconButton label="Back" onClick={() => goBack('/')}>
           <BackIcon />
@@ -138,6 +143,15 @@ const ExploreBoard = ({ start }: { start: Start }) => {
         />
       </div>
       <div className="lines" aria-label="Best moves">
+        {names.length > 0 && (
+          <div className="book" role="group" aria-label="Openings from here">
+            {names.map((entry) => (
+              <button key={entry.uci} type="button" onClick={() => play(parseUci(entry.uci) as MoveInput)}>
+                <b>{entry.san}</b> {entry.name}
+              </button>
+            ))}
+          </div>
+        )}
         {over && over.reason !== 'threefold' ? (
           <p className="lines-note">{over.winner ? `Checkmate. ${colorName(over.winner)} wins.` : 'This position is a draw.'}</p>
         ) : problem ? (
@@ -177,13 +191,13 @@ const ExploreBoard = ({ start }: { start: Start }) => {
             <FlipIcon />
             Flip
           </button>
-          <button
-            type="button"
-            className="deck-btn"
-            onClick={async () => showToast((await copyText(fen)) ? 'Position copied' : "Couldn't copy the position")}
-          >
-            <Copy aria-hidden="true" />
-            Copy
+          <button type="button" className="deck-btn" onClick={() => setSharing(true)}>
+            <Share2 aria-hidden="true" />
+            Share
+          </button>
+          <button type="button" className="deck-btn" onClick={() => navigate(`/setup?fen=${encodeURIComponent(fen)}`)}>
+            <Pencil aria-hidden="true" />
+            Edit
           </button>
           <button type="button" className="deck-btn" disabled={Boolean(over)} onClick={playOn}>
             <Swords aria-hidden="true" />
@@ -200,6 +214,17 @@ const ExploreBoard = ({ start }: { start: Start }) => {
           }}
         />
       </div>
+      {sharing && (
+        <Suspense fallback={null}>
+          <ShareSheet
+            open
+            onClose={() => setSharing(false)}
+            picture={{ fen, orientation, last: shown, title: over?.winner ? `${colorName(over.winner)} wins` : over ? 'A draw' : `${colorName(turn)} to move`, ...(opening ? { subtitle: opening.name } : {}) }}
+            game={{ game: here, orientation }}
+            name="Boxwood position"
+          />
+        </Suspense>
+      )}
     </main>
   )
 }

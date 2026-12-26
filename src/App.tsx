@@ -32,6 +32,8 @@ const screens = {
   lesson: () => import('./screens/Lesson.tsx').then((module) => ({ default: module.LessonScreen })),
   opening: () => import('./screens/Opening.tsx').then((module) => ({ default: module.OpeningScreen })),
   finder: () => import('./screens/FindSquare.tsx').then((module) => ({ default: module.FindSquare })),
+  own: () => import('./screens/OwnMistakes.tsx').then((module) => ({ default: module.OwnMistakes })),
+  setup: () => import('./screens/Setup.tsx').then((module) => ({ default: module.Setup })),
   game: () => import('./screens/GameScreen.tsx').then((module) => ({ default: module.GameScreen })),
 }
 
@@ -56,6 +58,8 @@ const Credits = lazy(screens.credits)
 const Review = lazy(screens.review)
 const GameScreen = lazy(screens.game)
 const Learn = lazy(screens.learn)
+const Setup = lazy(screens.setup)
+const OwnMistakes = lazy(screens.own)
 const Lesson = lazy(screens.lesson)
 const Opening = lazy(screens.opening)
 const FindSquare = lazy(screens.finder)
@@ -74,6 +78,7 @@ const ROUTES: readonly [RegExp, ComponentType][] = [
   [/^\/puzzles\/rush$/, PuzzleRush],
   [/^\/puzzles\/streak$/, PuzzleStreak],
   [/^\/puzzles\/mistakes$/, MistakePuzzles],
+  [/^\/puzzles\/own$/, OwnMistakes],
   [/^\/puzzles\/mixed\/\w+$/, MixedPuzzles],
   [/^\/puzzles\/theme\/\w+$/, ThemePuzzles],
   [/^\/learn(\/(openings|endings|squares))?$/, Learn],
@@ -81,8 +86,9 @@ const ROUTES: readonly [RegExp, ComponentType][] = [
   [/^\/learn\/opening\/[\w-]+(\/[\w-]+)?$/, Opening],
   [/^\/learn\/find\/[wb]$/, FindSquare],
   [/^\/explore$/, Explore],
+  [/^\/setup$/, Setup],
   [/^\/review\/[\w-]+$/, Review],
-  [/^\/profile$/, Profile],
+  [/^\/profile(\/(stats|trophies|games))?$/, Profile],
   [/^\/settings$/, Settings],
   [/^\/import$/, Import],
   [/^\/credits$/, Credits],

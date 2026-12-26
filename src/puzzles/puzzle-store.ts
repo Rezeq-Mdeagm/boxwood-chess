@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { PUZZLE_START_RATING, nextRating } from '../core/index.ts'
 import type { Puzzle } from '../core/index.ts'
+import { noticeProgress } from '../progress/notice.ts'
 import { readJson, writeJson } from '../state/storage.ts'
 import { findCategory, progressOf } from './categories.ts'
 import type { Tier } from './categories.ts'
@@ -187,6 +188,7 @@ export const recordPuzzle = (puzzle: Puzzle, clean: boolean, { again = false, to
     Object.assign(changes, clean ? { solved: state.solved + 1 } : { failed: state.failed + 1 })
   }
   setPuzzleStats(changes)
+  if (clean && !again) noticeProgress('puzzles', null, medals.length ? 3400 : 1200)
   return medals
 }
 
@@ -225,11 +227,15 @@ export const finishRush = (score: number, minutes: RushLength = 3): boolean => {
     [minutes === 5 ? 'rushLongBest' : 'rushBest']: Math.max(best, score),
     rushRuns: [...rushRuns, { at: Date.now(), score }].slice(-50),
   })
+  noticeProgress('puzzles', null, 1800)
   return score > best
 }
 
 export const finishStreak = (score: number): boolean => {
   const { streakBest } = usePuzzles.getState()
-  if (score > streakBest) setPuzzleStats({ streakBest: score })
+  if (score > streakBest) {
+    setPuzzleStats({ streakBest: score })
+    noticeProgress('puzzles', null, 1800)
+  }
   return score > streakBest
 }

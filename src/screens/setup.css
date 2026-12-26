@@ -1,0 +1,172 @@
+/* The editor: a tray of pieces on both sides of the board. */
+.game.setup {
+  --bar: 58px;
+  --strip: 0px;
+  --note: 118px;
+  --board-size: min(
+    100vw,
+    100dvh - var(--head) - var(--bar) * 2 - var(--note) - var(--deck) - var(--safe-y)
+  );
+  grid-template:
+    'head' var(--head)
+    '.' minmax(0, 0.5fr)
+    'top' var(--bar)
+    'board' var(--board-size)
+    'bottom' var(--bar)
+    'note' minmax(var(--note), 3fr)
+    'deck' var(--deck) / 100%;
+}
+
+.setup .game-top,
+.setup .game-bottom {
+  padding: 5px 6px;
+}
+
+.setup .game-board {
+  position: relative;
+}
+
+.setup-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.tray {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  height: 100%;
+}
+
+.tray button {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 9px;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tray button[aria-pressed='true'] {
+  border-color: #6b4310;
+  background: linear-gradient(#f3c767, #cf9238);
+  color: var(--gold-ink);
+}
+
+.tray .pc-still {
+  width: 42px;
+  height: 42px;
+}
+
+.tray svg {
+  width: 24px;
+  height: 24px;
+}
+
+.setup-note {
+  grid-area: note;
+  display: grid;
+  align-content: start;
+  gap: 9px;
+  min-height: 0;
+  padding: 8px 14px 6px;
+  overflow-y: auto;
+}
+
+.setup-note p {
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+.setup-note p[data-tone='bad'] {
+  color: var(--bad);
+  font-weight: 650;
+}
+
+.setup-ghost {
+  position: fixed;
+  z-index: 30;
+  width: 74px;
+  height: 74px;
+  margin: -52px 0 0 -37px;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 8px rgb(0 0 0 / 0.5));
+}
+
+.setup-castling {
+  display: grid;
+  gap: 4px;
+  padding: 6px 4px;
+}
+
+.setup-code {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.setup-code label,
+.setup-code input {
+  grid-column: 1 / -1;
+}
+
+@media (orientation: portrait) and (max-height: 690px) {
+  .game.setup {
+    --bar: 50px;
+    --note: 100px;
+  }
+
+  .setup-note {
+    gap: 5px;
+    padding-top: 5px;
+  }
+
+  .setup-note p {
+    font-size: 0.8125rem;
+  }
+
+  .tray .pc-still {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+@media (min-width: 560px) and (orientation: landscape), (min-width: 900px) {
+  .game.setup {
+    --board-size: min(100dvh - var(--pad) * 2 - var(--safe-y), 100vw - var(--panel) - var(--pad) * 3);
+    grid-template:
+      'eval board head' auto
+      'eval board top' auto
+      'eval board bottom' auto
+      'eval board note' minmax(0, 1fr)
+      'eval board deck' auto / 0 var(--board-size) var(--panel);
+  }
+
+  .setup .game-top,
+  .setup .game-bottom {
+    padding: 4px 0;
+    margin-bottom: 0;
+  }
+
+  .game.setup .game-deck {
+    margin-bottom: calc(var(--in) - 6px);
+  }
+
+  .setup-note {
+    padding-inline: 0;
+  }
+
+  .tray button {
+    min-width: 0;
+  }
+}

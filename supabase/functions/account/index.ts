@@ -26,7 +26,7 @@ const visitor = async (request: Request): Promise<string> => {
 const actions: Record<string, (body: Record<string, unknown>, request: Request) => Promise<unknown>> = {
   /**
    * Makes a guest for projects where Supabase's own anonymous sign-in is switched off.
-   * The app tries that first and only comes here if it has to.
+   * The app checks that first and only comes here if it has to.
    */
   async guest(_body, request) {
     if (!(await call<boolean>('server_allow_guest', { p_address: await visitor(request) }))) throw new Refused('too-many', 429)

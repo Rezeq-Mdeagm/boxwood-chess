@@ -3,6 +3,7 @@
 
 .title {
   --side: 18px;
+  position: relative;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto auto;
   min-height: 100dvh;
@@ -25,6 +26,61 @@
 @keyframes logo-in {
   from {
     transform: translateY(-34px) scale(1.05);
+  }
+}
+
+/* A brass plate under the name, with a lamp for each of today's goals. */
+.today-plate {
+  --s: 0.3;
+  display: flex;
+  grid-row: 2;
+  align-items: center;
+  align-self: start;
+  justify-self: center;
+  gap: 11px;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 0 16px;
+  border-radius: 9px;
+  background: linear-gradient(#f0c469, #c9913a);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 240 200 / 0.7),
+    inset 0 0 0 2.5px rgb(110 66 12 / 0.55),
+    0 3px 8px rgb(20 8 0 / 0.5);
+  color: var(--gold-ink);
+  font: 700 1rem/1 var(--display);
+  text-decoration: none;
+  text-shadow: var(--stamped);
+  animation: plate-in 380ms ease-out backwards;
+}
+
+.today-plate b {
+  font-weight: 700;
+}
+
+.lamps {
+  display: flex;
+  gap: 6px;
+}
+
+.lamps i {
+  width: 15px;
+  height: 15px;
+  border: 2px solid #6b4310;
+  border-radius: 50%;
+  background: #3a2108;
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.7);
+}
+
+.lamps i[data-done] {
+  background: radial-gradient(circle at 38% 32%, #fffbe0, #ffd54d 45%, #f09a12);
+  box-shadow: 0 0 9px 1px rgb(255 196 60 / 0.9);
+}
+
+@keyframes plate-in {
+  from {
+    transform: translateY(-10px);
+    opacity: 0;
   }
 }
 
@@ -182,6 +238,14 @@
     margin-left: -12px;
   }
 
+  /* In the corner of the room, out of the menu's way. */
+  .today-plate {
+    position: absolute;
+    top: clamp(14px, 3.6dvh, 38px);
+    right: clamp(18px, 4vw, 70px);
+    margin: 0;
+  }
+
   .title-menu {
     width: min(38vw, 450px);
     gap: clamp(10px, 2.1dvh, 18px);
@@ -259,6 +323,15 @@
   .dock-item .icon-btn {
     width: 40px;
     height: 40px;
+  }
+
+  .today-plate {
+    position: relative;
+    inset: auto;
+    grid-area: 2 / 1 / 3 / 3;
+    z-index: 1;
+    justify-self: start;
+    margin: 8px 0 0 6px;
   }
 
   .title-menu {

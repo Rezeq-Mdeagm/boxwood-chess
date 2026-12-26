@@ -4,12 +4,28 @@ import type { Color, Game, Judged, MoveFacts, MoveInput, MoveLabel } from '../co
 import { engine } from '../engine/engine.ts'
 import { saveToArchive } from '../state/archive.ts'
 import type { SavedGame } from '../state/archive.ts'
-import { useBook } from '../ui/use-opening.ts'
+import { noticeProgress } from '../progress/notice.ts'
+import { loadBook, useBook } from '../ui/use-opening.ts'
 import { judge, judgeEnd } from './judge.ts'
 
 /** Deep enough to catch what matters, short enough that a whole game takes well under a minute. */
 const LOOK = 'go depth 16 movetime 280'
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** Saves the review with the game, and what the statistics need from it. */
+const keep = async (saved: SavedGame, game: Game, review: Judged[]): Promise<void> => {
+  const { moves } = game
+  const book = await loadBook()
+  const facts = (index: number) => factsOf(game.branch(index), moves[index] as (typeof moves)[number], moves[index - 1] ?? null)
+  const labels = labelMoves(review, moves, { facts, book: book ? openingDepth(book, game) : 0 })
+  const brilliant = (color: Color) => labels.filter((label, index) => label === 'brilliant' && moves[index]?.color === color).length
+  const summary = {
+    accuracy: { w: accuracyOf(review, moves, 'w'), b: accuracyOf(review, moves, 'b') },
+    brilliant: { w: brilliant('w'), b: brilliant('b') },
+  }
+  await saveToArchive({ ...saved, review, summary }, true)
+  if (saved.human) noticeProgress('games')
+}
 
 export interface Review {
   judged: readonly (Judged | null)[]
@@ -32,7 +48,11 @@ export const useReview = (saved: SavedGame, game: Game): Review => {
   const [problem, setProblem] = useState(false)
 
   useEffect(() => {
-    if (saved.review?.length === total) return
+    if (saved.review?.length === total) {
+      // Reviews made by older versions have no summary for the statistics yet.
+      if (!saved.summary) void keep(saved, game, saved.review)
+      return
+    }
     let stopped = false
     const run = async () => {
       const found: (Judged | null)[] = Array.from({ length: total }, () => null)
@@ -49,7 +69,7 @@ export const useReview = (saved: SavedGame, game: Game): Review => {
         found[ply] = answer
         setJudged([...found])
       }
-      void saveToArchive({ ...saved, review: found as Judged[] }, true)
+      await keep(saved, game, found as Judged[])
     }
     run().catch(() => {
       if (!stopped) setProblem(true)

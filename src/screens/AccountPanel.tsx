@@ -1,3 +1,4 @@
+import { Eye, EyeOff } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import type { FormEvent } from 'react'
 import { PASSWORD_MIN, USERNAME, deleteAccount, register, savedAccount, signIn, signOut } from '../online/account.ts'
@@ -82,6 +83,7 @@ export const AccountPanel = () => {
 const AccountForm = ({ mode, onSwitch, onDone }: { mode: Mode; onSwitch: () => void; onDone: (username: string) => void }) => {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [visible, setVisible] = useState(false)
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
   const id = useId()
@@ -120,16 +122,23 @@ const AccountForm = ({ mode, onSwitch, onDone }: { mode: Mode; onSwitch: () => v
       </div>
       <div className="name-field">
         <label htmlFor={`${id}-password`}>Password</label>
-        <input
-          id={`${id}-password`}
-          className="text-input"
-          type="password"
-          value={password}
-          autoComplete={creating ? 'new-password' : 'current-password'}
-          maxLength={72}
-          aria-describedby={creating ? `${id}-note` : undefined}
-          onChange={(event) => setPassword(event.target.value)}
-        />
+        <div className="password">
+          <input
+            id={`${id}-password`}
+            className="text-input"
+            type={visible ? 'text' : 'password'}
+            value={password}
+            autoComplete={creating ? 'new-password' : 'current-password'}
+            autoCapitalize="none"
+            spellCheck={false}
+            maxLength={72}
+            aria-describedby={creating ? `${id}-note` : undefined}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+          <button type="button" aria-label={visible ? 'Hide what I typed' : 'Show what I typed'} aria-pressed={visible} onClick={() => setVisible(!visible)}>
+            {visible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+          </button>
+        </div>
         {creating && (
           <small id={`${id}-note`} className="muted">
             There is no email address, so a forgotten password can't be reset. Keep it somewhere safe.

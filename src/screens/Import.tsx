@@ -91,7 +91,7 @@ export const Import = () => {
       else {
         const skipped = parts.length - games.length
         showToast(`${games.length} ${games.length === 1 ? 'game' : 'games'} imported${skipped ? `, ${skipped} couldn't be read` : ''}`)
-        navigate('/profile')
+        navigate('/profile/games')
       }
     } catch (error) {
       setProblem(error instanceof ImportError ? error.message : "That isn't a game this app can read.")
@@ -101,7 +101,7 @@ export const Import = () => {
 
   return (
     <main className="page" data-narrow="">
-      <PageHead title="Import" back="/profile" />
+      <PageHead title="Import" back="/profile/games" />
       <form
         className="box stack"
         data-gap="large"

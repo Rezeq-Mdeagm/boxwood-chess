@@ -15,6 +15,8 @@ const read = async (volume) => {
 
 const book = {}
 const seen = new Map()
+/** How many named lines go through each position, which tells big roads from side streets. */
+const traffic = new Map()
 let longest = 0
 for (const volume of ['a', 'b', 'c', 'd', 'e']) {
   const lines = (await read(volume)).trim().split('\n').slice(1)
@@ -28,8 +30,10 @@ for (const volume of ['a', 'b', 'c', 'd', 'e']) {
     seen.set(key, place)
     // When two names share a position, keep the shorter, more general one.
     if (!book[key] || name.length < book[key][1].length) book[key] = [eco, name]
+    for (const passed of new Set(Array.from({ length: game.ply }, (_, ply) => positionKey(game.fenAt(ply + 1))))) traffic.set(passed, (traffic.get(passed) ?? 0) + 1)
   }
 }
+for (const [key, entry] of Object.entries(book)) entry.push(traffic.get(key) ?? 1)
 await mkdir('public', { recursive: true })
 await writeFile('public/openings.json', JSON.stringify(book))
 console.log(`${Object.keys(book).length} named positions, longest line ${longest} half-moves`)

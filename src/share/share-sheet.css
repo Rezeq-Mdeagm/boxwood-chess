@@ -1,0 +1,19 @@
+.share {
+  display: grid;
+  gap: 14px;
+}
+
+.share-shot {
+  display: grid;
+  place-items: center;
+  min-height: 200px;
+}
+
+.share-shot img {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: min(46dvh, 440px);
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.45);
+}

@@ -1,36 +1,55 @@
-import { Plus, Trash2 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { controlLabel } from '../core/index.ts'
 import type { Outcome } from '../core/index.ts'
-import { LEVELS } from '../engine/levels.ts'
 import { hasServer, hasSession } from '../online/client.ts'
-import { SettingsIcon } from '../menu/icons.tsx'
+import { BoardIcon, ChartIcon, CupIcon, PlayerIcon, SettingsIcon } from '../menu/icons.tsx'
 import { loadIdentity, useIdentity } from '../online/identity.ts'
+import { TodayGoals } from '../progress/TodayGoals.tsx'
+import { digestedGames, useTrophies } from '../progress/trophy-store.ts'
 import { currentStreak, usePuzzles } from '../puzzles/puzzle-store.ts'
-import { Link, navigate } from '../router.tsx'
+import { Link, navigate, usePath } from '../router.tsx'
 import { showToast } from '../state/announce.ts'
 import { deleteFromArchive, listArchive, onArchiveChange } from '../state/archive.ts'
 import type { SavedGame } from '../state/archive.ts'
 import { resumeGame } from '../state/game-store.ts'
-import { emptyRecord, useStats } from '../state/stats.ts'
 import { Box, Button, IconButton, PageHead } from '../ui/controls.tsx'
 import { Medal } from '../ui/Medal.tsx'
-import { RatingGraph } from '../ui/RatingGraph.tsx'
+import { Tabs } from '../ui/Tabs.tsx'
 import { AccountPanel } from './AccountPanel.tsx'
+import { Statistics } from './Statistics.tsx'
+import { TrophyList, TrophyRow, useTrophyProgress } from './TrophyList.tsx'
+import './learn.css'
 import './people.css'
+import './puzzles.css'
 import './profile.css'
 
 const PAGE = 20
 
+const TABS = [
+  { id: 'overview', name: 'Overview', icon: <PlayerIcon /> },
+  { id: 'stats', name: 'Statistics', icon: <ChartIcon /> },
+  { id: 'trophies', name: 'Trophies', icon: <CupIcon /> },
+  { id: 'games', name: 'Games', icon: <BoardIcon /> },
+] as const
+
 export const Profile = () => {
   const [games, setGames] = useState<SavedGame[] | null>(null)
-  const puzzles = usePuzzles()
-  const me = useIdentity((state) => state.me)
+  const path = usePath().split('/')[2]
+  const open = TABS.find((tab) => tab.id === path)?.id ?? 'overview'
   useEffect(() => {
     let current = true
-    const load = () => void listArchive().then((list) => current && setGames(list.filter((game) => game.ply > 0)))
-    load()
-    const stop = onArchiveChange(load)
+    const load = async () => {
+      const list = (await listArchive()).filter((game) => game.ply > 0)
+      if (current) setGames(list)
+      // Games from before the statistics existed are read once, a few at a time.
+      if (list.some((game) => game.outcome && !game.digest)) {
+        const digested = (await digestedGames()).filter((game) => game.ply > 0)
+        if (current) setGames(digested)
+      }
+    }
+    void load()
+    const stop = onArchiveChange(() => void load())
     return () => {
       current = false
       stop()
@@ -39,18 +58,6 @@ export const Profile = () => {
   useEffect(() => {
     if (hasServer && hasSession()) loadIdentity().catch(() => {})
   }, [])
-
-  const online = useMemo(
-    () =>
-      (games ?? [])
-        .filter((game) => game.mode === 'online' && game.rating !== undefined)
-        .map((game) => ({ at: game.updatedAt, rating: game.rating as number }))
-        .reverse(),
-    [games],
-  )
-  const onlineRating = me?.ratedGames ? me.rating : online.at(-1)?.rating
-  const streak = currentStreak(puzzles)
-
   return (
     <main className="page">
       <PageHead title="Profile">
@@ -58,27 +65,52 @@ export const Profile = () => {
           <SettingsIcon />
         </Link>
       </PageHead>
-      <div className="profile">
-        <Box className="profile-side">
-          <AccountPanel />
-          <dl className="facts">
-            <Fact name="Online rating" value={onlineRating ?? '–'} note={onlineRating ? `${me?.ratedGames ?? online.length} rated` : 'Play a quick match'} />
-            <Fact name="Puzzle rating" value={puzzles.rated ? puzzles.rating : '–'} note={puzzles.rated ? `${puzzles.solved} solved` : 'Try a rated puzzle'} />
-            <Fact name="Daily puzzle" value={streak} note={`${streak === 1 ? 'day' : 'days'} in a row, best ${puzzles.bestStreak}`} />
-            <Fact name="Puzzle rush" value={puzzles.rushBest} note="best score" />
-          </dl>
-          {online.length > 1 && <RatingGraph points={online} label="Online rating" unit="game" />}
-          {puzzles.history.length > 1 && <RatingGraph points={puzzles.history} label="Puzzle rating" unit="puzzle" />}
-          {online.length < 2 && puzzles.history.length < 2 && (
-            <p className="muted">Your rating graphs start after two quick matches or two rated puzzles.</p>
-          )}
-        </Box>
-        <div className="profile-main">
-          <LevelResults />
-          <Games games={games} />
-        </div>
+      <div className="learn">
+        <Tabs label="Your profile" tabs={TABS} open={open} onPick={(id) => navigate(id === 'overview' ? '/profile' : `/profile/${id}`, { replace: true })}>
+          {open === 'stats' ? <Statistics games={games} /> : open === 'trophies' ? <TrophyList games={games} /> : open === 'games' ? <Games games={games} /> : <Overview games={games} />}
+        </Tabs>
       </div>
     </main>
+  )
+}
+
+const Overview = ({ games }: { games: SavedGame[] | null }) => {
+  const puzzles = usePuzzles()
+  const me = useIdentity((state) => state.me)
+  const trophies = useTrophyProgress(games)
+  const won = useTrophies((state) => state.won)
+  const online = (games ?? []).find((game) => game.mode === 'online' && game.rating !== undefined)?.rating
+  const onlineRating = me?.ratedGames ? me.rating : online
+  const latest = trophies.filter((entry) => entry.step).sort((a, b) => (won[b.trophy.id]?.at ?? 0) - (won[a.trophy.id]?.at ?? 0))
+  // With nothing won yet, show what is closest.
+  const near = [...trophies].filter((entry) => entry.next).sort((a, b) => b.share - a.share)
+  const streak = currentStreak(puzzles)
+  return (
+    <div className="profile">
+      <div className="profile-main">
+        <TodayGoals />
+        <Box>
+          <div className="games-head">
+            <h2>{latest.length ? 'Latest trophies' : 'Your first trophies'}</h2>
+            <Button onClick={() => navigate('/profile/trophies', { replace: true })}>All</Button>
+          </div>
+          <ul className="trophies">
+            {(latest.length ? latest : near).slice(0, 3).map((entry) => (
+              <TrophyRow key={entry.trophy.id} entry={entry} />
+            ))}
+          </ul>
+        </Box>
+      </div>
+      <Box className="profile-side">
+        <AccountPanel />
+        <dl className="facts">
+          <Fact name="Online rating" value={onlineRating ?? '–'} note={onlineRating ? `${me?.ratedGames ?? ''} rated`.trim() : 'Play a quick match'} />
+          <Fact name="Puzzle rating" value={puzzles.rated ? puzzles.rating : '–'} note={puzzles.rated ? `${puzzles.solved} solved` : 'Try a rated puzzle'} />
+          <Fact name="Daily puzzle" value={streak} note={`${streak === 1 ? 'day' : 'days'} in a row, best ${puzzles.bestStreak}`} />
+          <Fact name="Puzzle rush" value={puzzles.rushBest} note="best score" />
+        </dl>
+      </Box>
+    </div>
   )
 }
 
@@ -91,48 +123,6 @@ const Fact = ({ name, value, note }: { name: string; value: number | string; not
     </dd>
   </div>
 )
-
-const LevelResults = () => {
-  const records = useStats((state) => state.levels)
-  return (
-    <section className="box" aria-labelledby="levels-title">
-      <h2 id="levels-title">Against the computer</h2>
-      <table className="results">
-        <thead>
-          <tr>
-            <th scope="col">Level</th>
-            <th scope="col">Won</th>
-            <th scope="col">Drawn</th>
-            <th scope="col">Lost</th>
-            <td />
-          </tr>
-        </thead>
-        <tbody>
-          {LEVELS.map((level) => {
-            const record = { ...emptyRecord(), ...records[level.id] }
-            const played = record.win + record.draw + record.loss
-            return (
-              <tr key={level.id} data-none={!played || undefined}>
-                <th scope="row">
-                  <img src={`/menu/level-${level.id}.webp`} width={480} height={655} alt="" loading="lazy" />
-                  <span>{level.id}</span> {level.name}
-                </th>
-                <td>{record.win}</td>
-                <td>{record.draw}</td>
-                <td>{record.loss}</td>
-                <td className="results-bar" aria-hidden="true">
-                  <span>
-                    {(['win', 'draw', 'loss'] as const).map((kind) => record[kind] > 0 && <i key={kind} data-kind={kind} style={{ flexGrow: record[kind] }} />)}
-                  </span>
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </section>
-  )
-}
 
 const REASONS: Record<Outcome['reason'], string> = {
   checkmate: 'by checkmate',
@@ -167,14 +157,29 @@ const Games = ({ games }: { games: SavedGame[] | null }) => {
     else navigate(`/review/${game.id}`)
   }
   return (
-    <section className="box" aria-labelledby="games-title">
-      <div className="games-head">
-        <h2 id="games-title">Saved games</h2>
-        <Button onClick={() => navigate('/import')}>
-          <Plus aria-hidden="true" size={20} />
-          Import
-        </Button>
+    <>
+    <Box>
+      <h2>Tools</h2>
+      <div className="tools">
+        <Link className="tile tool" to="/explore">
+          <Search aria-hidden="true" />
+          <strong>Analysis board</strong>
+          <small>Move both sides and see what the engine thinks</small>
+        </Link>
+        <Link className="tile tool" to="/setup">
+          <Pencil aria-hidden="true" />
+          <strong>Set up a position</strong>
+          <small>Place the pieces yourself, then play or study it</small>
+        </Link>
+        <Link className="tile tool" to="/import">
+          <Plus aria-hidden="true" />
+          <strong>Import games</strong>
+          <small>Paste a game or a position from somewhere else</small>
+        </Link>
       </div>
+    </Box>
+    <section className="box" aria-labelledby="games-title">
+      <h2 id="games-title">Saved games</h2>
       {games && !games.length && <p className="muted">Every game you play is kept here. You can also paste in a game from somewhere else.</p>}
       <ul className="games">
         {games?.slice(0, shown).map((game) => {
@@ -226,5 +231,6 @@ const Games = ({ games }: { games: SavedGame[] | null }) => {
         </Button>
       )}
     </section>
+    </>
   )
 }

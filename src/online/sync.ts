@@ -1,4 +1,7 @@
 import type { GameRow } from '../core/index.ts'
+import { cleanLearn, mergeLearn, setLearn, useLearn } from '../learn/learn-store.ts'
+import { mergeDays, setDays, useDays } from '../progress/today.ts'
+import { mergeTrophies, useTrophies } from '../progress/trophy-store.ts'
 import { KEEP_MISTAKES, cleanPuzzleStats, setPuzzleStats, usePuzzles } from '../puzzles/puzzle-store.ts'
 import type { PuzzleStats } from '../puzzles/puzzle-store.ts'
 import { deleteFromArchive, listArchive, onArchiveChange, readFromArchive, saveToArchive } from '../state/archive.ts'
@@ -29,7 +32,7 @@ interface SyncRecord {
   prints: Record<string, string>
 }
 
-const MAIN = ['settings', 'theme', 'puzzles', 'stats'] as const
+const MAIN = ['settings', 'theme', 'puzzles', 'stats', 'progress'] as const
 
 /** A short fingerprint. It only has to notice a change, not keep a secret. */
 const print = (value: unknown): string => {
@@ -124,6 +127,7 @@ const readLocal = async (key: string): Promise<unknown> => {
     const { levels, run } = useStats.getState()
     return { levels, run }
   }
+  if (key === 'progress') return { learn: useLearn.getState(), trophies: useTrophies.getState().won, days: useDays.getState().days }
   const game = await readFromArchive(key.slice(5))
   // Online games are on the server already.
   return game && game.mode !== 'online' && game.ply > 0 ? game : null
@@ -151,6 +155,13 @@ const applyRemote = async (key: string, data: unknown, changedHere: number | und
     const levels = mergeLevels(useStats.getState().levels, theirs.levels ?? {})
     setStats({ levels })
     return JSON.stringify(levels) !== JSON.stringify(theirs.levels ?? {})
+  }
+  if (key === 'progress') {
+    const theirs = (data ?? {}) as { learn?: unknown; trophies?: unknown; days?: unknown }
+    setLearn(mergeLearn(useLearn.getState(), cleanLearn(theirs.learn)))
+    mergeTrophies(theirs.trophies)
+    setDays(mergeDays(useDays.getState().days, theirs.days))
+    return print(await readLocal(key)) !== print(data)
   }
   const game = data as SavedGame | null
   if (!game || typeof game.id !== 'string' || typeof game.pgn !== 'string' || `game:${game.id}` !== key) return false
@@ -304,6 +315,9 @@ export const startSync = async (first = false): Promise<void> => {
     }),
     usePuzzles.subscribe(() => mark('puzzles')),
     useStats.subscribe(() => mark('stats')),
+    useLearn.subscribe(() => mark('progress')),
+    useTrophies.subscribe(() => mark('progress')),
+    useDays.subscribe(() => mark('progress')),
     onArchiveChange((id) => mark(`game:${id}`)),
   ]
   document.addEventListener('visibilitychange', onVisible)

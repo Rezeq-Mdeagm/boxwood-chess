@@ -1,7 +1,6 @@
 import { create } from 'zustand'
 import { readJson, writeJson } from '../state/storage.ts'
-import { CHAPTERS, LESSONS } from './lessons.ts'
-import { OPENINGS } from './openings.ts'
+import { noticeProgress } from '../progress/notice.ts'
 
 export type Stars = 0 | 1 | 2 | 3
 
@@ -47,33 +46,51 @@ const change = (update: (stats: LearnStats) => Partial<LearnStats>) => {
 /** Replaces everything, after merging with what an account has. */
 export const setLearn = (stats: LearnStats): void => change(() => stats)
 
+/** Two devices of one account: the better result wins everywhere. */
+export const mergeLearn = (a: LearnStats, b: LearnStats): LearnStats => {
+  const better = (x: Record<string, number>, y: Record<string, number>) =>
+    Object.fromEntries([...new Set([...Object.keys(x), ...Object.keys(y)])].map((key) => [key, Math.max(x[key] ?? 0, y[key] ?? 0)]))
+  const endings: LearnStats['endings'] = { ...a.endings }
+  for (const [id, theirs] of Object.entries(b.endings)) {
+    const mine = endings[id]
+    endings[id] = mine
+      ? { won: Math.max(mine.won, theirs.won), tried: Math.max(mine.tried, theirs.tried), best: Math.min(mine.best || Infinity, theirs.best || Infinity) === Infinity ? 0 : Math.min(mine.best || Infinity, theirs.best || Infinity) }
+      : theirs
+  }
+  return {
+    lessons: better(a.lessons, b.lessons),
+    lines: better(a.lines, b.lines),
+    endings,
+    squares: { w: Math.max(a.squares.w, b.squares.w), b: Math.max(a.squares.b, b.squares.b) },
+  }
+}
+
 /** 3 for no slips, 2 for one or two, 1 for getting there. */
 export const starsFor = (slips: number): Stars => (slips === 0 ? 3 : slips <= 2 ? 2 : 1)
 
-export const finishLesson = (id: string, stars: number): void =>
+export const finishLesson = (id: string, stars: number): void => {
   change(({ lessons }) => ({ lessons: { ...lessons, [id]: Math.max(lessons[id] ?? 0, stars) } }))
+  noticeProgress('learn', 'lessons', 1500)
+}
 
-export const finishLine = (opening: string, line: string, stars: number): void =>
+export const finishLine = (opening: string, line: string, stars: number): void => {
   change(({ lines }) => ({ lines: { ...lines, [`${opening}/${line}`]: Math.max(lines[`${opening}/${line}`] ?? 0, stars) } }))
+  noticeProgress('learn', 'lessons', 1500)
+}
 
-export const recordEnding = (id: string, won: boolean, moves: number): void =>
+export const recordEnding = (id: string, won: boolean, moves: number): void => {
   change(({ endings }) => {
     const before = endings[id] ?? { won: 0, tried: 0, best: 0 }
     const best = won ? (before.best ? Math.min(before.best, moves) : moves) : before.best
     return { endings: { ...endings, [id]: { won: before.won + (won ? 1 : 0), tried: before.tried + 1, best } } }
   })
+  if (won) noticeProgress('learn', 'lessons', 2600)
+}
 
 /** Returns true for a new best. */
 export const recordSquares = (side: 'w' | 'b', score: number): boolean => {
   if (score <= useLearn.getState().squares[side]) return false
   change(({ squares }) => ({ squares: { ...squares, [side]: score } }))
+  noticeProgress('learn', null, 1500)
   return true
 }
-
-export const lessonsDone = (stats: LearnStats): number => LESSONS.filter((lesson) => stats.lessons[lesson.id]).length
-
-/** The lesson to go on with. Null once all of them are done. */
-export const nextLesson = (stats: LearnStats) => CHAPTERS.flatMap((chapter) => chapter.lessons).find((lesson) => !stats.lessons[lesson.id]) ?? null
-
-export const linesDone = (stats: LearnStats, opening: string): number =>
-  OPENINGS.find((study) => study.id === opening)?.lines.filter((line) => stats.lines[`${opening}/${line.id}`]).length ?? 0

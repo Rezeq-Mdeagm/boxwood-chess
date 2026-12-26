@@ -4,60 +4,39 @@ import { startEnding } from '../engine/opponent.ts'
 import { warmUpEngine } from '../engine/engine.ts'
 import { Stars } from '../learn/Stars.tsx'
 import { ENDINGS } from '../learn/endings.ts'
-import { lessonsDone, linesDone, nextLesson, useLearn } from '../learn/learn-store.ts'
+import { useLearn } from '../learn/learn-store.ts'
 import { CHAPTERS, LESSONS } from '../learn/lessons.ts'
 import { OPENINGS } from '../learn/openings.ts'
 import type { OpeningStudy } from '../learn/openings.ts'
+import { lessonsDone, linesDone, nextLesson } from '../learn/progress.ts'
 import { CrownIcon, NextIcon } from '../menu/icons.tsx'
 import { Link, navigate, usePath } from '../router.tsx'
 import { Box, Button, PageHead } from '../ui/controls.tsx'
 import { Medal } from '../ui/Medal.tsx'
+import { Tabs } from '../ui/Tabs.tsx'
 import './puzzles.css'
 import './learn.css'
 
+const piece = (code: string) => <span className="pc-still" data-p={code} aria-hidden="true" />
+
 const TABS = [
-  { id: 'lessons', name: 'Lessons', piece: 'wn' },
-  { id: 'openings', name: 'Openings', piece: 'wp' },
-  { id: 'endings', name: 'Endings', piece: 'wr' },
-  { id: 'squares', name: 'Squares', piece: null },
+  { id: 'lessons', name: 'Lessons', icon: piece('wn') },
+  { id: 'openings', name: 'Openings', icon: piece('wp') },
+  { id: 'endings', name: 'Endings', icon: piece('wr') },
+  { id: 'squares', name: 'Squares', icon: <b className="tab-square" aria-hidden="true">e4</b> },
 ] as const
 
 export const Learn = () => {
-  const open = usePath().split('/')[2] ?? 'lessons'
-  const tab = TABS.find((entry) => entry.id === open) ?? TABS[0]
-  // Switching sections replaces the address, so Back always leads to the main menu.
-  const pick = (id: string) => navigate(id === 'lessons' ? '/learn' : `/learn/${id}`, { replace: true })
+  const path = usePath().split('/')[2]
+  const open = TABS.find((tab) => tab.id === path)?.id ?? 'lessons'
   return (
     <main className="page">
       <PageHead title="Learn" />
       <div className="learn">
-        <div className="group-tabs learn-tabs" role="tablist" aria-label="What to learn">
-          {TABS.map((entry, index) => (
-            <button
-              key={entry.id}
-              type="button"
-              role="tab"
-              id={`tab-${entry.id}`}
-              aria-selected={entry === tab}
-              aria-controls="learn-panel"
-              tabIndex={entry === tab ? 0 : -1}
-              onClick={() => pick(entry.id)}
-              onKeyDown={(event) => {
-                const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key]
-                const next = step && TABS[(index + step + TABS.length) % TABS.length]
-                if (!next) return
-                pick(next.id)
-                document.getElementById(`tab-${next.id}`)?.focus()
-              }}
-            >
-              {entry.piece ? <span className="pc-still" data-p={entry.piece} aria-hidden="true" /> : <b className="tab-square" aria-hidden="true">e4</b>}
-              {entry.name}
-            </button>
-          ))}
-        </div>
-        <div id="learn-panel" role="tabpanel" aria-labelledby={`tab-${tab.id}`} className="learn-panel">
-          {tab.id === 'lessons' ? <Lessons /> : tab.id === 'openings' ? <Openings /> : tab.id === 'endings' ? <Endings /> : <Squares />}
-        </div>
+        {/* Switching sections replaces the address, so Back always leads to the main menu. */}
+        <Tabs label="What to learn" tabs={TABS} open={open} onPick={(id) => navigate(id === 'lessons' ? '/learn' : `/learn/${id}`, { replace: true })}>
+          {open === 'lessons' ? <Lessons /> : open === 'openings' ? <Openings /> : open === 'endings' ? <Endings /> : <Squares />}
+        </Tabs>
       </div>
     </main>
   )

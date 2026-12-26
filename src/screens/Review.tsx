@@ -1,5 +1,5 @@
-import { Copy, Download, Play, RotateCcw, Search, Swords } from 'lucide-react'
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { Copy, Download, Play, RotateCcw, Search, Share2, Swords } from 'lucide-react'
+import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { BackIcon, FlipIcon, MoreIcon, UndoIcon } from '../menu/icons.tsx'
 import { MoveMark } from '../board/MoveMark.tsx'
 import { MARKS } from '../board/marks.ts'
@@ -21,9 +21,10 @@ import {
 import type { Color, MoveInput, MoveLabel, PlayedMove, Square } from '../core/index.ts'
 import { startComputerGame } from '../engine/opponent.ts'
 import { EvalGraph } from '../review/EvalGraph.tsx'
+import { markFixed } from '../review/own-mistakes.ts'
 import { useReview } from '../review/use-review.ts'
 import { VERDICTS, describeOther, describePlayed } from '../review/words.ts'
-import { goBack, navigate, usePath } from '../router.tsx'
+import { goBack, navigate, usePath, useQuery } from '../router.tsx'
 import { moveFeedback, signal } from '../sound/play.ts'
 import { announce, showToast } from '../state/announce.ts'
 import { readFromArchive } from '../state/archive.ts'
@@ -41,6 +42,7 @@ import './game.css'
 import './review.css'
 
 const NO_SHAPES: readonly Shape[] = []
+const ShareSheet = lazy(() => import('../share/ShareSheet.tsx').then((module) => ({ default: module.ShareSheet })))
 
 /** Time to take in each move when the better line is played on the board. */
 const STEP = 1100
@@ -63,6 +65,7 @@ const playLine = (game: Game, ply: number, line: string): PlayedMove[] => {
 
 export const Review = () => {
   const id = usePath().split('/')[2] ?? ''
+  const query = useQuery()
   const [saved, setSaved] = useState<SavedGame | null | undefined>(undefined)
   useEffect(() => {
     let current = true
@@ -77,15 +80,15 @@ export const Review = () => {
   if (!saved || !saved.ply) {
     return (
       <main className="page" data-narrow="">
-        <PageHead title="Game review" back="/profile" />
+        <PageHead title="Game review" back="/profile/games" />
         <div className="box stack">
           <p>This game isn't on this device. It may have been deleted, or played somewhere else.</p>
-          <Button onClick={() => navigate('/profile', { replace: true })}>See your saved games</Button>
+          <Button onClick={() => navigate('/profile/games', { replace: true })}>See your saved games</Button>
         </div>
       </main>
     )
   }
-  return <Reviewing key={saved.id} saved={saved} />
+  return <Reviewing key={`${saved.id}${query}`} saved={saved} />
 }
 
 const percent = (share: number): string => `${Math.round(share * 100)}%`
@@ -95,11 +98,14 @@ const Reviewing = ({ saved }: { saved: SavedGame }) => {
   const { judged, labels, done, problem, accuracy, tryMove } = useReview(saved, game)
   const opening = useOpening(game, game.ply)
   const theme = useTheme((state) => state.theme)
-  const [ply, setPly] = useState(0)
+  // A mistake from your own games opens right where it happened, ready for another try.
+  const fix = Number(new URLSearchParams(useQuery()).get('fix')) || 0
+  const [ply, setPly] = useState(() => Math.min(fix, saved.ply))
   const [flipped, setFlipped] = useState(saved.human === 'b')
   const [menuOpen, setMenuOpen] = useState(false)
-  const [retry, setRetry] = useState<{ ply: number; tried: PlayedMove | null; state: 'ask' | 'checking' | 'right' | 'wrong' | 'shown'; lost: number } | null>(null)
+  const [retry, setRetry] = useState<{ ply: number; tried: PlayedMove | null; state: 'ask' | 'checking' | 'right' | 'wrong' | 'shown'; lost: number } | null>(() => (fix ? { ply: Math.min(fix, saved.ply), tried: null, state: 'ask', lost: 0 } : null))
   const [demo, setDemo] = useState<Demo | null>(null)
+  const [sharing, setSharing] = useState(false)
 
   const moves = game.moves
   const total = game.ply + 1
@@ -196,6 +202,7 @@ const Reviewing = ({ saved }: { saved: SavedGame }) => {
       if (!now || now.tried !== tried) return now
       if (lost === null) return { ...now, tried: null, state: 'ask' }
       const right = lost < 0.05
+      if (right && moves[now.ply - 1]?.color === saved.human) markFixed(saved.id, now.ply)
       window.setTimeout(() => signal(right ? 'right' : 'wrong'), 0)
       return { ...now, state: right ? 'right' : 'wrong', lost }
     })
@@ -219,7 +226,7 @@ const Reviewing = ({ saved }: { saved: SavedGame }) => {
   return (
     <main className="game review" data-ply={ply}>
       <header className="game-head">
-        <IconButton label="Back" onClick={() => goBack('/profile')}>
+        <IconButton label="Back" onClick={() => goBack('/profile/games')}>
           <BackIcon />
         </IconButton>
         <FitTitle
@@ -251,7 +258,12 @@ const Reviewing = ({ saved }: { saved: SavedGame }) => {
       </div>
       <div className="review-note" aria-live="polite">
         {retry ? (
-          <RetryNote retry={retry} played={moves[retry.ply - 1]?.san ?? ''} best={bestSan} />
+          <RetryNote
+            retry={retry}
+            played={moves[retry.ply - 1]?.san ?? ''}
+            best={bestSan}
+            why={retry.state === 'right' || retry.state === 'shown' ? (describeOther(game, retry.ply - 1, retry.state === 'right' ? (retry.tried?.uci ?? null) : (before?.best ?? null))?.text ?? '') : ''}
+          />
         ) : demo ? (
           <DemoNote demo={demo} game={game} startsWithBlack={offset === 1} firstNumber={firstNumber} />
         ) : ply === 0 ? (
@@ -286,9 +298,16 @@ const Reviewing = ({ saved }: { saved: SavedGame }) => {
         {retry ? (
           <div className="deck" data-over="">
             {retry.state === 'right' || retry.state === 'shown' ? (
-              <Button kind="primary" onClick={() => view(retry.ply)}>
-                Back to the review
-              </Button>
+              <>
+                {fix > 0 && (
+                  <Button kind="primary" onClick={() => navigate('/puzzles/own', { replace: true })}>
+                    Next one
+                  </Button>
+                )}
+                <Button {...(fix ? {} : { kind: 'primary' as const })} onClick={() => view(retry.ply)}>
+                  {fix ? 'The game' : 'Back to the review'}
+                </Button>
+              </>
             ) : (
               <Button onClick={() => setRetry({ ...retry, tried: null, state: 'shown' })}>Show the best move</Button>
             )}
@@ -343,9 +362,21 @@ const Reviewing = ({ saved }: { saved: SavedGame }) => {
         saved={saved}
         fen={game.fenAt(ply)}
         onFlip={() => setFlipped(!flipped)}
+        onShare={() => setSharing(true)}
         onExplore={() => navigate(`/explore?game=${saved.id}&at=${ply}&side=${flipped ? 'b' : 'w'}`)}
         onPlay={() => playOn(ply, turnFromFen(game.fenAt(ply)))}
       />
+      {sharing && (
+        <Suspense fallback={null}>
+          <ShareSheet
+            open
+            onClose={() => setSharing(false)}
+            picture={{ fen: game.fenAt(ply), orientation: flipped ? 'b' : 'w', last: move, title, subtitle: [saved.outcome ? resultCode(saved.outcome) : '', ply ? nameOf(ply) : '', opening?.name ?? ''].filter(Boolean).join('   ') }}
+            game={{ game, orientation: flipped ? 'b' : 'w' }}
+            name={`${saved.players.w} vs ${saved.players.b}`.replace(/[^\p{L}\p{N} ._-]/gu, '')}
+          />
+        </Suspense>
+      )}
     </main>
   )
 }
@@ -378,10 +409,13 @@ const RetryNote = ({
   retry,
   played,
   best,
+  why,
 }: {
   retry: { state: 'ask' | 'checking' | 'right' | 'wrong' | 'shown'; tried: PlayedMove | null; lost: number }
   played: string
   best: string | null
+  /** What the better move does. */
+  why: string
 }) => {
   const { state, tried, lost } = retry
   if (state === 'checking') return <h2>Checking {tried?.san}</h2>
@@ -389,7 +423,7 @@ const RetryNote = ({
     return (
       <>
         <h2>{best ? `${best} is the best move` : 'The best move'}</h2>
-        <p>The arrow shows it.</p>
+        <p>{why || 'The arrow shows it.'}</p>
       </>
     )
   }
@@ -397,7 +431,8 @@ const RetryNote = ({
     return (
       <>
         <h2>{tried?.san} is better</h2>
-        <p>{lost < 0.005 ? 'The engine likes it best too.' : `It gives away only ${percent(lost)} of the winning chances.`}</p>
+        {why && <p>{why}</p>}
+        <p className="muted small">{lost < 0.005 ? 'The engine likes it best too.' : `It gives away only ${percent(lost)} of the winning chances.`}</p>
       </>
     )
   }
@@ -510,6 +545,7 @@ const ReviewMenu = ({
   saved,
   fen,
   onFlip,
+  onShare,
   onExplore,
   onPlay,
 }: {
@@ -518,6 +554,7 @@ const ReviewMenu = ({
   saved: SavedGame
   fen: string
   onFlip: () => void
+  onShare: () => void
   onExplore: () => void
   onPlay: () => void
 }) => {
@@ -532,6 +569,10 @@ const ReviewMenu = ({
         <Button kind="quiet" onClick={act(onFlip)}>
           <FlipIcon />
           Flip the board
+        </Button>
+        <Button kind="quiet" onClick={act(onShare)}>
+          <Share2 aria-hidden="true" />
+          Share as a picture or animation
         </Button>
         <Button kind="quiet" onClick={act(onExplore)}>
           <Search aria-hidden="true" />

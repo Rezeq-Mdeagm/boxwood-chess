@@ -3,14 +3,16 @@ import type { ReactNode } from 'react'
 import { MoveMark } from '../board/MoveMark.tsx'
 import { Game, opposite, turnFromFen } from '../core/index.ts'
 import type { Color } from '../core/index.ts'
-import { ClockIcon, ReviewIcon, StreakIcon, UndoIcon } from '../menu/icons.tsx'
+import { BoardIcon, ClockIcon, ReviewIcon, StreakIcon, UndoIcon } from '../menu/icons.tsx'
 import { GROUPS, TIER_NAMES, findCategory, progressOf } from '../puzzles/categories.ts'
 import type { Category, CategoryGroup } from '../puzzles/categories.ts'
 import { CategoryIcon } from '../puzzles/category-icons.tsx'
 import { dayNumber, loadDaily } from '../puzzles/library.ts'
 import { currentStreak, setPuzzleStats, successRate, usePuzzles, weakestCategory } from '../puzzles/puzzle-store.ts'
 import type { Push } from '../puzzles/puzzle-store.ts'
+import { openMistakes } from '../review/own-mistakes.ts'
 import { Link } from '../router.tsx'
+import { listArchive } from '../state/archive.ts'
 import { readJson, writeJson } from '../state/storage.ts'
 import { Box, Choices, PageHead } from '../ui/controls.tsx'
 import { Medal } from '../ui/Medal.tsx'
@@ -79,11 +81,25 @@ const Week = () => {
   )
 }
 
+/** How many mistakes from your own reviewed games are still open. Null until they have been counted. */
+const useOwnMistakes = (): number | null => {
+  const [count, setCount] = useState<number | null>(null)
+  useEffect(() => {
+    let current = true
+    void listArchive().then((games) => current && setCount(openMistakes(games).length))
+    return () => {
+      current = false
+    }
+  }, [])
+  return count
+}
+
 export const Puzzles = () => {
   const stats = usePuzzles()
   const preview = usePreview()
   const streak = currentStreak(stats)
   const doneToday = stats.dailyDay === dayNumber()
+  const own = useOwnMistakes()
   return (
     <main className="page">
       <PageHead title="Puzzles" />
@@ -130,6 +146,14 @@ export const Puzzles = () => {
               value={stats.mistakes.length}
               label="waiting"
               icon={<UndoIcon />}
+            />
+            <ModeCard
+              to="/puzzles/own"
+              title="From your games"
+              note={own === null || own ? 'Find what you missed when you played' : 'Mistakes in reviewed games come here'}
+              value={own ?? 0}
+              label="waiting"
+              icon={<BoardIcon />}
             />
           </nav>
         </div>

@@ -293,6 +293,11 @@
   padding: 8px 7px 9px;
 }
 
+/* An odd one out gets the whole row. */
+.hub-modes > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
 .mode-card .medal {
   justify-self: end;
 }
@@ -336,44 +341,6 @@
 
 .weak .category-icon {
   color: var(--brass-ink);
-}
-
-.group-tabs {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 5px;
-}
-
-.group-tabs button {
-  --s: 0.17;
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 5px;
-  min-width: 0;
-  min-height: 62px;
-  padding: 0;
-  border: 4px solid transparent;
-  border-radius: calc(37px * var(--s));
-  border-image: url('/menu/tile.webp') 70 fill / calc(70px * var(--s)) / calc(24.2px * var(--s)) stretch;
-  background: var(--wood-deep) border-box;
-  color: var(--wood-ink);
-  font: 700 clamp(0.7188rem, 3.15vw, 0.9375rem) / 1.1 var(--display);
-  letter-spacing: -0.01em;
-  text-shadow: var(--carved);
-  cursor: pointer;
-}
-
-.group-tabs button[aria-selected='true'] {
-  border-image-source: url('/menu/tile-gold.webp');
-  background-color: var(--gold);
-  color: var(--gold-ink);
-  text-shadow: var(--stamped);
-}
-
-.group-tabs .pin {
-  font-size: 1rem;
-  text-shadow: none;
 }
 
 .group {
