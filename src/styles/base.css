@@ -269,7 +269,7 @@ textarea {
 
 .page-head h1 {
   flex: 1;
-  font-size: 1.375rem;
+  font-size: clamp(1.125rem, 5.2vw, 1.375rem);
 }
 
 .page-head h1:focus {

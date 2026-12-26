@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { TIME_CONTROLS, parseControl } from '../core/index.ts'
 import type { Color } from '../core/index.ts'
 import { OnlineError, hasServer, play } from '../online/client.ts'
 import { shareName } from '../online/identity.ts'
+import { checkServer, useServer } from '../online/status.ts'
 import { navigate } from '../router.tsx'
 import { showToast } from '../state/announce.ts'
 import { startGame } from '../state/game-store.ts'
@@ -28,7 +29,9 @@ export const People = () => {
   )
   const [side, setSide] = useState<SideChoice>('random')
   const [busy, setBusy] = useState(false)
+  const server = useServer((state) => state.state)
   const timed = parseControl(control)
+  useEffect(() => void checkServer(), [])
 
   const invite = async () => {
     if (busy) return
@@ -59,7 +62,7 @@ export const People = () => {
       <div className="people">
         <TimePicker value={control} onChange={setControl} />
         <div className="ways">
-          {hasServer ? (
+          {server !== 'down' ? (
             <>
               <section className="way" aria-labelledby="way-friend">
                 <div>
@@ -88,11 +91,15 @@ export const People = () => {
             </>
           ) : (
             <section className="way" aria-labelledby="way-online">
-              <h2 id="way-online">Online play isn't set up</h2>
-              <p className="muted">
-                This copy of Boxwood has no server address. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY as the
-                README explains, then build it again.
-              </p>
+              <div>
+                <h2 id="way-online">{hasServer ? "The game server isn't answering" : "Online play isn't set up"}</h2>
+                <p className="muted">
+                  {hasServer
+                    ? 'Friend links and quick matches need it. Games on this device work without it.'
+                    : 'This copy of Boxwood has no server address. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY as the README explains, then build it again.'}
+                </p>
+              </div>
+              {hasServer && <Button onClick={() => void checkServer()}>Try again</Button>}
             </section>
           )}
           <section className="way" aria-labelledby="way-here">

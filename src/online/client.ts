@@ -3,7 +3,7 @@ import type { Color, GameRow, Refusal } from '../core/index.ts'
 
 const URL = import.meta.env['VITE_SUPABASE_URL'] as string | undefined
 const KEY = import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'] as string | undefined
-const FUNCTIONS = (import.meta.env['VITE_FUNCTIONS_URL'] as string | undefined) ?? `${URL}/functions/v1`
+export const FUNCTIONS = (import.meta.env['VITE_FUNCTIONS_URL'] as string | undefined) ?? `${URL}/functions/v1`
 
 /** False when the app was built without a server. Everything else still works. */
 export const hasServer = Boolean(URL && KEY)

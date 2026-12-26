@@ -70,6 +70,10 @@ export const Board3D = memo(function Board3D({ onReady, ...props }: Board3DProps
   const { pieces, promotion, selected, cursor, canPick, resolveTarget, commit } = input
   const interactive = Boolean(movable || premovable)
 
+  const onShown = useCallback(() => {
+    setReady(true)
+    onReady?.()
+  }, [onReady])
   const focusSquare = (square: Square) => grid.current?.querySelector<HTMLElement>(`[data-sq="${square}"]`)?.focus()
   useImperativeHandle(ref, () => ({
     focus: () => grid.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus(),
@@ -308,10 +312,7 @@ export const Board3D = memo(function Board3D({ onReady, ...props }: Board3DProps
             badge={badge}
             hover={hover}
             onRest={placeCells}
-            onReady={() => {
-              setReady(true)
-              onReady?.()
-            }}
+            onReady={onShown}
           />
         </Canvas>
       </div>
@@ -676,7 +677,8 @@ const Sign = ({ square, mark, map }: { square: Square; mark: Mark; map: Texture 
   // Dots and rings lie on top of the colored signs.
   const layer = mark === 'cursor' ? 4 : mark === 'target' || mark === 'capture' ? 3 : 2
   return (
-    <mesh geometry={FLAT} position={[x, 0.002 + layer * 0.0006, z]} renderOrder={layer}>
+    // The glow of a check reaches past the king's own base, or the king would hide it.
+    <mesh geometry={FLAT} scale={mark === 'check' ? 1.5 : 1} position={[x, 0.002 + layer * 0.0006, z]} renderOrder={layer}>
       <meshBasicMaterial map={map} transparent depthWrite={false} toneMapped={false} polygonOffset polygonOffsetFactor={-2 - layer} />
     </mesh>
   )

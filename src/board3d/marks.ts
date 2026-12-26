@@ -41,9 +41,9 @@ const DRAW: Record<Mark, Draw> = {
   check: (context) => {
     const middle = SIZE / 2
     const glow = context.createRadialGradient(middle, middle, SIZE * 0.05, middle, middle, middle)
-    glow.addColorStop(0, 'rgb(228 38 24)')
-    glow.addColorStop(0.62, 'rgb(214 40 26 / 0.88)')
-    glow.addColorStop(1, 'rgb(196 36 26 / 0)')
+    glow.addColorStop(0, 'rgb(236 34 20)')
+    glow.addColorStop(0.66, 'rgb(236 34 20 / 0.95)')
+    glow.addColorStop(1, 'rgb(214 30 20 / 0)')
     context.fillStyle = glow
     context.fillRect(0, 0, SIZE, SIZE)
   },
