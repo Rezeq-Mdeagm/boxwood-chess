@@ -22,7 +22,9 @@
     "pieces": "node scripts/render-pieces.mjs",
     "pixels": "node scripts/build-pixels.mjs && python3 scripts/touch-up-pixels.py",
     "textures": "node scripts/build-textures.mjs",
-    "puzzles": "node scripts/build-puzzles.mjs"
+    "puzzles": "node scripts/build-puzzles.mjs",
+    "functions:core": "node scripts/sync-core.mjs",
+    "test:server": "vitest run --config vitest.server.config.ts"
   },
   "dependencies": {
     "@react-three/fiber": "^9.8.2",

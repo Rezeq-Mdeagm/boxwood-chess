@@ -9,7 +9,7 @@ export interface OutcomeText {
 /** Says who won and why, in plain words. */
 export const describeOutcome = (outcome: Outcome): OutcomeText => {
   const { winner, reason } = outcome
-  const title = reason === 'aborted' ? 'Game canceled' : winner ? `${colorName(winner)} wins` : 'Draw'
+  const title = reason === 'aborted' || reason === 'both-left' ? 'Game canceled' : winner ? `${colorName(winner)} wins` : 'Draw'
   const loser = winner ? colorName(opposite(winner)) : ''
   const detail: Record<Outcome['reason'], string> = {
     checkmate: 'Checkmate: the king is attacked and has no way out.',
@@ -23,6 +23,7 @@ export const describeOutcome = (outcome: Outcome): OutcomeText => {
     agreement: 'Both players agreed to a draw.',
     abandoned: `${loser} left the game.`,
     aborted: 'The game ended before both players had moved, so it has no result.',
+    'both-left': 'Both players left, so the game was closed without a result.',
   }
   return { title, detail: detail[reason] }
 }

@@ -296,7 +296,7 @@ export class Game {
 }
 
 export const resultCode = (outcome: Outcome | null): string => {
-  if (!outcome || outcome.reason === 'aborted') return '*'
+  if (!outcome || outcome.reason === 'aborted' || outcome.reason === 'both-left') return '*'
   if (outcome.winner === 'w') return '1-0'
   if (outcome.winner === 'b') return '0-1'
   return '1/2-1/2'

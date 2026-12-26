@@ -16,6 +16,6 @@
     "skipLibCheck": true,
     "types": ["node", "vite/client", "vite-plugin-pwa/client"]
   },
-  "include": ["vite.config.ts", "vitest.config.ts", "playwright.config.ts", "tests"],
+  "include": ["vite.config.ts", "vitest.config.ts", "vitest.server.config.ts", "playwright.config.ts", "tests"],
   "references": [{ "path": "./tsconfig.app.json" }]
 }
