@@ -111,6 +111,11 @@ Stockfish runs unmodified from `public/engine`.
 
 - The daily puzzle changes at midnight UTC, so everyone gets the same one. The 500 daily puzzles are kept out of the other modes.
 - A puzzle counts as seen once it is opened. The app starts over only when none are left.
+- There are 39 categories in five groups. Each keeps its own count and success rate, and gives a bronze, silver, gold and crystal medal after 5, 20, 50 and 120 clean solves. Small categories ask for less.
+- Only the first try at a new puzzle counts. A puzzle that goes wrong waits under "Your mistakes" until it is solved without help.
+- A right move is marked brilliant when it gives something up and still wins, and tricky when it is easy to overlook: no check and no capture, a pawn that becomes less than a queen, or a pawn taken en passant.
+- The explanations are read off the board, move by move: captures, forks, pins, skewers, opened lines, forced replies and threatened mates. When nothing certain can be said, they say less. A test compares them with the tags on real puzzles.
+- Earlier daily puzzles can be caught up on, but only today's keeps a streak going.
 
 **Review**
 

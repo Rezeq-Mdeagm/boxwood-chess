@@ -4,6 +4,7 @@
  */
 export const SOUNDS = [
   'move', 'capture', 'tap', 'back', 'pick', 'check', 'castle', 'right', 'wrong', 'promote', 'mate', 'win', 'lose', 'end', 'low-time', 'join',
+  'brilliant', 'medal',
 ] as const
 export type SoundName = (typeof SOUNDS)[number]
 
@@ -95,6 +96,21 @@ const RECIPES: Record<Exclude<SoundName, Composed>, readonly Hit[]> = {
   join: [
     { at: 0, tones: bell(784, 0.2), gain: 0.5 },
     { at: 0.12, tones: bell(1047, 0.28), gain: 0.5 },
+  ],
+  // Glass, for a brilliant or tricky move.
+  brilliant: [
+    { at: 0, tones: bar(659, 0.12), gain: 0.55 },
+    { at: 0.055, tones: bell(1319, 0.2), gain: 0.42 },
+    { at: 0.11, tones: bell(1661, 0.22), gain: 0.4 },
+    { at: 0.165, tones: bell(1976, 0.26), gain: 0.4 },
+    { at: 0.235, tones: bell(2637, 0.42), gain: 0.42 },
+  ],
+  medal: [
+    { at: 0, tones: bar(523, 0.2), gain: 0.6 },
+    { at: 0.1, tones: bar(659, 0.2), gain: 0.6 },
+    { at: 0.2, tones: bar(784, 0.24), gain: 0.62 },
+    { at: 0.33, tones: bar(1047, 0.42), gain: 0.66 },
+    { at: 0.33, tones: bell(2093, 0.4), gain: 0.3 },
   ],
 }
 

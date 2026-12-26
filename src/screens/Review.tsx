@@ -245,7 +245,7 @@ const Reviewing = ({ saved }: { saved: SavedGame }) => {
         )}
       </div>
       <div className="game-moves">
-        <MoveList moves={moves} current={ply} live onView={view} tags={labels} startsWithBlack={offset === 1} firstNumber={firstNumber} />
+        <MoveList moves={moves} current={ply} live onView={view} marks={labels} startsWithBlack={offset === 1} firstNumber={firstNumber} />
       </div>
       <div className="game-deck">
         {retry ? (

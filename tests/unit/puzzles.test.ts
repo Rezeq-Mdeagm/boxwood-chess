@@ -2,9 +2,21 @@ import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { Game, PuzzleRun, turnFromFen } from '../../src/core/index.ts'
 import type { Puzzle } from '../../src/core/index.ts'
-import { CHOICES, choose, filesNear } from '../../src/puzzles/library.ts'
+import { CATEGORIES, medalSteps, progressOf } from '../../src/puzzles/categories.ts'
+import { choose, countKinds, filesNear } from '../../src/puzzles/library.ts'
 import type { PuzzleIndex } from '../../src/puzzles/library.ts'
-import { currentStreak } from '../../src/puzzles/puzzle-store.ts'
+import {
+  cleanPuzzleStats,
+  currentStreak,
+  finishRush,
+  finishStreak,
+  recordPuzzle,
+  setPuzzleStats,
+  solveDaily,
+  successRate,
+  usePuzzles,
+  weakestCategory,
+} from '../../src/puzzles/puzzle-store.ts'
 import { THEMES, explain } from '../../src/puzzles/themes.ts'
 
 type Row = [string, string, string, number, number[]]
@@ -41,10 +53,16 @@ describe('the puzzle pack', () => {
     expect(new Set(ids).size).toBe(ids.length)
   })
 
-  it('has plenty of every theme a player can choose, and explains every tag it uses', () => {
-    for (const theme of CHOICES) {
-      const total = index.files.reduce((sum, file) => sum + (file.themes[theme] ?? 0), 0)
-      expect(total, theme).toBeGreaterThan(1500)
+  it('has puzzles in every category a player can choose, counts them right, and explains every tag it uses', () => {
+    const totals = countKinds(index)
+    const pack = index.files.flatMap((file) => load(file.file))
+    expect(new Set(CATEGORIES.map((category) => category.id)).size).toBe(CATEGORIES.length)
+    for (const { id } of CATEGORIES) {
+      expect(totals[id], id).toBeGreaterThanOrEqual(9)
+      expect(totals[id], id).toBe(pack.filter((puzzle) => puzzle.themes.includes(id)).length)
+    }
+    for (const id of ['mateIn1', 'mateIn2', 'mateIn3', 'fork', 'pin', 'skewer', 'discoveredAttack', 'sacrifice', 'endgame']) {
+      expect(totals[id], id).toBeGreaterThan(1500)
     }
     for (const theme of index.themes) expect(THEMES[theme], theme).toBeDefined()
   })
@@ -157,4 +175,90 @@ describe('choosing puzzles', () => {
 
 it('ships the pack with the app', () => {
   expect(existsSync('public/puzzle-files/index.json')).toBe(true)
+})
+
+describe('keeping track of every category', () => {
+  const puzzle = (id: string, themes: string[]): Puzzle => ({ id, fen: '4k3/8/8/8/8/8/8/4K3 w - - 0 1', moves: ['e1e2', 'e8e7'], rating: 1200, themes })
+  const reset = () => setPuzzleStats(cleanPuzzleStats(null))
+
+  it('counts the first try in every category of a puzzle, and in the day', () => {
+    reset()
+    recordPuzzle(puzzle('a', ['fork', 'crushing', 'endgame']), true, { today: 100 })
+    recordPuzzle(puzzle('b', ['fork']), false, { today: 100 })
+    recordPuzzle(puzzle('c', ['fork']), true, { today: 101 })
+    const { categories, days, solved, failed } = usePuzzles.getState()
+    expect(categories['fork']).toEqual({ won: 2, tried: 3, run: 1, best: 1 })
+    expect(categories['endgame']).toMatchObject({ won: 1, tried: 1 })
+    // Tags that aren't categories, such as "crushing", leave no trace.
+    expect(categories['crushing']).toBeUndefined()
+    expect(days).toEqual({ 100: [1, 2], 101: [1, 1] })
+    expect([solved, failed]).toEqual([2, 1])
+    expect(successRate(categories['fork'] as { won: number; tried: number })).toBeCloseTo(2 / 3)
+  })
+
+  it('keeps mistakes until they are solved, without counting them twice', () => {
+    reset()
+    recordPuzzle(puzzle('a', ['pin']), false)
+    recordPuzzle(puzzle('b', ['pin']), false)
+    expect(usePuzzles.getState().mistakes.map((entry) => entry.id)).toEqual(['a', 'b'])
+    recordPuzzle(puzzle('a', ['pin']), false, { again: true })
+    expect(usePuzzles.getState().mistakes.map((entry) => entry.id)).toEqual(['b', 'a'])
+    recordPuzzle(puzzle('b', ['pin']), true, { again: true })
+    expect(usePuzzles.getState().mistakes.map((entry) => entry.id)).toEqual(['a'])
+    expect(usePuzzles.getState().categories['pin']).toMatchObject({ won: 0, tried: 2 })
+  })
+
+  it('suggests the category that is going worst, once there is enough to go on', () => {
+    const record = (won: number, tried: number) => ({ won, tried, run: 0, best: 0 })
+    expect(weakestCategory({ categories: { fork: record(0, 4), pin: record(9, 10) } })).toBeNull()
+    expect(weakestCategory({ categories: { fork: record(3, 6), pin: record(2, 8), skewer: record(9, 10) } })).toBe('pin')
+  })
+
+  it('gives medals in order, and asks less of small categories', () => {
+    expect(medalSteps(3000)).toEqual([5, 20, 50, 120])
+    for (const total of [9, 10, 26, 33, 57, 70, 101]) {
+      const steps = medalSteps(total)
+      expect(steps.every((step, index) => index === 0 || step > (steps[index - 1] as number)), `${total}`).toBe(true)
+      expect(steps.at(-1)).toBeLessThanOrEqual(total)
+    }
+    expect(progressOf(0, 3000)).toEqual({ tier: 'none', next: 'bronze', goal: 5, share: 0 })
+    expect(progressOf(5, 3000)).toEqual({ tier: 'bronze', next: 'silver', goal: 20, share: 0 })
+    expect(progressOf(35, 3000)).toMatchObject({ tier: 'silver', next: 'gold', share: 0.5 })
+    expect(progressOf(400, 3000)).toMatchObject({ tier: 'crystal', next: null, share: 1 })
+  })
+
+  it('fills in earlier days without touching the streak', () => {
+    reset()
+    solveDaily(50, 50)
+    solveDaily(51, 51)
+    solveDaily(40, 51)
+    expect(usePuzzles.getState()).toMatchObject({ dailyDay: 51, streak: 2, dailyDone: [40, 50, 51] })
+    solveDaily(51, 51)
+    expect(usePuzzles.getState().streak).toBe(2)
+  })
+
+  it('keeps separate bests for short, long and endless runs', () => {
+    reset()
+    expect(finishRush(12)).toBe(true)
+    expect(finishRush(20, 5)).toBe(true)
+    expect(finishRush(11)).toBe(false)
+    expect(finishStreak(7)).toBe(true)
+    expect(usePuzzles.getState()).toMatchObject({ rushBest: 12, rushLongBest: 20, streakBest: 7 })
+  })
+
+  it('reads old and damaged records without losing what is good', () => {
+    const clean = cleanPuzzleStats({
+      rating: 1400,
+      solved: 9,
+      categories: { fork: { won: 3, tried: 4, run: 1, best: 2 }, nonsense: { won: 1, tried: 1, run: 1, best: 1 }, pin: { won: 'x' }, skewer: null },
+      mistakes: [{ id: 'a' }, { ...puzzle('b', ['fork']), at: 5 }, null],
+      days: { 100: [1, 2], 101: 'no', 102: [1] },
+      dailyDone: [1, 'x', 2],
+      push: 'sideways',
+    })
+    expect(clean).toMatchObject({ rating: 1400, solved: 9, categories: { fork: { won: 3 } }, days: { 100: [1, 2] }, dailyDone: [1, 2], push: 'level' })
+    expect(Object.keys(clean.categories)).toEqual(['fork'])
+    expect(clean.mistakes.map((entry) => entry.id)).toEqual(['b'])
+    expect(cleanPuzzleStats(null)).toMatchObject({ rating: 1200, categories: {}, mistakes: [] })
+  })
 })

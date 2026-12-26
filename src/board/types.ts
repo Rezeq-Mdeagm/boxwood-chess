@@ -1,6 +1,7 @@
 import type { Ref } from 'react'
 import type { Color, Destinations, MoveInput, Square } from '../core/index.ts'
 import type { Coordinates, Frame } from '../theme/theme.ts'
+import type { MarkKind } from './marks.ts'
 
 export interface Shape {
   from: Square
@@ -9,20 +10,10 @@ export interface Shape {
   tone: 'main' | 'alt' | 'good' | 'bad'
 }
 
-/** A small mark on a square: right or wrong in puzzles, move quality in a review. */
+/** A mark on a square: right or wrong in puzzles, move quality in a review. */
 export interface Badge {
   square: Square
-  kind: 'right' | 'wrong' | 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder'
-}
-
-export const BADGE_TEXT: Record<Badge['kind'], string> = {
-  right: '✓',
-  wrong: '✕',
-  best: '★',
-  good: '✓',
-  inaccuracy: '?!',
-  mistake: '?',
-  blunder: '??',
+  kind: MarkKind
 }
 
 export interface BoardHandle {

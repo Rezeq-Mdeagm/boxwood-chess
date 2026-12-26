@@ -1,0 +1,26 @@
+.mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1.7em;
+  height: 1.7em;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 36% 24%, rgb(255 255 255 / 0.42), transparent 42%) 50% / 82% 82% no-repeat,
+    radial-gradient(circle, var(--enamel) 57%, transparent 59%),
+    linear-gradient(135deg, #fff0bd, #d9a548 45%, #8a5c1b);
+  box-shadow: 0 0.09em 0.24em rgb(20 8 0 / 0.55);
+  color: #fff;
+  vertical-align: -0.42em;
+}
+
+.mark b {
+  font: 800 0.86em/1 var(--display);
+  letter-spacing: -0.03em;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.35);
+}
+
+.mark svg {
+  width: 0.92em;
+  height: 0.92em;
+}

@@ -83,7 +83,7 @@ test("the player's side is at the bottom, whichever side that is", async ({ page
   expect(seen.size).toBe(2)
 })
 
-test('a right move gets a tick and an answer within 300 ms', async ({ page }) => {
+test('a right move gets its mark and an answer within 300 ms', async ({ page }) => {
   await page.goto('/puzzles/theme/fork')
   let puzzle = await current(page)
   while (puzzle.moves.length < 4) {
@@ -98,7 +98,7 @@ test('a right move gets a tick and an answer within 300 ms', async ({ page }) =>
     new MutationObserver(() => {
       const phase = main.dataset['phase'] as string
       times[phase] = performance.now()
-      if (document.querySelector('.badge[data-kind="right"]')) times['tick'] ??= performance.now()
+      if (document.querySelector('.badge:not([data-kind="wrong"])')) times['tick'] ??= performance.now()
     }).observe(main, { attributes: true, childList: true, subtree: true })
     Object.assign(window, { times })
   })
@@ -212,4 +212,112 @@ test('puzzles fit small screens, with the explanation readable', async ({ page }
     expect(report.covers).toBe(false)
     expect(report.note).toBeGreaterThan(60)
   }
+})
+
+test('you can step back and forward through a puzzle, and every move is explained', async ({ page }) => {
+  await page.goto('/puzzles/theme/sacrifice')
+  let puzzle = await current(page)
+  while (puzzle.moves.length < 4) {
+    await solve(page, puzzle)
+    const before = puzzle.id
+    await page.getByRole('button', { name: 'Next puzzle' }).click()
+    puzzle = await current(page, before)
+  }
+  const run = new PuzzleRun(puzzle)
+  const first = run.expected as MoveInput
+  await play(page, first)
+  run.attempt(first)
+  run.reply()
+  await expect(page.locator('main.puzzle')).toHaveAttribute('data-phase', 'play')
+  // The move that was right is explained while the next one is being looked for.
+  await expect(page.locator('.move-words-head strong')).toHaveText(run.game.moves[1]!.san)
+  await expect(page.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(3)
+  // Looking back stops the puzzle for a moment: pieces can't move until you return.
+  await page.getByRole('button', { name: 'Previous move' }).click()
+  await page.getByRole('button', { name: 'Previous move' }).click()
+  await expect(page.locator('.move-words')).toContainText('gave you the chance')
+  const next = run.expected as MoveInput
+  await tapMove(page, next.from, next.to)
+  await expect(page.locator('main.puzzle')).toHaveAttribute('data-phase', 'play')
+  await page.getByRole('button', { name: 'Back to the puzzle' }).click()
+  while (!run.solved) {
+    const move = run.expected as MoveInput
+    await expect(page.locator('main.puzzle')).toHaveAttribute('data-phase', /play|retry/)
+    await play(page, move)
+    run.attempt(move)
+    run.reply()
+    await page.waitForTimeout(150)
+  }
+  await expect(page.getByRole('heading', { name: 'Solved' })).toBeVisible()
+  // Every move has its say, from the last one back to the first.
+  for (let ply = run.game.ply; ply > 1; ply -= 1) {
+    await expect(page.locator('.move-words-head strong')).toHaveText(run.game.moves[ply - 1]!.san)
+    await expect(page.locator('.move-words p').nth(1)).not.toBeEmpty()
+    await page.keyboard.press('ArrowLeft')
+  }
+})
+
+test('a category shows how it is going, and gives a medal after five clean solves', async ({ page }) => {
+  await page.goto('/puzzles')
+  await page.getByRole('tab', { name: 'Tactics' }).click()
+  const tile = page.getByRole('link', { name: /^Pins/ })
+  await expect(tile).toContainText('0/5')
+  await tile.click()
+  let last: string | undefined
+  for (let index = 0; index < 5; index += 1) {
+    const puzzle = await current(page, last)
+    last = puzzle.id
+    await solve(page, puzzle)
+    await expect(page.locator('.puzzle-corner b')).toHaveText(String(index + 1))
+    if (index < 4) await page.getByRole('button', { name: 'Next puzzle' }).click()
+  }
+  await expect(page.locator('.toast')).toContainText('Bronze medal: pins')
+  await expect(page.locator('.medal-progress')).toContainText('5 of 20 for silver')
+  await page.goto('/puzzles')
+  await expect(page.getByRole('link', { name: /^Pins.*bronze medal/ })).toContainText('100%')
+})
+
+test('a mistake waits in its own list until it is solved', async ({ page }) => {
+  await page.goto('/puzzles/theme/fork')
+  const puzzle = await current(page)
+  await play(page, wrongMove(puzzle))
+  await expect(page.locator('main.puzzle')).toHaveAttribute('data-phase', 'retry')
+  await solve(page, puzzle)
+  await page.goto('/puzzles')
+  await expect(page.getByRole('link', { name: /Your mistakes/ })).toContainText('1')
+  await page.getByRole('link', { name: /Your mistakes/ }).click()
+  expect((await current(page)).id).toBe(puzzle.id)
+  await solve(page, puzzle)
+  await expect(page.locator('.puzzle-news')).toContainText('Repaired')
+  await page.getByRole('button', { name: 'Next puzzle' }).click()
+  await expect(page.getByText('Nothing to repair.')).toBeVisible()
+})
+
+test('a puzzle streak ends with the first mistake, and the best one is kept', async ({ page }) => {
+  await page.goto('/puzzles/streak')
+  await page.getByRole('button', { name: 'Start' }).click()
+  let last: string | undefined
+  for (let index = 0; index < 2; index += 1) {
+    const puzzle = await current(page, last)
+    last = puzzle.id
+    await solve(page, puzzle)
+  }
+  await play(page, wrongMove(await current(page, last)))
+  await expect(page.locator('.rush-over .medal b')).toHaveText('2')
+  await page.goto('/puzzles')
+  await expect(page.getByRole('link', { name: /Puzzle streak/ })).toContainText('2')
+})
+
+test("an earlier day's puzzle can be caught up on", async ({ page }) => {
+  await page.goto('/puzzles')
+  const yesterday = page.getByRole('list', { name: 'The last six days' }).getByRole('link').nth(4)
+  await expect(yesterday).toHaveAccessibleName(/not solved yet/)
+  await yesterday.click()
+  await expect(page.locator('.game-title h1')).toContainText('Puzzle of')
+  await solve(page, await current(page))
+  await expect(page.locator('.puzzle-news')).toContainText('This day is filled in now.')
+  await page.goto('/puzzles')
+  await expect(page.getByRole('list', { name: 'The last six days' }).getByRole('link').nth(4)).toHaveAccessibleName(/, solved/)
+  // Only today's puzzle keeps a streak going.
+  await expect(page.getByText('Solve it to start a streak')).toBeVisible()
 })

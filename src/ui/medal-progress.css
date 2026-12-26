@@ -1,0 +1,51 @@
+[data-tier] {
+  --tier: #6d5a45;
+  --tier-light: #a08b70;
+}
+
+[data-tier='bronze'] {
+  --tier: #b06a35;
+  --tier-light: #f0b283;
+}
+
+[data-tier='silver'] {
+  --tier: #9aa6b2;
+  --tier-light: #f2f6fa;
+}
+
+[data-tier='gold'] {
+  --tier: #d9a02f;
+  --tier-light: #ffeaa6;
+}
+
+[data-tier='crystal'] {
+  --tier: #3f8de8;
+  --tier-light: #cfe6ff;
+}
+
+.tier-bar {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #1b0d05;
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.8);
+}
+
+.tier-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(var(--tier-light), var(--tier) 60%);
+  transform-origin: 0 50%;
+  transition: transform 500ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.medal-progress {
+  display: grid;
+  gap: 5px;
+}
+
+.medal-progress .tier-bar {
+  height: 10px;
+}

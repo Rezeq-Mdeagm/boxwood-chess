@@ -3,11 +3,11 @@ import type { MouseEvent, PointerEvent as ReactPointerEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { afterPaint } from '../after-paint.ts'
 import type { Color, Square } from '../core/index.ts'
+import { MoveMark } from './MoveMark.tsx'
 import { PromotionPicker } from './PromotionPicker.tsx'
 import { MoveMarks, farFrom } from './MoveMarks.tsx'
 import { SCREEN_ROWS, cellOf, isLight, squareOf } from './geometry.ts'
 import type { TrackedPiece } from './track-pieces.ts'
-import { BADGE_TEXT } from './types.ts'
 import type { Badge, BoardProps, Shape } from './types.ts'
 import { MOVE_MS, NO_SHAPES, useBoardInput } from './use-board-input.ts'
 import type { BoardInput } from './use-board-input.ts'
@@ -492,7 +492,7 @@ const BadgeMark = ({ badge, orientation }: { badge: Badge; orientation: Color })
       style={{ left: `${x * 12.5}%`, top: `${y * 12.5}%` }}
       aria-hidden="true"
     >
-      <b>{BADGE_TEXT[badge.kind]}</b>
+      <MoveMark kind={badge.kind} />
     </span>
   )
 }

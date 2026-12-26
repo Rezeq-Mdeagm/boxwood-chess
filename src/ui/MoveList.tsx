@@ -1,11 +1,12 @@
 import { memo, useEffect, useMemo, useRef } from 'react'
 import type { ReactNode } from 'react'
+import { MoveMark } from '../board/MoveMark.tsx'
+import { MARKS } from '../board/marks.ts'
+import type { MarkKind } from '../board/marks.ts'
 import { NextIcon, PreviousIcon } from '../menu/icons.tsx'
 import type { PlayedMove } from '../core/index.ts'
 import { IconButton } from './controls.tsx'
 import './move-list.css'
-
-export type MoveTag = 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder'
 
 interface MoveListProps {
   moves: readonly PlayedMove[]
@@ -15,13 +16,14 @@ interface MoveListProps {
   onView: (ply: number | null) => void
   startsWithBlack?: boolean
   firstNumber?: number
-  tags?: readonly (MoveTag | null)[]
+  marks?: readonly (MarkKind | null | undefined)[]
   /** What the button back to the latest position says. */
   liveLabel?: string
   empty?: ReactNode
 }
 
-const TAG_MARKS: Partial<Record<MoveTag, string>> = { inaccuracy: '?!', mistake: '?', blunder: '??' }
+/** The marks worth a picture in the list. Good moves are the normal case, so they stay plain. */
+const SHOWN: ReadonlySet<MarkKind> = new Set(['brilliant', 'great', 'tricky', 'mate', 'inaccuracy', 'mistake', 'miss', 'blunder'])
 
 /** The moves in standard notation: a strip on phones, two columns on wide screens. */
 export const MoveList = memo(function MoveList({
@@ -31,7 +33,7 @@ export const MoveList = memo(function MoveList({
   onView,
   startsWithBlack = false,
   firstNumber = 1,
-  tags,
+  marks,
   liveLabel = 'Return to game',
   empty = 'No moves yet',
 }: MoveListProps) {
@@ -75,18 +77,18 @@ export const MoveList = memo(function MoveList({
     if (index === null) return <span className="move move-gap">…</span>
     const move = moves[index]
     if (!move) return null
-    const tag = tags?.[index]
+    const mark = marks?.[index]
     return (
       <button
         type="button"
         className="move"
-        data-tag={tag ?? undefined}
+        data-tag={mark ?? undefined}
         aria-current={index + 1 === current ? 'true' : undefined}
         onClick={() => onView(index + 1)}
       >
         {move.san}
-        {tag && TAG_MARKS[tag] && <b>{TAG_MARKS[tag]}</b>}
-        {tag && <span className="visually-hidden">, {tag}</span>}
+        {mark && SHOWN.has(mark) && <MoveMark kind={mark} />}
+        {mark && <span className="visually-hidden">, {MARKS[mark].name.toLowerCase()}</span>}
       </button>
     )
   }

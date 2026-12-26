@@ -1,18 +1,25 @@
 /* Solving: the space under the board belongs to the feedback and the explanation. */
 .game.puzzle {
-  --strip: 0px;
-  --note: 74px;
+  /* Room for a few lines of explanation, even when that makes the board a little smaller on a short phone. */
+  --note: clamp(84px, 15dvh, 124px);
   --board-size: min(
     100vw - var(--side-pad) * 2,
-    100dvh - var(--head) - var(--bar) - var(--note) - var(--deck) - var(--safe-y)
+    100dvh - var(--head) - var(--bar) - var(--note) - var(--strip) - var(--deck) - var(--safe-y)
   );
   grid-template:
     'head' var(--head)
-    '.' minmax(0, 1fr)
+    '.' minmax(0, 0.6fr)
     'top' var(--bar)
     'board' var(--board-size)
     'note' minmax(var(--note), 5fr)
+    'moves' var(--strip)
     'deck' var(--deck) / 100%;
+}
+
+/* The fast modes have no moves to step through, and no buttons. */
+.game.puzzle[data-rush] {
+  --strip: 0px;
+  --note: 74px;
 }
 
 .puzzle-top {
@@ -40,14 +47,53 @@
   grid-area: note;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 7px;
   min-height: 0;
-  padding: 12px 16px 4px;
+  padding: 11px 16px 6px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .puzzle-note:focus {
   outline: none;
+  box-shadow: none;
+}
+
+.puzzle-verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 14px;
+}
+
+/* One move in words. */
+.move-words {
+  display: grid;
+  gap: 3px;
+  padding-left: 11px;
+  border-left: 3px solid var(--brass);
+  line-height: 1.35;
+}
+
+.move-words-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.move-words-head strong {
+  font: 700 1.125rem/1.2 var(--display);
+}
+
+.move-words-head > span:not(.mark, .muted) {
+  font-weight: 650;
+}
+
+.puzzle-ideas {
+  display: grid;
+  gap: 3px;
+  line-height: 1.35;
 }
 
 .puzzle-note h2 {
@@ -67,8 +113,14 @@
   font-weight: 650;
 }
 
+.puzzle-news:has(.medal-progress) {
+  flex: 1;
+  min-width: 170px;
+}
+
 @media (orientation: portrait) and (max-height: 610px) {
   .puzzle-note {
+    gap: 4px;
     padding-top: 6px;
     font-size: 0.9375rem;
     line-height: 1.3;
@@ -85,20 +137,29 @@
     grid-template:
       'eval board head' auto
       'eval board top' auto
-      'eval board note' minmax(0, 1fr)
+      'eval board note' minmax(0, 1.5fr)
+      'eval board moves' minmax(0, 1fr)
       'eval board deck' auto / 0 var(--board-size) var(--panel);
   }
 
+  .game.puzzle[data-rush] {
+    grid-template-rows: auto auto minmax(0, 1fr) 0 auto;
+  }
+
   .puzzle-note {
-    padding-inline: 4px;
+    padding-inline: 2px;
   }
 }
 
-/* ---- The list of puzzle modes ---- */
+/* ---- The puzzle menu ---- */
 
-.hub {
+.hub,
+.hub-side,
+.hub-main {
   display: grid;
   gap: 18px;
+  align-content: start;
+  min-width: 0;
 }
 
 .today {
@@ -110,7 +171,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr);
   align-items: center;
   gap: 16px;
-  padding: 18px 16px;
+  padding: 18px 16px 12px;
   color: var(--ink);
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
@@ -169,125 +230,376 @@
   }
 }
 
+/* Six days in a row of coins. */
+.week {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  margin: 0;
+  padding: 0 12px 14px;
+  list-style: none;
+}
+
+.week a {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 4px 0;
+  border-radius: 10px;
+  color: var(--ink);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.week span {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 2px solid #a87629;
+  border-radius: 50%;
+  background: #241208;
+  color: #e9d0a2;
+  font: 700 0.9375rem/1 var(--display);
+  box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.7);
+}
+
+.week a[data-done] span {
+  background: radial-gradient(circle at 34% 26%, #fff0c0, #ecbc5e 40%, #c08a35 85%);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.45);
+  color: #2a1503;
+}
+
+.week a[data-today]:not([data-done]) span {
+  border-color: #ffd987;
+  color: #fff;
+}
+
+.week small {
+  font: 600 0.75rem/1 var(--ui);
+}
+
 .hub-modes {
   display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 13px;
 }
 
-.hub-modes .mode {
-  gap: 12px;
-  min-height: 88px;
-  padding: 4px 8px 4px 10px;
+.mode-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 6px 8px;
+  min-width: 0;
+  padding: 8px 7px 9px;
 }
 
-.hub-modes .mode-text {
-  flex: 1;
-  padding: 2px 0 4px;
+.mode-card .medal {
+  justify-self: end;
 }
 
-.hub-modes .medal small {
+.mode-card .medal small {
   color: var(--wood-ink-2);
+}
+
+.mode-card .mode-text {
+  grid-column: 1 / -1;
+  padding: 0 2px;
+}
+
+.mode-card .mode-text strong {
+  font-size: clamp(1rem, 4.5vw, 1.1875rem);
+}
+
+.mode-card .mode-text span {
+  font-size: 0.8438rem;
+}
+
+/* ---- Categories ---- */
+
+.skills {
+  display: grid;
+  gap: 14px;
+}
+
+.weak {
+  justify-content: flex-start;
+  gap: 14px;
+  text-align: left;
+}
+
+.weak small {
+  display: block;
+  margin-top: 2px;
+  color: var(--wood-ink-2);
+  font: 400 0.875rem/1.2 var(--ui);
+}
+
+.weak .category-icon {
+  color: var(--brass-ink);
+}
+
+.group-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+
+.group-tabs button {
+  --s: 0.17;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 62px;
+  padding: 0;
+  border: 4px solid transparent;
+  border-radius: calc(37px * var(--s));
+  border-image: url('/menu/tile.webp') 70 fill / calc(70px * var(--s)) / calc(24.2px * var(--s)) stretch;
+  background: var(--wood-deep) border-box;
+  color: var(--wood-ink);
+  font: 700 clamp(0.7188rem, 3.15vw, 0.9375rem) / 1.1 var(--display);
+  letter-spacing: -0.01em;
+  text-shadow: var(--carved);
+  cursor: pointer;
+}
+
+.group-tabs button[aria-selected='true'] {
+  border-image-source: url('/menu/tile-gold.webp');
+  background-color: var(--gold);
+  color: var(--gold-ink);
+  text-shadow: var(--stamped);
+}
+
+.group-tabs .mark {
+  font-size: 1rem;
+  text-shadow: none;
+}
+
+.group {
+  display: grid;
+  gap: 12px;
+}
+
+.group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.group-head p {
+  display: grid;
+  gap: 1px;
+}
+
+.group-head strong {
+  font: 700 1.0625rem/1.2 var(--display);
+}
+
+.group-head .btn {
+  flex: none;
+  min-height: 46px;
 }
 
 .themes {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  gap: 10px 9px;
 }
 
-.themes .tile {
-  align-content: center;
+.category {
+  grid-template-columns: 100%;
+  place-content: start stretch;
   justify-items: center;
-  gap: 5px;
-  min-height: 82px;
-  padding: 6px 2px;
-  font-size: 0.9063rem;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px 3px 5px;
 }
 
-.theme-picture {
-  position: relative;
+.category strong {
   display: grid;
-  height: 32px;
+  align-content: center;
+  min-height: 2.2em;
+  font: 700 0.875rem/1.1 var(--display);
+}
+
+/* The rim of the coin shows the medal. */
+.category-coin {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #2c1609 58%, transparent 60%),
+    linear-gradient(135deg, var(--tier-light), var(--tier) 48%, color-mix(in oklab, var(--tier) 55%, #1a0b03));
+  box-shadow: 0 2px 5px rgb(0 0 0 / 0.55);
   color: var(--brass-ink);
 }
 
-.theme-picture svg {
-  width: 32px;
-  height: 32px;
-  filter: drop-shadow(0 1px 1px rgb(20 8 0 / 0.9));
+.category-icon {
+  position: relative;
+  display: grid;
+  flex: none;
 }
 
-/* Mate in 1, 2 or 3: the number sits in front of the crown. */
-.theme-picture b {
+/* Mate in 1, 2, 3 or 4: the number sits in front of the crown. */
+.category-icon b {
   position: absolute;
-  right: -11px;
-  bottom: -5px;
+  right: -9px;
+  bottom: -7px;
   display: grid;
   place-items: center;
-  width: 21px;
-  height: 21px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: var(--gold);
   color: var(--gold-ink);
-  font: 700 0.875rem/1 var(--display);
+  font: 700 0.75rem/1 var(--display);
   text-shadow: none;
+}
+
+.category .tier-bar {
+  justify-self: stretch;
+  margin: 0 2px;
+}
+
+.category-facts {
+  display: flex;
+  justify-content: space-between;
+  justify-self: stretch;
+  padding: 0 3px;
+  color: var(--wood-ink-2);
+  font: 600 0.75rem/1.1 var(--ui);
+}
+
+/* ---- The record ---- */
+
+.record {
+  display: grid;
+  gap: 16px;
+}
+
+.record-facts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin: 0;
+}
+
+.record-facts > div {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.record-facts dt {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  font-size: 0.875rem;
+  line-height: 1.2;
+}
+
+.record-facts dt .mark {
+  font-size: 0.75rem;
+}
+
+.record-facts dd {
+  margin: 0;
+  font: 700 1.625rem/1 var(--display);
+}
+
+.fortnight {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.fortnight figcaption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fortnight-bars {
+  display: grid;
+  grid-template-columns: repeat(14, 1fr);
+  align-items: end;
+  gap: 4px;
+  height: 74px;
+  border-bottom: 2px solid var(--brass);
+}
+
+.fortnight-bars > span {
+  display: flex;
+  align-items: flex-end;
+  height: 100%;
+}
+
+/* Tried, with the solved part in brass. */
+.fortnight-bars i {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  min-height: 5px;
+  overflow: hidden;
+  border-radius: 4px 4px 0 0;
+  background: #8a4a35;
+}
+
+.fortnight-bars b {
+  width: 100%;
+  background: linear-gradient(#f0c469, #cf9940);
 }
 
 @media (min-width: 860px) {
   .hub {
-    grid-template: auto 1fr / minmax(0, 1.12fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
     gap: 24px;
-    align-items: start;
   }
 
-  .today {
-    grid-row: 1 / span 2;
+  .hub-side,
+  .hub-main {
+    gap: 24px;
   }
 
   .today-link {
-    grid-template-columns: 1fr;
-    gap: 20px;
-    padding: 26px;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 22px;
+    padding: 26px 26px 16px;
   }
 
   .today-board {
-    width: min(100%, 52dvh);
-    justify-self: center;
-    padding: 12px;
+    padding: 10px;
   }
 
-  .today-text {
-    grid-template-columns: 1fr auto;
-    align-items: center;
+  .week {
+    padding: 0 22px 20px;
   }
 
-  .today-text > strong,
-  .today-text > :nth-child(2) {
-    grid-column: 1;
+  .mode-card {
+    padding: 10px 11px 12px;
   }
 
-  .today-streak {
-    grid-row: 1 / span 2;
-    grid-column: 2;
-    display: grid;
-    justify-items: center;
-    gap: 4px;
-    font-size: 0.875rem;
+  .group-tabs button {
+    min-height: 68px;
   }
 
-  .today-streak .medal {
-    --size: 62px;
+  .category strong {
+    min-height: 1.2em;
+    font-size: 0.9375rem;
   }
+}
 
-  .today-link .btn {
-    grid-column: 1 / -1;
-    justify-self: stretch;
-    min-height: 58px;
-    font-size: 1.1875rem;
-  }
-
-  .hub-modes {
-    gap: 18px;
+@media (min-width: 1000px) {
+  .group-tabs .mark {
+    font-size: 1.125rem;
   }
 }
 
@@ -300,6 +612,10 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.rush-rules[data-two] {
+  grid-template-columns: 1fr 1fr;
 }
 
 .rush-rules li {

@@ -198,7 +198,10 @@ for (let start = 0; start < pack.length; start += PER_FILE) {
     from: part[0].rating,
     to: part.at(-1).rating,
     count: part.length,
-    themes: Object.fromEntries(MAIN.map((theme) => [theme, part.filter((puzzle) => puzzle.tags.includes(theme)).length])),
+    // How many puzzles of every kind are inside, so a file is only fetched when it has what is needed.
+    themes: Object.fromEntries(
+      themes.map((theme) => [theme, part.filter((puzzle) => puzzle.tags.includes(theme)).length]).filter(([, amount]) => amount),
+    ),
   })
 }
 await writeFile(`${OUTPUT}/daily.json`, JSON.stringify(daily.map(compact)))

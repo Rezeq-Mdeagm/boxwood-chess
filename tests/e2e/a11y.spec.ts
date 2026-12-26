@@ -41,7 +41,7 @@ for (const look of ['light', 'dark'] as const) {
     await check(page, 'review')
     await checkSizes(page, 'review')
     for (const path of [
-      '/', '/computer', '/people', '/puzzles', '/puzzles/daily', '/puzzles/rush', '/board', '/explore',
+      '/', '/computer', '/people', '/puzzles', '/puzzles/daily', '/puzzles/rush', '/puzzles/streak', '/puzzles/mistakes', '/board', '/explore',
       '/profile', '/settings', '/import', '/credits', '/play/NOSUCHGAME',
     ]) {
       await page.goto(path)

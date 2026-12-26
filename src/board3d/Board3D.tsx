@@ -7,7 +7,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { PromotionPicker } from '../board/PromotionPicker.tsx'
 import { SCREEN_ROWS, isLight, squareOf } from '../board/geometry.ts'
 import type { TrackedPiece } from '../board/track-pieces.ts'
-import { BADGE_TEXT } from '../board/types.ts'
+import { MARKS } from '../board/marks.ts'
 import type { Badge, BoardProps, Shape } from '../board/types.ts'
 import { MOVE_MS, NO_SHAPES, reducedMotion, useBoardInput } from '../board/use-board-input.ts'
 import type { BoardInput } from '../board/use-board-input.ts'
@@ -839,34 +839,38 @@ const Arrow = ({ shape }: { shape: Shape }) => {
   )
 }
 
-const MEDALS: Record<Badge['kind'], string> = {
-  right: '#1f7a46',
-  best: '#1f7a46',
-  good: '#4c7f3a',
-  inaccuracy: '#9a6b00',
-  mistake: '#c1551b',
-  wrong: '#b3261a',
-  blunder: '#b3261a',
-}
-
 const Medal = ({ badge }: { badge: Badge }) => {
   const [x, z] = placeOf(badge.square)
   const map = useMemo(() => {
     const canvas = document.createElement('canvas')
     canvas.width = canvas.height = 128
     const context = canvas.getContext('2d') as CanvasRenderingContext2D
+    const { color, text, path } = MARKS[badge.kind]
+    // Enamel in a brass rim, the same as on the flat board.
+    const rim = context.createLinearGradient(20, 10, 108, 118)
+    rim.addColorStop(0, '#fff0bd')
+    rim.addColorStop(0.45, '#d9a548')
+    rim.addColorStop(1, '#8a5c1b')
     context.beginPath()
-    context.arc(64, 64, 57, 0, Math.PI * 2)
-    context.fillStyle = MEDALS[badge.kind]
+    context.arc(64, 64, 60, 0, Math.PI * 2)
+    context.fillStyle = rim
     context.fill()
-    context.lineWidth = 8
-    context.strokeStyle = '#ffffff'
-    context.stroke()
+    context.beginPath()
+    context.arc(64, 64, 50, 0, Math.PI * 2)
+    context.fillStyle = color
+    context.fill()
     context.fillStyle = '#ffffff'
-    context.font = '700 68px Atkinson, system-ui, sans-serif'
-    context.textAlign = 'center'
-    context.textBaseline = 'middle'
-    context.fillText(BADGE_TEXT[badge.kind], 64, 69)
+    if (path) {
+      context.translate(64 - 12 * 2.7, 64 - 12 * 2.7)
+      context.scale(2.7, 2.7)
+      context.fill(new Path2D(path), 'evenodd')
+      context.setTransform(1, 0, 0, 1, 0, 0)
+    } else {
+      context.font = '800 62px Besley, Georgia, serif'
+      context.textAlign = 'center'
+      context.textBaseline = 'middle'
+      context.fillText(text ?? '', 64, 68)
+    }
     const texture = new CanvasTexture(canvas)
     texture.colorSpace = SRGBColorSpace
     return texture

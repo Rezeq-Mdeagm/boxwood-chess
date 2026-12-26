@@ -386,56 +386,61 @@
   pointer-events: none;
 }
 
-.badge b {
+.badge .mark {
   position: absolute;
-  top: -17%;
-  right: -17%;
-  display: grid;
-  place-items: center;
-  width: 50%;
-  height: 50%;
-  border: max(1.5px, 0.35cqw) solid #fff;
-  border-radius: 50%;
-  background: var(--badge);
-  color: #fff;
-  font: 700 clamp(10px, 3.3cqw, 24px) / 1 var(--ui);
-  box-shadow: 0 0.3cqw 1cqw rgb(0 0 0 / 0.35);
-  animation: badge-in 160ms cubic-bezier(0.2, 1.5, 0.4, 1);
+  top: -19%;
+  right: -19%;
+  width: 54%;
+  height: 54%;
+  font-size: clamp(10px, 3.4cqw, 25px);
+  animation: badge-in 260ms cubic-bezier(0.2, 1.7, 0.4, 1);
 }
 
-.badge[data-edge] b {
-  right: 3%;
+.badge[data-edge] .mark {
+  right: 2%;
 }
 
-.badge[data-top] b {
-  top: 3%;
+.badge[data-top] .mark {
+  top: 2%;
 }
 
-.badge[data-kind='right'],
-.badge[data-kind='best'] {
-  --badge: #1f7a46;
+/* A brilliant or tricky move sends out a ring of light. */
+.badge:is([data-kind='brilliant'], [data-kind='tricky'], [data-kind='great'], [data-kind='mate'])::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: max(2px, 0.7cqw) solid var(--badge-glow, #6fb1ff);
+  border-radius: 8%;
+  animation: badge-ring 620ms ease-out forwards;
 }
 
-.badge[data-kind='good'] {
-  --badge: #4c7f3a;
+.badge[data-kind='tricky'] {
+  --badge-glow: #c79bff;
 }
 
-.badge[data-kind='inaccuracy'] {
-  --badge: #9a6b00;
+.badge[data-kind='great'] {
+  --badge-glow: #63d8cb;
 }
 
-.badge[data-kind='mistake'] {
-  --badge: #c1551b;
+.badge[data-kind='mate'] {
+  --badge-glow: #ffd370;
 }
 
-.badge[data-kind='wrong'],
-.badge[data-kind='blunder'] {
-  --badge: #b3261a;
+@keyframes badge-ring {
+  from {
+    transform: scale(0.8);
+    opacity: 1;
+  }
+
+  to {
+    transform: scale(1.35);
+    opacity: 0;
+  }
 }
 
 @keyframes badge-in {
   from {
-    transform: scale(0.3);
+    transform: scale(0.2) rotate(-40deg);
     opacity: 0;
   }
 }

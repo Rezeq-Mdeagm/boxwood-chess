@@ -51,8 +51,9 @@
   cursor: pointer;
 }
 
-.move b {
-  margin-left: 2px;
+.move .mark {
+  margin-left: 4px;
+  font-size: 0.75rem;
 }
 
 .move:hover {
@@ -69,19 +70,6 @@
 
 .move-gap {
   cursor: default;
-}
-
-.move[data-tag='inaccuracy']:not([aria-current]) b {
-  color: var(--tag-inaccuracy, #7a5a00);
-}
-
-.move[data-tag='mistake']:not([aria-current]) b,
-.move[data-tag='blunder']:not([aria-current]) b {
-  color: var(--bad);
-}
-
-:root[data-look='dark'] .move[data-tag='inaccuracy']:not([aria-current]) b {
-  color: #f0d27a;
 }
 
 .moves-live {

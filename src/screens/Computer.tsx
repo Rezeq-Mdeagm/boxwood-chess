@@ -5,7 +5,7 @@ import { parseControl } from '../core/index.ts'
 import { warmUpEngine } from '../engine/engine.ts'
 import { LEVELS, findLevel } from '../engine/levels.ts'
 import { startComputerGame } from '../engine/opponent.ts'
-import { NextIcon, PreviousIcon, THEME_ICONS } from '../menu/icons.tsx'
+import { CrownIcon, NextIcon, PreviousIcon } from '../menu/icons.tsx'
 import { navigate } from '../router.tsx'
 import { useSettings } from '../state/settings.ts'
 import type { Pace, SideChoice } from '../state/settings.ts'
@@ -20,8 +20,6 @@ const PACES: readonly { value: Pace; label: string }[] = [
   { value: 'natural', label: 'Natural' },
   { value: 'instant', label: 'Instant' },
 ]
-
-const Crown = THEME_ICONS['mate'] as (typeof THEME_ICONS)[string]
 
 export const pickSide = (side: SideChoice): Color =>
   side === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : side === 'white' ? 'w' : 'b'
@@ -108,7 +106,7 @@ export const Computer = () => {
                       Level {entry.id}, {entry.name}
                       {wins > 0 && `, beaten ${plural(wins, 'time', 'times')}`}
                     </span>
-                    {wins > 0 && <Crown className="roster-crown" />}
+                    {wins > 0 && <CrownIcon className="roster-crown" />}
                   </label>
                 )
               })}

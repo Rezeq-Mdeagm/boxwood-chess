@@ -119,9 +119,9 @@ export const moveFeedback = (move: PlayedMove, light = false): void => {
   vibrate(sound === 'move' ? 9 : sound === 'capture' ? [12, 28, 14] : sound === 'mate' ? [45, 400, 30, 50, 12] : [14, 30, 10])
 }
 
-export const signal = (name: 'end' | 'win' | 'lose' | 'low-time' | 'right' | 'wrong' | 'join'): void => {
+export const signal = (name: 'end' | 'win' | 'lose' | 'low-time' | 'right' | 'wrong' | 'join' | 'brilliant' | 'medal'): void => {
   playSound(name)
-  const pattern = { end: [30, 60, 40], win: [30, 60, 30, 60, 70], lose: 60, 'low-time': [20, 40, 20], right: 12, wrong: [22, 40, 22], join: 20 }
+  const pattern = { end: [30, 60, 40], win: [30, 60, 30, 60, 70], lose: 60, 'low-time': [20, 40, 20], right: 12, wrong: [22, 40, 22], join: 20, brilliant: [12, 40, 12, 40, 24], medal: [20, 50, 40] }
   vibrate(pattern[name])
 }
 

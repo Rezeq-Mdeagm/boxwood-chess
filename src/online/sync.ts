@@ -1,5 +1,5 @@
 import type { GameRow } from '../core/index.ts'
-import { cleanPuzzleStats, setPuzzleStats, usePuzzles } from '../puzzles/puzzle-store.ts'
+import { KEEP_MISTAKES, cleanPuzzleStats, setPuzzleStats, usePuzzles } from '../puzzles/puzzle-store.ts'
 import type { PuzzleStats } from '../puzzles/puzzle-store.ts'
 import { deleteFromArchive, listArchive, onArchiveChange, readFromArchive, saveToArchive } from '../state/archive.ts'
 import type { SavedGame } from '../state/archive.ts'
@@ -64,6 +64,12 @@ const newest = <T extends { at: number }>(a: readonly T[], b: readonly T[], keep
   return [...byTime.values()].sort((x, y) => x.at - y.at).slice(-keep)
 }
 
+const joinBy = <T>(a: Readonly<Record<string, T>>, b: Readonly<Record<string, T>>, pick: (x: T, y: T) => T): Record<string, T> => {
+  const result: Record<string, T> = { ...a }
+  for (const [key, value] of Object.entries(b)) result[key] = key in result ? pick(result[key] as T, value) : value
+  return result
+}
+
 /** Neither device's puzzles are lost: histories are joined, and bests are kept. */
 export const mergePuzzles = (a: PuzzleStats, b: PuzzleStats): PuzzleStats => {
   const [older, newer] = (a.history.at(-1)?.at ?? 0) > (b.history.at(-1)?.at ?? 0) ? [b, a] : [a, b]
@@ -79,7 +85,16 @@ export const mergePuzzles = (a: PuzzleStats, b: PuzzleStats): PuzzleStats => {
     streak: a.dailyDay === b.dailyDay ? Math.max(a.streak, b.streak) : ahead.streak,
     bestStreak: Math.max(ahead.bestStreak, behind.bestStreak),
     rushBest: Math.max(a.rushBest, b.rushBest),
+    rushLongBest: Math.max(a.rushLongBest, b.rushLongBest),
     rushRuns: newest(a.rushRuns, b.rushRuns, 50),
+    streakBest: Math.max(a.streakBest, b.streakBest),
+    categories: joinBy(a.categories, b.categories, (x, y) => (x.tried >= y.tried ? { ...x, best: Math.max(x.best, y.best) } : { ...y, best: Math.max(x.best, y.best) })),
+    mistakes: newest(a.mistakes, b.mistakes, KEEP_MISTAKES),
+    days: joinBy(a.days, b.days, (x, y) => (x[1] >= y[1] ? x : y)),
+    dailyDone: [...new Set([...a.dailyDone, ...b.dailyDone])].sort((x, y) => x - y).slice(-370),
+    brilliant: Math.max(a.brilliant, b.brilliant),
+    tricky: Math.max(a.tricky, b.tricky),
+    push: newer.push,
   }
 }
 
