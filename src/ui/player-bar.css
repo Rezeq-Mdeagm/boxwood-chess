@@ -52,6 +52,10 @@
   overflow: hidden;
 }
 
+.player-taken[data-empty] {
+  height: 0;
+}
+
 .taken-row {
   display: flex;
   align-items: center;

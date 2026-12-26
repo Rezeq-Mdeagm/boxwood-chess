@@ -5,15 +5,18 @@ import { Home } from './screens/Home.tsx'
 import { useAnnouncement, useToasts } from './state/announce.ts'
 
 const screens = {
+  computer: () => import('./screens/Computer.tsx').then((module) => ({ default: module.Computer })),
   people: () => import('./screens/People.tsx').then((module) => ({ default: module.People })),
   game: () => import('./screens/GameScreen.tsx').then((module) => ({ default: module.GameScreen })),
 }
 
+const Computer = lazy(screens.computer)
 const People = lazy(screens.people)
 const GameScreen = lazy(screens.game)
 
 const ROUTES: readonly [RegExp, ComponentType][] = [
   [/^\/$/, Home],
+  [/^\/computer$/, Computer],
   [/^\/people$/, People],
   [/^\/game$/, GameScreen],
 ]
@@ -74,9 +77,12 @@ export const App = () => {
   const path = usePath()
   const Screen = ROUTES.find(([pattern]) => pattern.test(path))?.[1] ?? NotFound
 
-  // Fetch the other screens once the first one has settled, so the next tap is instant.
+  // Once the first screen has settled, fetch the others and wake the engine, so the next tap is instant.
   useEffect(() => {
-    const timer = setTimeout(() => Object.values(screens).forEach((load) => void load().catch(() => {})), 1800)
+    const timer = setTimeout(() => {
+      for (const load of Object.values(screens)) load().catch(() => {})
+      import('./engine/engine.ts').then((module) => module.warmUpEngine()).catch(() => {})
+    }, 1200)
     return () => clearTimeout(timer)
   }, [])
 

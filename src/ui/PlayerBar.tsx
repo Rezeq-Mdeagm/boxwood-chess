@@ -47,7 +47,7 @@ export const PlayerBar = memo(function PlayerBar({
           {name}
           {note && <span className="player-note">{note}</span>}
         </span>
-        <span className="player-taken">
+        <span className="player-taken" data-empty={!taken.length && lead <= 0 ? '' : undefined}>
           <span className="visually-hidden">
             {spoken(taken)}
             {lead > 0 ? `, ahead by ${lead}` : ''}

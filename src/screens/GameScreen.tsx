@@ -3,10 +3,12 @@ import {
   Copy,
   Download,
   Ellipsis,
-  FlipHorizontal2,
-  Handshake,
   Flag,
+  FlipHorizontal2,
+  Gauge,
+  Handshake,
   Keyboard,
+  Lightbulb,
   Palette,
   Plus,
   Undo2,
@@ -14,7 +16,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Board } from '../board/Board.tsx'
-import type { BoardHandle } from '../board/Board.tsx'
+import type { BoardHandle, Shape } from '../board/Board.tsx'
 import {
   capturedPieces,
   colorName,
@@ -25,6 +27,16 @@ import {
   turnFromFen,
 } from '../core/index.ts'
 import type { Color, MoveInput, Square } from '../core/index.ts'
+import { findLevel } from '../engine/levels.ts'
+import {
+  askHint,
+  computerName,
+  offerDrawToComputer,
+  startComputerGame,
+  useOpponent,
+  watchGame,
+} from '../engine/opponent.ts'
+import { useEvaluation } from '../engine/use-evaluation.ts'
 import { goBack, navigate } from '../router.tsx'
 import { moveFeedback, signal } from '../sound/play.ts'
 import { announce, showToast } from '../state/announce.ts'
@@ -46,7 +58,8 @@ import {
 import type { LiveGame } from '../state/game-store.ts'
 import { useSettings } from '../state/settings.ts'
 import { useTheme } from '../state/theme-store.ts'
-import { Button, IconButton, Sheet } from '../ui/controls.tsx'
+import { Button, ConfirmButton, IconButton, Sheet } from '../ui/controls.tsx'
+import { EvalBar } from '../ui/EvalBar.tsx'
 import { MoveList } from '../ui/MoveList.tsx'
 import { PlayerBar } from '../ui/PlayerBar.tsx'
 import { ResultPanel } from '../ui/ResultPanel.tsx'
@@ -55,6 +68,9 @@ import { useOpening } from '../ui/use-opening.ts'
 import './game.css'
 
 const NO_DESTINATIONS: ReadonlyMap<Square, readonly Square[]> = new Map()
+const NO_SHAPES: readonly Shape[] = []
+
+watchGame()
 
 export const GameScreen = () => {
   const live = useGame((state) => state.live)
@@ -68,6 +84,8 @@ const Playing = ({ live }: { live: LiveGame }) => {
   const { viewPly, orientation } = useGame()
   const theme = useTheme((state) => state.theme)
   const turnBoard = useSettings((state) => state.turnBoard)
+  const showEval = useSettings((state) => state.evalBar)
+  const opponent = useOpponent()
   const [menuOpen, setMenuOpen] = useState(false)
   const [typing, setTyping] = useState(false)
   const board = useRef<BoardHandle>(null)
@@ -79,6 +97,23 @@ const Playing = ({ live }: { live: LiveGame }) => {
   const fen = game.fenAt(ply)
   const turn = turnFromFen(fen)
   const playing = !live.outcome
+  const computer = live.mode === 'computer'
+  const myTurn = playing && atLive && (!computer || turn === live.human)
+  const score = useEvaluation(game, ply, showEval)
+
+  const hint = opponent.hint?.game === live.id && opponent.hint.ply === moves.length && atLive ? opponent.hint : null
+  const hintSquares = useMemo(
+    () => (hint ? { from: hint.from as Square, ...(hint.step === 2 ? { to: hint.to as Square } : {}) } : null),
+    [hint],
+  )
+  const hintShapes = useMemo<readonly Shape[]>(
+    () => (hint?.step === 2 ? [{ from: hint.from as Square, to: hint.to as Square, tone: 'good' }] : NO_SHAPES),
+    [hint],
+  )
+  useEffect(() => {
+    if (!hint) return
+    announce(hint.step === 1 ? `Hint: move the piece on ${hint.from}` : `Hint: ${hint.from} to ${hint.to}`)
+  }, [hint])
 
   // Sounds and screen reader messages follow the game itself, whoever made the move.
   useEffect(
@@ -121,6 +156,8 @@ const Playing = ({ live }: { live: LiveGame }) => {
   const opening = useOpening(game, ply)
 
   const onMove = useCallback((move: MoveInput) => {
+    // Picking up a piece while the clock is waiting starts it again.
+    if (useGame.getState().live?.paused) resumeClock()
     playMove(move)
   }, [])
 
@@ -136,27 +173,39 @@ const Playing = ({ live }: { live: LiveGame }) => {
       clock={live.clock}
       paused={live.paused === color}
       onLowTime={lowTime}
+      note={computer && color !== live.human && opponent.thinking ? <Thinking /> : undefined}
     />
   )
+  const modeName = computer ? computerName(live.level ?? 1) : 'Two players'
   const top: Color = orientation === 'w' ? 'b' : 'w'
   const canUndo = undoDepth(live) > 0
   const first = turnFromFen(game.startFen)
 
   return (
-    <main className="game">
+    <main className="game" data-eval={showEval || undefined}>
       <header className="game-head">
         <IconButton label="Back" onClick={() => goBack('/')}>
           <ArrowLeft aria-hidden="true" />
         </IconButton>
         <div className="game-title">
-          <h1>{opening?.name ?? 'Two players'}</h1>
-          <p>{opening ? 'Two players' : `${colorName(turn)} to move`}</p>
+          <h1>{opening?.name ?? modeName}</h1>
+          <p>
+            {opening
+              ? modeName
+              : !playing
+                ? 'Game over'
+                : computer
+                  ? myTurn
+                    ? `Your move, ${colorName(turn).toLowerCase()}`
+                    : "The computer's move"
+                  : `${colorName(turn)} to move`}
+          </p>
         </div>
         <IconButton label="Board and pieces" onClick={() => navigate('/board')}>
           <Palette aria-hidden="true" />
         </IconButton>
       </header>
-      <div className="game-eval" />
+      <div className="game-eval">{showEval && <EvalBar score={score} orientation={orientation} />}</div>
       <div className="game-top">{bar(top)}</div>
       <div className="game-board">
         <Board
@@ -164,9 +213,11 @@ const Playing = ({ live }: { live: LiveGame }) => {
           fen={fen}
           orientation={orientation}
           destinations={destinations}
-          movable={playing && atLive ? 'turn' : null}
+          movable={myTurn ? 'turn' : null}
           lastMove={lastMove}
           check={check}
+          hint={hintSquares}
+          shapes={hintShapes}
           drawable
           coordinates={theme.coordinates}
           frame={theme.frame}
@@ -175,6 +226,16 @@ const Playing = ({ live }: { live: LiveGame }) => {
         />
       </div>
       <div className="game-bottom">{bar(orientation)}</div>
+      {live.outcome && (
+        <ResultPanel
+          outcome={live.outcome}
+          {...(computer && live.outcome.winner
+            ? { title: live.outcome.winner === live.human ? 'You win' : 'The computer wins' }
+            : {})}
+        >
+          {computer && <LevelNews live={live} next={opponent.nextLevel} />}
+        </ResultPanel>
+      )}
       <div className="game-moves">
         <MoveList
           moves={moves}
@@ -188,15 +249,17 @@ const Playing = ({ live }: { live: LiveGame }) => {
       </div>
       <div className="game-deck">
         {live.outcome ? (
-          <ResultPanel outcome={live.outcome}>
-            <Button kind="primary" onClick={() => rematch(live)}>
-              Play again
+          <div className="deck" data-over="">
+            <Button kind="primary" onClick={() => rematch(live, opponent.nextLevel)}>
+              {computer && opponent.nextLevel && opponent.nextLevel !== live.level
+                ? `Play level ${opponent.nextLevel}`
+                : 'Play again'}
             </Button>
             <Button onClick={undoMove} disabled={!canUndo}>
               Undo
             </Button>
             <Button onClick={() => setMenuOpen(true)}>More</Button>
-          </ResultPanel>
+          </div>
         ) : (
           <>
             {live.paused && (
@@ -204,10 +267,15 @@ const Playing = ({ live }: { live: LiveGame }) => {
                 Start the clock again
               </Button>
             )}
+            {opponent.problem && <p className="deck-problem">{opponent.problem}</p>}
             <div className="deck">
               <button type="button" className="deck-btn" disabled={!canUndo} onClick={undoMove}>
                 <Undo2 aria-hidden="true" />
                 Undo
+              </button>
+              <button type="button" className="deck-btn" disabled={!myTurn || hint?.step === 2} onClick={() => void askHint()}>
+                <Lightbulb aria-hidden="true" />
+                {hint?.step === 1 ? 'Show where' : 'Hint'}
               </button>
               <button type="button" className="deck-btn" onClick={flipBoard}>
                 <FlipHorizontal2 aria-hidden="true" />
@@ -218,7 +286,7 @@ const Playing = ({ live }: { live: LiveGame }) => {
                 More
               </button>
             </div>
-            <TypeMove open={typing} disabled={!atLive} />
+            <TypeMove open={typing} disabled={!myTurn} />
           </>
         )}
       </div>
@@ -238,6 +306,29 @@ const Playing = ({ live }: { live: LiveGame }) => {
 
 const lowTime = () => signal('low-time')
 
+const Thinking = () => (
+  <span className="thinking">
+    <span className="visually-hidden">Thinking</span>
+    <i aria-hidden="true" />
+    <i aria-hidden="true" />
+    <i aria-hidden="true" />
+  </span>
+)
+
+/** Tells the player when the auto level has moved. */
+const LevelNews = ({ live, next }: { live: LiveGame; next: number | null }) => {
+  const autoLevel = useSettings((state) => state.autoLevel)
+  if (!autoLevel || !live.level || !next) return null
+  if (live.helped) return <p>You used a hint or undo, so your level stays the same.</p>
+  if (next === live.level) return null
+  return (
+    <p>
+      {next > live.level ? 'Two wins in a row. You move up' : 'Two losses in a row. You move down'} to level {next},{' '}
+      {findLevel(next).name}.
+    </p>
+  )
+}
+
 const boardOf = (fen: string): Map<Square, string> => {
   const map = new Map<Square, string>()
   ;(fen.split(' ')[0] ?? '').split('/').forEach((row, index) => {
@@ -254,8 +345,15 @@ const boardOf = (fen: string): Map<Square, string> => {
   return map
 }
 
-const rematch = (live: LiveGame) =>
-  startGame({ mode: live.mode, players: live.players, control: live.control })
+const rematch = (live: LiveGame, nextLevel: number | null) => {
+  if (live.mode === 'computer' && live.human) {
+    const { side } = useSettings.getState()
+    const human = side === 'random' ? (live.human === 'w' ? 'b' : 'w') : live.human
+    startComputerGame({ level: nextLevel ?? live.level ?? 1, human, control: live.control })
+  } else {
+    startGame({ mode: 'local', players: live.players, control: live.control })
+  }
+}
 
 /** Arrow keys step through the moves, unless they are moving around the board or inside a text box. */
 const useBoardKeys = (ply: number, atLive: boolean) => {
@@ -293,6 +391,7 @@ const TypeMove = ({ open, disabled }: { open: boolean; disabled: boolean }) => {
     event.preventDefault()
     const { live } = useGame.getState()
     if (!live) return
+    if (live.paused) resumeClock()
     const result = readTypedMove(live.game, text)
     if (!result.ok) {
       setProblem(result.message)
@@ -348,40 +447,55 @@ const GameMenu = ({
   onClose: () => void
   onType: () => void
 }) => {
+  const showEval = useSettings((state) => state.evalBar)
   const playing = !live.outcome
-  const turn = live.game.turn
+  const computer = live.mode === 'computer'
+  const side = live.human ?? live.game.turn
   const act = (action: () => void) => () => {
     onClose()
     action()
+  }
+  const offerDraw = async () => {
+    if (await offerDrawToComputer()) return
+    showToast(live.game.ply < 40 ? "It's too early for the computer to agree to a draw" : 'The computer wants to play on')
   }
   return (
     <Sheet title="Game" open={open} onClose={onClose}>
       <div className="menu">
         {playing && (
           <>
-            <Button kind="quiet" onClick={act(agreeDraw)}>
-              <Handshake aria-hidden="true" />
-              Agree to a draw
-            </Button>
-            <Button kind="quiet" onClick={act(() => resign(turn))}>
+            {computer ? (
+              <Button kind="quiet" onClick={act(() => void offerDraw())}>
+                <Handshake aria-hidden="true" />
+                Offer a draw
+              </Button>
+            ) : (
+              <ConfirmButton confirm="Both players agree? Tap again" onConfirm={act(agreeDraw)}>
+                <Handshake aria-hidden="true" />
+                Agree to a draw
+              </ConfirmButton>
+            )}
+            <ConfirmButton confirm="Resign this game? Tap again" onConfirm={act(() => resign(side))}>
               <Flag aria-hidden="true" />
-              {colorName(turn)} resigns
-            </Button>
+              {computer ? 'Resign' : `${colorName(side)} resigns`}
+            </ConfirmButton>
             <Button kind="quiet" onClick={onType}>
               <Keyboard aria-hidden="true" />
               Type moves
             </Button>
-            <Button
-              kind="quiet"
-              aria-pressed={turnBoard}
-              onClick={() => useSettings.getState().set({ turnBoard: !turnBoard })}
-            >
-              <FlipHorizontal2 aria-hidden="true" />
-              {turnBoard ? 'Stop turning the board' : 'Turn the board after each move'}
-            </Button>
-            <hr />
+            {!computer && (
+              <Button kind="quiet" onClick={() => useSettings.getState().set({ turnBoard: !turnBoard })}>
+                <FlipHorizontal2 aria-hidden="true" />
+                {turnBoard ? 'Stop turning the board' : 'Turn the board after each move'}
+              </Button>
+            )}
           </>
         )}
+        <Button kind="quiet" onClick={act(() => useSettings.getState().set({ evalBar: !showEval }))}>
+          <Gauge aria-hidden="true" />
+          {showEval ? 'Hide the evaluation bar' : 'Show the evaluation bar'}
+        </Button>
+        <hr />
         <Button
           kind="quiet"
           onClick={act(async () => showToast((await copyText(livePgn(live))) ? 'Game copied' : "Couldn't copy the game"))}
@@ -401,7 +515,7 @@ const GameMenu = ({
           Save game to a file
         </Button>
         <hr />
-        <Button kind="quiet" onClick={act(() => navigate('/people'))}>
+        <Button kind="quiet" onClick={act(() => navigate(computer ? '/computer' : '/people'))}>
           <Plus aria-hidden="true" />
           New game
         </Button>

@@ -47,6 +47,7 @@ export type GameEvent =
   | { type: 'start' }
   | { type: 'move'; move: PlayedMove; by: 'human' | 'computer' }
   | { type: 'undo' }
+  | { type: 'resume' }
   | { type: 'end'; outcome: Outcome }
 
 const listeners = new Set<(event: GameEvent) => void>()
@@ -281,6 +282,7 @@ export const resumeClock = (): void => {
   const { live } = useGame.getState()
   if (!live?.clock || !live.paused || live.outcome) return
   update({ clock: startClock(live.clock, live.paused, Date.now()), paused: null })
+  emit({ type: 'resume' })
 }
 
 export const flipBoard = (): void => useGame.setState((state) => ({ orientation: opposite(state.orientation) }))

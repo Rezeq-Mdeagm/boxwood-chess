@@ -1,8 +1,7 @@
-import { X } from 'lucide-react'
-import { useEffect, useId, useRef } from 'react'
+import { ArrowLeft, X } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { goBack } from '../router.tsx'
-import { ArrowLeft } from 'lucide-react'
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   kind?: 'primary' | 'quiet' | 'danger'
@@ -26,6 +25,29 @@ export const IconButton = ({ label, children, ...rest }: ButtonHTMLAttributes<HT
     {children}
   </button>
 )
+
+/** Asks for a second tap before doing something that can't be undone. */
+export const ConfirmButton = ({
+  confirm,
+  onConfirm,
+  children,
+}: {
+  confirm: string
+  onConfirm: () => void
+  children: ReactNode
+}) => {
+  const [asked, setAsked] = useState(false)
+  useEffect(() => {
+    if (!asked) return
+    const timer = setTimeout(() => setAsked(false), 4000)
+    return () => clearTimeout(timer)
+  }, [asked])
+  return (
+    <Button kind={asked ? 'danger' : 'quiet'} onClick={() => (asked ? onConfirm() : setAsked(true))} aria-live="polite">
+      {asked ? confirm : children}
+    </Button>
+  )
+}
 
 export interface Option<T extends string | number> {
   value: T
