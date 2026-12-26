@@ -100,7 +100,7 @@ export const Import = () => {
     <main className="page" data-narrow="">
       <PageHead title="Import" back="/profile" />
       <form
-        className="stack"
+        className="box stack"
         data-gap="large"
         onSubmit={(event) => {
           event.preventDefault()

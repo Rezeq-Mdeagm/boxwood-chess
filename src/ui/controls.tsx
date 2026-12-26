@@ -1,6 +1,6 @@
-import { ArrowLeft, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import type { ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
+import { BackIcon, CloseIcon } from '../menu/icons.tsx'
 import { goBack } from '../router.tsx'
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -20,11 +20,27 @@ export const Button = ({ kind, size, wide, className = '', ...rest }: ButtonProp
   />
 )
 
-export const IconButton = ({ label, children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) => (
-  <button type="button" {...rest} className={`icon-btn ${rest.className ?? ''}`} aria-label={label} title={label}>
+/** A round token with a picture on it. In lists, `bare` leaves out the token. */
+export const IconButton = ({
+  label,
+  bare,
+  children,
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; bare?: boolean }) => (
+  <button
+    type="button"
+    {...rest}
+    className={`icon-btn ${rest.className ?? ''}`}
+    aria-label={label}
+    title={label}
+    data-bare={bare || undefined}
+  >
     {children}
   </button>
 )
+
+/** A walnut box with brass corners. Everything there is to read or choose on a menu sits in one. */
+export const Box = ({ className = '', ...rest }: HTMLAttributes<HTMLDivElement>) => <div {...rest} className={`box ${className}`} />
 
 /** Asks for a second tap before doing something that can't be undone. */
 export const ConfirmButton = ({
@@ -110,6 +126,22 @@ export const Switch = ({
   </label>
 )
 
+/** A brass knob in a groove. The groove fills up to the knob. */
+export const Slider = ({ min, max, value, ...rest }: InputHTMLAttributes<HTMLInputElement> & { min: number; max: number; value: number }) => {
+  // The knob is 32px wide and stays inside the groove, so its middle never reaches either end.
+  const share = (value - min) / (max - min)
+  return (
+    <input
+      {...rest}
+      type="range"
+      min={min}
+      max={max}
+      value={value}
+      style={{ ['--at' as string]: `calc(16px + (100% - 32px) * ${share.toFixed(4)})` }}
+    />
+  )
+}
+
 /** A panel over the page. The browser's own dialog element handles focus and the Escape key. */
 export const Sheet = ({
   title,
@@ -140,7 +172,7 @@ export const Sheet = ({
   return (
     <dialog
       ref={dialog}
-      className={`sheet ${className}`}
+      className={`sheet box ${className}`}
       aria-labelledby={heading}
       onClose={onClose}
       onClickCapture={(event) => {
@@ -159,7 +191,7 @@ export const Sheet = ({
       <div className="sheet-head">
         <h2 id={heading}>{title}</h2>
         <IconButton label="Close" onClick={onClose}>
-          <X aria-hidden="true" />
+          <CloseIcon />
         </IconButton>
       </div>
       <div className="sheet-body">{children}</div>
@@ -180,12 +212,12 @@ export const PageHead = ({ title, back = '/', children }: { title: string; back?
   return (
     <header className="page-head">
       <IconButton label="Back" onClick={() => goBack(back)}>
-        <ArrowLeft aria-hidden="true" />
+        <BackIcon />
       </IconButton>
       <h1 ref={heading} tabIndex={-1}>
         {title}
       </h1>
-      {children}
+      {children && <div className="page-tools">{children}</div>}
     </header>
   )
 }

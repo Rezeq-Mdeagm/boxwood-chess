@@ -1,6 +1,6 @@
 """Shared parts for the menu artwork: the game's own 3D pieces, wood, brass and felt, and a camera with a real lens.
 
-Needs Blender as a Python module (pip install bpy, Python 3.13) and the unpacked pieces (see export-pieces.mjs).
+Needs Blender as a Python module (pip install bpy, Python 3.13) and the unpacked pieces. build.sh runs everything.
 """
 import json
 import math
@@ -10,7 +10,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
-WORK = os.environ.get("ART_WORK", "/home/claude/art")
+WORK = os.environ.get("ART_WORK", "art-work")
 _meshes = {}
 
 
@@ -65,6 +65,32 @@ def set_world(color, strength):
     background.inputs[1].default_value = strength
 
 
+def set_sky(low, horizon, high, strength):
+    """A room that is dark below, bright around the middle and dimmer above: what metal and glass need to mirror."""
+    tree = bpy.context.scene.world.node_tree
+    tree.nodes.clear()
+    coordinates = tree.nodes.new("ShaderNodeTexCoord")
+    split = tree.nodes.new("ShaderNodeSeparateXYZ")
+    ramp = tree.nodes.new("ShaderNodeValToRGB")
+    half = tree.nodes.new("ShaderNodeMath")
+    half.operation = "MULTIPLY_ADD"
+    half.inputs[1].default_value = half.inputs[2].default_value = 0.5
+    ramp.color_ramp.elements[0].color = srgb(low)
+    ramp.color_ramp.elements[0].position = 0.36
+    ramp.color_ramp.elements[1].color = srgb(high)
+    ramp.color_ramp.elements[1].position = 0.92
+    for position, color in ((0.47, low), (0.53, horizon), (0.66, horizon)):
+        ramp.color_ramp.elements.new(position).color = srgb(color)
+    background = tree.nodes.new("ShaderNodeBackground")
+    background.inputs[1].default_value = strength
+    output = tree.nodes.new("ShaderNodeOutputWorld")
+    tree.links.new(coordinates.outputs["Generated"], split.inputs[0])
+    tree.links.new(split.outputs[2], half.inputs[0])
+    tree.links.new(half.outputs[0], ramp.inputs[0])
+    tree.links.new(ramp.outputs[0], background.inputs[0])
+    tree.links.new(background.outputs[0], output.inputs[0])
+
+
 # ---- Materials ----
 
 
@@ -77,7 +103,7 @@ class Nodes:
         self.tree = self.material.node_tree
         self.tree.nodes.clear()
         self.output = self.add("ShaderNodeOutputMaterial")
-        self.surface = self.add("ShaderNodeBsdfPrincipled")
+        self.surface = self.add("ShaderNodeBsdfPrincipled", name="Principled BSDF")
         self.link(self.surface.outputs[0], self.output.inputs[0])
 
     def add(self, kind, **settings):

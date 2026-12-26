@@ -1,4 +1,4 @@
-import { PageHead } from '../ui/controls.tsx'
+import { Box, PageHead } from '../ui/controls.tsx'
 import './profile.css'
 
 interface Credit {
@@ -27,9 +27,9 @@ const Out = ({ href, children }: { href: string; children: string }) => (
 )
 
 export const Credits = () => (
-  <main className="page">
+  <main className="page" data-reading="">
     <PageHead title="Credits" back="/settings" />
-    <div className="credits">
+    <Box className="credits">
       <section aria-labelledby="credit-engine">
         <h2 id="credit-engine">Stockfish, the computer opponent</h2>
         <p>
@@ -53,8 +53,11 @@ export const Credits = () => (
         </p>
       </section>
       <section aria-labelledby="credit-art">
-        <h2 id="credit-art">Pieces, boards and sounds</h2>
-        <p>Made for Boxwood. All eight piece sets, the board textures and every sound are original.</p>
+        <h2 id="credit-art">Pieces, boards, pictures and sounds</h2>
+        <p>
+          Made for Boxwood. All eight piece sets, the board textures, the menu pictures and every sound are original. The menu
+          pictures show Boxwood's own 3D pieces and were rendered with <Out href="https://www.blender.org">Blender</Out>.
+        </p>
       </section>
       <section aria-labelledby="credit-type">
         <h2 id="credit-type">Typefaces</h2>
@@ -82,6 +85,6 @@ export const Credits = () => (
         <h2 id="credit-own">Boxwood</h2>
         <p>Boxwood itself is free software under the GNU General Public License, version 3 or later.</p>
       </section>
-    </div>
+    </Box>
   </main>
 )

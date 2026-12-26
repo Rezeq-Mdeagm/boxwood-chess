@@ -1,0 +1,25 @@
+.side-label {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 2px 0 4px;
+}
+
+.side-kings {
+  display: flex;
+  height: 44px;
+}
+
+.side-kings i {
+  width: 44px;
+  height: 44px;
+}
+
+.side-kings i + i {
+  margin-left: -19px;
+}
+
+/* On dark wood the black king gets a thin light edge and a glow behind it. On brass it needs neither. */
+.choice:not(:has(:checked)) .side-kings [data-p='bk'] {
+  filter: drop-shadow(0 0 0.7px #ffe9bd) drop-shadow(0 0 0.7px #ffe9bd) drop-shadow(0 0 5px rgb(255 214 140 / 0.6));
+}

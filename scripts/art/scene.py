@@ -18,8 +18,8 @@ options = parser.parse_args()
 SIZES = {"tall": (960, 1920), "wide": (2048, 1280)}
 width, height = (round(side * options.scale) for side in SIZES[options.view])
 night = options.time == "night"
-kit.new_scene(width, height, options.samples, exposure=0.0 if night else 0.1)
-kit.set_world("#0b1a18" if night else "#c9d8dc", 0.35 if night else 0.55)
+kit.new_scene(width, height, options.samples, exposure=0.0)
+kit.set_world("#0b1a18" if night else "#cfdcdc", 0.35 if night else 0.5)
 random.seed(4)
 
 boxwood = [kit.wood(f"boxwood{i}", "#e6bf84", "#94602c", "Z", seed=i * 1.7 + 0.4, rough=0.3, coat=0.6) for i in range(5)]
@@ -41,7 +41,8 @@ for side in (-1, 1):
     kit.box((0.86, 8.1, 0.34), side_frame, (side * 4.47, 0, -0.13), bevel=0.07, segments=4)
     kit.box((8.62, 0.05, 0.02), brass, (0, side * 4.28, 0.041), bevel=0.006)
     kit.box((0.05, 8.62, 0.02), brass, (side * 4.28, 0, 0.041), bevel=0.006)
-table = kit.felt("baize", "#2c6b50" if night else "#3f8263", "#123527" if night else "#245a43", 0.8)
+# Green baize at night. In the morning the board stands on an oak table.
+table = kit.felt("baize", "#2c6b50", "#123527", 0.8) if night else kit.wood("oak", "#dcb680", "#9f7140", "X", seed=5, size=0.45, rough=0.4, coat=0.2)
 kit.box((60, 60, 1), table, (0, 0, -0.8), bevel=0)
 
 at = lambda name: ("abcdefgh".index(name[0]) - 3.5, int(name[1]) - 4.5, 0)
@@ -80,12 +81,28 @@ if night:
         # They are seen, and mirrored in the varnish, but don't light the table.
         bulb.visible_diffuse = bulb.visible_shadow = bulb.visible_transmission = False
 else:
-    # Morning sun through a window on the left.
-    kit.sun((0.75, 0.42, -0.62), "#ffe2b8", 5.2, 0.012)
-    kit.area((-7, -3, 6), (0, 0, 0.4), "#dcebff", 420, 5)
-    kit.box((90, 1, 60), kit.plain("wall", "#dfe7de", 0.9), (0, 34, 12), bevel=0)
-    for index in range(5):
-        kit.box((0.35, 0.35, 12), kit.plain("bar", "#ffffff"), (-9.5, -9 + index * 3.2, 6), bevel=0)
+    # Morning sun from the left, and a garden far away behind a window, all in soft discs of light.
+    kit.sun((0.72, 0.5, -0.66), "#ffdcaa", 3.7, 0.014)
+    kit.area((-7, -4, 6), (0, 0, 0.4), "#dcebff", 380, 5)
+    kit.area((5, 7, 6), (0, 0, 0.6), "#fff0cf", 320, 3)
+    tall = options.view == "tall"
+    garden = kit.Nodes("garden")
+    height_up = garden.add("ShaderNodeSeparateXYZ")
+    garden.link(garden.mapped((1, 1, 1)), height_up.inputs[0])
+    leaves = garden.ramp(garden.noise(garden.mapped((0.16, 1, 0.22)), 1.0, 3.0), 0.35, 0.7)
+    greens = garden.mix(leaves, kit.srgb("#5f8a55"), kit.srgb("#b9cf93"))
+    garden.link(garden.mix(garden.ramp(height_up.outputs[2], -9.5, 0.5), greens, kit.srgb("#eef4e6")), garden.surface.inputs["Emission Color"])
+    garden.set(Base_Color=(0, 0, 0, 1), Emission_Strength=0.95)
+    garden.surface.inputs["Specular IOR Level"].default_value = 0
+    wall = kit.box((90, 1, 60), garden.material, (0, 36, 12), bevel=0)
+    spread = 5.6 if tall else 15
+    for index in range(30 if tall else 64):
+        x = random.uniform(-spread, spread) + 0.6
+        z = random.uniform(0.4, 5.2 if tall else 5.8)
+        color = random.choice(["#fff2c2", "#f4f7d0", "#ffe39a", "#dff0b8", "#ffffff"])
+        spot = kit.sphere(random.uniform(0.12, 0.34), kit.glow("spot", color, random.uniform(3, 11)), (x, random.uniform(20, 33), z), 12)
+        spot.visible_diffuse = spot.visible_shadow = spot.visible_transmission = False
+    wall.visible_diffuse = wall.visible_shadow = False
 
 focus = (0.5, -2.5, 1.0)
 if options.view == "tall":

@@ -10,7 +10,7 @@ import { closeOnline, openOnline, useOnline } from '../online/online-store.ts'
 import { clearResume } from '../online/resume.ts'
 import { navigate, usePath } from '../router.tsx'
 import { showToast } from '../state/announce.ts'
-import { Button, ConfirmButton, PageHead } from '../ui/controls.tsx'
+import { Box, Button, ConfirmButton, PageHead } from '../ui/controls.tsx'
 import { NameField } from '../ui/NameField.tsx'
 import { QrCode } from '../ui/QrCode.tsx'
 import { copyText } from '../ui/share.ts'
@@ -87,13 +87,13 @@ const Opened = ({ code }: { code: string }) => {
 const Notice = ({ title, text, children }: { title: string; text: string; children?: ReactNode }) => (
   <main className="page" data-narrow="">
     <PageHead title={title} back="/" />
-    <div className="meet">
+    <Box className="meet">
       <p>{text}</p>
       {children}
       <Button size="large" onClick={() => navigate('/people', { replace: true })}>
         Start a new game
       </Button>
-    </div>
+    </Box>
   </main>
 )
 
@@ -113,7 +113,7 @@ const Join = ({ invite, onJoin }: { invite: Invite; onJoin: () => Promise<void> 
     <main className="page" data-narrow="">
       <PageHead title="You're invited" back="/" />
       <form
-        className="meet"
+        className="meet box"
         onSubmit={(event) => {
           event.preventDefault()
           void go()
@@ -159,10 +159,10 @@ const Waiting = ({ row }: { row: GameRow }) => {
   return (
     <main className="page" data-meet="">
       <PageHead title="Invite a friend" back="/people" />
-      <div className="meet" data-split="">
+      <Box className="meet" data-split="">
         <div className="stack">
           <h2>Send this link</h2>
-          <input className="meet-link" readOnly value={link} aria-label="Game link" onFocus={(event) => event.target.select()} />
+          <input className="text-input meet-link" readOnly value={link} aria-label="Game link" onFocus={(event) => event.target.select()} />
           <div className="meet-actions">
             <Button kind="primary" onClick={() => void copy()}>
               {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
@@ -189,7 +189,7 @@ const Waiting = ({ row }: { row: GameRow }) => {
             Cancel
           </ConfirmButton>
         </div>
-      </div>
+      </Box>
     </main>
   )
 }

@@ -1,6 +1,7 @@
-import { ArrowLeft, Eye, FlipHorizontal2, Lightbulb, Search } from 'lucide-react'
+import { Eye, Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { BackIcon, FlipIcon, HintIcon } from '../menu/icons.tsx'
 import { PlayBoard } from '../board/PlayBoard.tsx'
 import { colorName, opposite, readTypedMove } from '../core/index.ts'
 import type { Puzzle } from '../core/index.ts'
@@ -10,7 +11,7 @@ import type { PuzzleEvents } from '../puzzles/use-puzzle.ts'
 import { goBack, navigate } from '../router.tsx'
 import { useTheme } from '../state/theme-store.ts'
 import { BoardTools } from '../ui/BoardTools.tsx'
-import { Button, IconButton } from '../ui/controls.tsx'
+import { Box, Button, IconButton, PageHead } from '../ui/controls.tsx'
 import { FitTitle } from '../ui/FitTitle.tsx'
 import { TypeMove } from '../ui/TypeMove.tsx'
 import './game.css'
@@ -53,7 +54,7 @@ export const PuzzleView = ({ puzzle, title, subtitle, corner, news, next, rush =
     <main className="game puzzle" data-puzzle={puzzle.id} data-phase={phase}>
       <header className="game-head">
         <IconButton label="Back" onClick={() => goBack('/puzzles')}>
-          <ArrowLeft aria-hidden="true" />
+          <BackIcon />
         </IconButton>
         <FitTitle title={title} note={subtitle} />
         <BoardTools />
@@ -115,7 +116,7 @@ export const PuzzleView = ({ puzzle, title, subtitle, corner, news, next, rush =
             <>
               <div className="deck">
                 <button type="button" className="deck-btn" disabled={!state.canMove || Boolean(state.hintSquares?.to)} onClick={state.askHint}>
-                  <Lightbulb aria-hidden="true" />
+                  <HintIcon />
                   {state.hintSquares && !state.hintSquares.to ? 'Show where' : 'Hint'}
                 </button>
                 <button type="button" className="deck-btn" disabled={!state.canMove} onClick={state.showSolution}>
@@ -123,7 +124,7 @@ export const PuzzleView = ({ puzzle, title, subtitle, corner, news, next, rush =
                   Solution
                 </button>
                 <button type="button" className="deck-btn" onClick={() => setFlipped(!flipped)}>
-                  <FlipHorizontal2 aria-hidden="true" />
+                  <FlipIcon />
                   Flip
                 </button>
               </div>
@@ -164,24 +165,17 @@ const prompt = (phase: string, side: string): string => {
 /** Shown while puzzles load, and when they can't be. */
 export const PuzzleWait = ({ title, problem, onRetry }: { title: string; problem: string | null; onRetry: () => void }) => (
   <main className="page" data-narrow="">
-    <header className="page-head">
-      <IconButton label="Back" onClick={() => goBack('/puzzles')}>
-        <ArrowLeft aria-hidden="true" />
-      </IconButton>
-      <h1>{title}</h1>
-    </header>
+    <PageHead title={title} back="/puzzles" />
     {problem ? (
-      <div className="stack">
+      <Box className="stack">
         <p>{problem}</p>
-        <div className="row">
-          <Button kind="primary" onClick={onRetry}>
-            Try again
-          </Button>
-        </div>
-      </div>
+        <Button kind="primary" size="large" wide onClick={onRetry}>
+          Try again
+        </Button>
+      </Box>
     ) : (
       <div className="loading" role="status">
-        Setting up the board…
+        <span className="visually-hidden">Setting up the board</span>
       </div>
     )}
   </main>

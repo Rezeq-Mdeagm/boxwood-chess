@@ -167,7 +167,7 @@ test('puzzle rush: three mistakes end the run and the best score is kept', async
     last = puzzle.id
     await play(page, wrongMove(puzzle))
   }
-  await expect(page.locator('.score')).toHaveText('2')
+  await expect(page.locator('.rush-over .medal b')).toHaveText('2')
   await expect(page.getByText('That is your best run yet.')).toBeVisible()
   await page.goto('/puzzles')
   await expect(page.getByRole('link', { name: /Puzzle rush/ })).toContainText('2')
@@ -179,7 +179,7 @@ test('puzzle rush ends when the three minutes are up', async ({ page }) => {
   await page.getByRole('button', { name: 'Start' }).click()
   await expect(page.locator('.rush-time')).toBeVisible()
   await page.clock.runFor(181_000)
-  await expect(page.locator('.score')).toHaveText('0')
+  await expect(page.locator('.rush-over .medal b')).toHaveText('0')
 })
 
 test('a finished puzzle opens on the explore board with engine lines', async ({ page }) => {

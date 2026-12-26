@@ -34,7 +34,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Saved on the first visit: the whole app, the engine and every ready-made piece.
+        // Saved on the first visit: the whole app, its pictures, the engine and every ready-made piece.
         globPatterns: [
           'index.html',
           'assets/**/*.{js,css,woff2}',
@@ -42,6 +42,7 @@ export default defineConfig({
           'pieces/**/*-256.webp',
           'pieces/wood/*-512.webp',
           'textures/*.webp',
+          'menu/*.webp',
           'openings.json',
           'icons/{favicon-48,icon-192}.png',
         ],

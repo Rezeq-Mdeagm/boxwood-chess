@@ -1,5 +1,6 @@
-import { ArrowLeft, Copy, FlipHorizontal2, Swords, Undo2 } from 'lucide-react'
+import { Copy, Swords } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { BackIcon, FlipIcon, UndoIcon } from '../menu/icons.tsx'
 import { PlayBoard } from '../board/PlayBoard.tsx'
 import type { Shape } from '../board/types.ts'
 import { Game, colorName, describeMove, formatScore, opposite, readTypedMove, spokenScore, turnFromFen } from '../core/index.ts'
@@ -111,7 +112,7 @@ const ExploreBoard = ({ start }: { start: Start }) => {
     <main className="game explore" data-eval="">
       <header className="game-head">
         <IconButton label="Back" onClick={() => goBack('/')}>
-          <ArrowLeft aria-hidden="true" />
+          <BackIcon />
         </IconButton>
         <FitTitle title={opening?.name ?? 'Explore'} note="Move either side freely" />
         <BoardTools />
@@ -169,11 +170,11 @@ const ExploreBoard = ({ start }: { start: Start }) => {
       <div className="game-deck">
         <div className="deck">
           <button type="button" className="deck-btn" disabled={ply === 0} onClick={() => setPly(ply - 1)}>
-            <Undo2 aria-hidden="true" />
+            <UndoIcon />
             Back
           </button>
           <button type="button" className="deck-btn" onClick={() => setOrientation(opposite(orientation))}>
-            <FlipHorizontal2 aria-hidden="true" />
+            <FlipIcon />
             Flip
           </button>
           <button

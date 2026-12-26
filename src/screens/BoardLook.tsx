@@ -1,6 +1,7 @@
-import { Check, Link2, RotateCcw, Shuffle, Trash2, TriangleAlert, X } from 'lucide-react'
+import { Check, Link2, RotateCcw, Shuffle, Trash2, TriangleAlert } from 'lucide-react'
 import { memo, startTransition, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import type { CSSProperties, FormEvent, ReactNode } from 'react'
+import { CloseIcon } from '../menu/icons.tsx'
 import { PlayBoard } from '../board/PlayBoard.tsx'
 import type { Color } from '../core/index.ts'
 import { planImages } from '../pieces/images.ts'
@@ -26,7 +27,7 @@ import {
 import type { Theme } from '../theme/theme.ts'
 import { findProblems, fixTheme } from '../theme/visibility.ts'
 import { BoardTools } from '../ui/BoardTools.tsx'
-import { Button, Choices, IconButton, PageHead } from '../ui/controls.tsx'
+import { Button, Choices, IconButton, PageHead, Slider } from '../ui/controls.tsx'
 import { copyText } from '../ui/share.ts'
 import './board-look.css'
 
@@ -75,7 +76,7 @@ export const BoardLook = () => {
           {problem ?? (painting ? 'Repainting the pieces…' : '')}
         </p>
       </div>
-      <div className="look-panel">
+      <div className="look-panel box">
         {shared && <SharedTheme name={shared.name} theme={shared.theme} />}
         <Warnings theme={theme} />
         <div className="tabs" role="tablist" aria-label="What to change">
@@ -153,8 +154,8 @@ const SharedTheme = ({ name, theme }: { name: string; theme: Theme }) => (
     >
       Use this theme
     </Button>
-    <IconButton label="Dismiss" onClick={() => navigate('/board', { replace: true })}>
-      <X aria-hidden="true" />
+    <IconButton bare label="Dismiss" onClick={() => navigate('/board', { replace: true })}>
+      <CloseIcon />
     </IconButton>
   </div>
 )
@@ -286,10 +287,11 @@ const ThemesTab = ({ theme }: { theme: Theme }) => {
                   </ThemeScope>
                   <span>{entry.name}</span>
                 </button>
-                <IconButton label={`Share ${entry.name}`} onClick={() => void share(entry.name, entry.theme)}>
+                <IconButton bare label={`Share ${entry.name}`} onClick={() => void share(entry.name, entry.theme)}>
                   <Link2 aria-hidden="true" />
                 </IconButton>
                 <IconButton
+                  bare
                   label={`Delete ${entry.name}`}
                   onClick={() => {
                     deleteTheme(entry.id)
@@ -392,8 +394,7 @@ const PiecesTab = ({ theme }: { theme: Theme }) => (
     </div>
     <label>
       <span className="field-label">Piece size</span>
-      <input
-        type="range"
+      <Slider
         min={PIECE_SIZE.min}
         max={PIECE_SIZE.max}
         value={theme.pieceSize}
@@ -452,7 +453,7 @@ const ColorField = ({
       <span>{label}</span>
     </label>
     {onReset && (
-      <IconButton label={`Reset ${label.toLowerCase()}`} onClick={onReset}>
+      <IconButton bare label={`Reset ${label.toLowerCase()}`} onClick={onReset}>
         <RotateCcw aria-hidden="true" size={18} />
       </IconButton>
     )}

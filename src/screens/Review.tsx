@@ -1,5 +1,6 @@
-import { ArrowLeft, Copy, Download, Ellipsis, FlipHorizontal2, RotateCcw, Search, Swords, Undo2 } from 'lucide-react'
+import { Copy, Download, RotateCcw, Search, Swords } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { BackIcon, FlipIcon, MoreIcon, UndoIcon } from '../menu/icons.tsx'
 import { PlayBoard } from '../board/PlayBoard.tsx'
 import type { Badge, Shape } from '../board/types.ts'
 import {
@@ -53,7 +54,7 @@ export const Review = () => {
     return (
       <main className="page" data-narrow="">
         <PageHead title="Game review" back="/profile" />
-        <div className="stack">
+        <div className="box stack">
           <p>This game isn't on this device. It may have been deleted, or played somewhere else.</p>
           <Button onClick={() => navigate('/profile', { replace: true })}>See your saved games</Button>
         </div>
@@ -181,7 +182,7 @@ const Reviewing = ({ saved }: { saved: SavedGame }) => {
     <main className="game review" data-ply={ply}>
       <header className="game-head">
         <IconButton label="Back" onClick={() => goBack('/profile')}>
-          <ArrowLeft aria-hidden="true" />
+          <BackIcon />
         </IconButton>
         <FitTitle
           title={title}
@@ -262,7 +263,7 @@ const Reviewing = ({ saved }: { saved: SavedGame }) => {
             </button>
             {retry.state !== 'right' && retry.state !== 'shown' && (
               <button type="button" className="deck-btn" onClick={() => view(retry.ply)}>
-                <Undo2 aria-hidden="true" />
+                <UndoIcon />
                 Stop
               </button>
             )}
@@ -277,11 +278,11 @@ const Reviewing = ({ saved }: { saved: SavedGame }) => {
               Try again
             </button>
             <button type="button" className="deck-btn" onClick={() => setFlipped(!flipped)}>
-              <FlipHorizontal2 aria-hidden="true" />
+              <FlipIcon />
               Flip
             </button>
             <button type="button" className="deck-btn" onClick={() => setMenuOpen(true)}>
-              <Ellipsis aria-hidden="true" />
+              <MoreIcon />
               More
             </button>
           </div>

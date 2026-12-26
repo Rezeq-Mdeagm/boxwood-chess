@@ -63,6 +63,7 @@ Everything here is already built. These commands make it again:
 | `npm run models` | Builds the six 3D pieces from their outlines |
 | `npm run pieces` | Photographs the 3D pieces for the 2D board. Needs Chromium |
 | `npm run pixels`, `npm run textures`, `npm run icons`, `npm run fonts` | The Pixel set, the board textures, the app icons and the trimmed fonts |
+| `npm run art` | Renders the menu pictures in Blender: the table, the logo, the wood and brass parts, and the opponents. Takes about an hour. `scripts/art/build.sh` lists what it needs |
 | `npm run functions:core` | Copies the shared rules to the server functions. A test fails if you forget |
 
 ## How it is put together
@@ -70,6 +71,7 @@ Everything here is already built. These commands make it again:
 | Folder | What is in it |
 | --- | --- |
 | `src/core` | The game itself, with no interface code. The app and the server share it |
+| `src/menu` | The room behind the menus, its icons and arrow-key control. The pictures are in `public/menu` |
 | `src/engine` | Talks to Stockfish in its own worker, one search at a time |
 | `src/board`, `src/board3d` | The 2D and 3D boards. They share one set of rules for touching pieces |
 | `src/pieces`, `src/theme` | The eight piece sets, the boards and the customizer |
@@ -114,6 +116,21 @@ Stockfish runs unmodified from `public/engine`.
 
 - A move is an inaccuracy when it gives away 5 points of winning chances out of 100, a mistake at 10 and a blunder at 15.
 - The engine looks at each position for up to a quarter of a second, which takes under a minute for most games.
+
+**The menus**
+
+- Every menu is a place, not a page. One rendered table stays behind all of them, and the camera moves in when you open one. It is night there in the dark look and morning in the light look.
+- Everything you can press is an object: a wooden plank, a brass plate for the main action, a tile, or a round token. The option in use is always the brass one.
+- The parts are rendered once from the game's own 3D pieces and stretched in nine parts, so they cost about as much as one photo and stay sharp at any size.
+- The eight levels are eight opponents, from a plain wooden pawn to a crystal king. A crown marks everyone you have beaten.
+- Arrow keys walk through the main menu. Swiping changes the opponent.
+- The background color you choose becomes the cloth on the table and inside every box.
+
+**Touch, sound and motion**
+
+- A picked piece lifts off the board, and a glass bead travels to every square it can reach. Pieces it can take get a red target.
+- Checkmate has a sound of its own, and the king falls over. A short fanfare follows a win, and a low ending follows a loss.
+- People who ask their device for less motion get none of this movement.
 
 **How it looks**
 

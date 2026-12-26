@@ -1,0 +1,214 @@
+/* The browser's own bars take the color at the top of the picture. */
+:root[data-room='title'],
+:root[data-room='menu'] {
+  background: #a9b79b;
+}
+
+:root[data-look='dark'][data-room='title'],
+:root[data-look='dark'][data-room='menu'] {
+  background: #0c0704;
+}
+
+:root[data-room='title'] body,
+:root[data-room='menu'] body {
+  background: none;
+}
+
+.room {
+  --look-x: 0;
+  --look-y: 0;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: #b7ab86;
+  contain: strict;
+}
+
+.room[data-time='night'] {
+  background: #1c100a;
+}
+
+/* A board has its own table, so the room rests while one is open. */
+.room[data-view='away'] {
+  visibility: hidden;
+}
+
+/* The camera stands back for the title and moves in close behind a menu. */
+.room-camera {
+  position: absolute;
+  inset: 0;
+  transform: translate3d(calc(var(--look-x) * -22px), calc(var(--look-y) * -12px), 0) scale(1.045);
+  transform-origin: 58% 38%;
+  transition: scale 700ms cubic-bezier(0.25, 0.8, 0.3, 1);
+}
+
+.room[data-view='menu'] .room-camera {
+  scale: 1.22;
+}
+
+.room-camera picture {
+  display: contents;
+}
+
+.room-camera > *,
+.room-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.room-scene {
+  object-fit: cover;
+  object-position: 50% 0;
+}
+
+.soft {
+  background-position: 50% 0;
+  background-size: cover;
+}
+
+.room-near {
+  opacity: 0;
+  transition: opacity 420ms ease-out;
+}
+
+.room[data-view='menu'] .room-near {
+  opacity: 1;
+}
+
+.room-wide {
+  display: none;
+}
+
+@media (min-aspect-ratio: 1/1) {
+  .room-wide {
+    display: block;
+  }
+
+  .room-tall {
+    display: none;
+  }
+
+  .room-scene,
+  .soft {
+    object-position: 60% 40%;
+    background-position: 60% 40%;
+  }
+}
+
+/* Shade that keeps the menus in front. */
+.room-veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgb(12 6 2 / 0.78), rgb(12 6 2 / 0.5) 14%, transparent 30%, transparent 52%, rgb(12 6 2 / 0.5));
+  transition: opacity 420ms ease-out;
+}
+
+.room[data-time='day'] .room-veil {
+  background: linear-gradient(to bottom, rgb(255 250 230 / 0.28), transparent 24%, transparent 60%, rgb(70 38 10 / 0.24));
+}
+
+@media (min-aspect-ratio: 1/1) {
+  .room-veil {
+    background: linear-gradient(to right, rgb(12 6 2 / 0.72), rgb(12 6 2 / 0.4) 34%, transparent 58%);
+  }
+
+  .room[data-time='day'] .room-veil {
+    background: linear-gradient(to right, rgb(255 249 228 / 0.55), rgb(255 249 228 / 0.2) 40%, transparent 60%);
+  }
+}
+
+.room[data-view='menu'] .room-veil {
+  background: rgb(10 6 3 / 0.34);
+}
+
+.room[data-view='menu'][data-time='day'] .room-veil {
+  background: rgb(255 250 232 / 0.16);
+}
+
+/* Dust in the lamplight. */
+.dust {
+  position: absolute;
+  inset: 0;
+  transition: opacity 400ms ease-out;
+}
+
+.room[data-view='menu'] .dust {
+  opacity: 0;
+}
+
+.dust i {
+  --x: 50%;
+  --y: 60%;
+  --size: 3px;
+  --time: 14s;
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 222 160 / 0.95), rgb(255 200 120 / 0) 70%);
+  opacity: 0;
+  animation: dust var(--time) linear infinite;
+}
+
+.room[data-time='day'] .dust i {
+  background: radial-gradient(circle, rgb(255 255 240 / 1), rgb(255 250 220 / 0) 70%);
+}
+
+.dust i:nth-child(3n) {
+  --size: 5px;
+  --time: 19s;
+}
+
+.dust i:nth-child(4n) {
+  --size: 7px;
+  --time: 24s;
+}
+
+.dust i:nth-child(1) { --x: 8%; --y: 52%; animation-delay: -2s; }
+.dust i:nth-child(2) { --x: 17%; --y: 34%; animation-delay: -9s; }
+.dust i:nth-child(3) { --x: 24%; --y: 61%; animation-delay: -5s; }
+.dust i:nth-child(4) { --x: 33%; --y: 43%; animation-delay: -14s; }
+.dust i:nth-child(5) { --x: 41%; --y: 29%; animation-delay: -1s; }
+.dust i:nth-child(6) { --x: 46%; --y: 55%; animation-delay: -11s; }
+.dust i:nth-child(7) { --x: 54%; --y: 38%; animation-delay: -7s; }
+.dust i:nth-child(8) { --x: 60%; --y: 64%; animation-delay: -18s; }
+.dust i:nth-child(9) { --x: 67%; --y: 31%; animation-delay: -3s; }
+.dust i:nth-child(10) { --x: 72%; --y: 49%; animation-delay: -12s; }
+.dust i:nth-child(11) { --x: 79%; --y: 58%; animation-delay: -6s; }
+.dust i:nth-child(12) { --x: 84%; --y: 36%; animation-delay: -20s; }
+.dust i:nth-child(13) { --x: 90%; --y: 47%; animation-delay: -4s; }
+.dust i:nth-child(14) { --x: 12%; --y: 44%; animation-delay: -8s; }
+.dust i:nth-child(15) { --x: 38%; --y: 66%; animation-delay: -16s; }
+.dust i:nth-child(16) { --x: 63%; --y: 42%; animation-delay: -10s; }
+
+@keyframes dust {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 30px, 0);
+  }
+
+  18%,
+  70% {
+    opacity: 0.85;
+  }
+
+  50% {
+    transform: translate3d(22px, -34px, 0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(-10px, -96px, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dust {
+    display: none;
+  }
+}

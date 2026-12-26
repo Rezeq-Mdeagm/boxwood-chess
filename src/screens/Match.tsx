@@ -8,7 +8,7 @@ import { loadIdentity, shareName, useIdentity } from '../online/identity.ts'
 import { goBack, navigate, useQuery } from '../router.tsx'
 import { announce } from '../state/announce.ts'
 import { useSettings } from '../state/settings.ts'
-import { Button, PageHead } from '../ui/controls.tsx'
+import { Box, Button, PageHead } from '../ui/controls.tsx'
 import { minutes, useNow } from '../ui/use-now.ts'
 import { Versus } from '../ui/Versus.tsx'
 import { pickSide } from './Computer.tsx'
@@ -94,7 +94,7 @@ const Searching = ({ clock }: { clock: string }) => {
   return (
     <main className="page" data-narrow="">
       <PageHead title="Quick match" back="/people" />
-      <div className="meet">
+      <Box className="meet">
         <div>
           <h2>Looking for an opponent</h2>
           <p className="muted">
@@ -124,7 +124,7 @@ const Searching = ({ clock }: { clock: string }) => {
         <Button size="large" wide onClick={() => goBack('/people')}>
           Stop looking
         </Button>
-      </div>
+      </Box>
     </main>
   )
 }

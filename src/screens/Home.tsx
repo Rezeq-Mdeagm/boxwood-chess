@@ -1,51 +1,53 @@
-import { Palette, Settings2, UserRound } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
+import { BoardIcon, NextIcon, PlayerIcon, SettingsIcon } from '../menu/icons.tsx'
+import { useArrowKeys } from '../menu/use-arrow-keys.ts'
 import { readResume } from '../online/resume.ts'
 import { Link } from '../router.tsx'
 import { readCurrent } from '../state/archive.ts'
 import './home.css'
 
-interface Mode {
-  to: string
-  title: string
-  note: string
-  pieces: readonly string[]
-}
+const MODES = [
+  { to: '/computer', title: 'Play the computer', note: 'Eight opponents to choose from', art: 'computer', width: 230, height: 296 },
+  { to: '/people', title: 'Play people', note: 'On this device or online', art: 'people', width: 330, height: 385 },
+  { to: '/puzzles', title: 'Puzzles', note: "Today's puzzle and 20,000 more", art: 'puzzles', width: 170, height: 369 },
+] as const
 
-const MODES: readonly Mode[] = [
-  { to: '/computer', title: 'Play the computer', note: 'Eight levels, from first game to full strength', pieces: ['wn'] },
-  { to: '/people', title: 'Play people', note: 'On this device, by link, or matched online', pieces: ['wk', 'bk'] },
-  { to: '/puzzles', title: 'Puzzles', note: "Today's puzzle, and thousands more", pieces: ['bq'] },
-]
+const DOCK = [
+  { to: '/board', label: 'Board and pieces', short: 'Board', Icon: BoardIcon },
+  { to: '/profile', label: 'Profile', short: 'Profile', Icon: PlayerIcon },
+  { to: '/settings', label: 'Settings', short: 'Settings', Icon: SettingsIcon },
+] as const
 
 export const Home = () => {
   const current = useMemo(readCurrent, [])
   const online = useMemo(readResume, [])
   const unfinished = current && !current.outcome && current.ply > 0 ? current : null
+  const menu = useRef<HTMLDivElement>(null)
+  useArrowKeys(menu)
   return (
-    <main className="home">
-      <header className="home-head">
-        <h1>Boxwood</h1>
-        <nav aria-label="Your board and profile">
-          <Link className="icon-btn" to="/board" aria-label="Board and pieces" title="Board and pieces">
-            <Palette aria-hidden="true" />
+    <main className="title" ref={menu}>
+      <h1 className="title-logo">
+        <img src="/menu/logo.webp" width={1128} height={353} alt="Boxwood" fetchPriority="high" draggable={false} />
+      </h1>
+      <div className="title-menu">
+        {online ? (
+          <Link className="resume plank" data-gold="" to={`/play/${online.code}`}>
+            <strong>{online.waiting ? 'Return to your invitation' : 'Return to your online game'}</strong>
+            <NextIcon />
           </Link>
-          <Link className="icon-btn" to="/profile" aria-label="Profile" title="Profile">
-            <UserRound aria-hidden="true" />
+        ) : unfinished ? (
+          <Link className="resume plank" data-gold="" to="/game">
+            <strong>Continue your game</strong>
+            <span>
+              {unfinished.mode === 'computer' ? `Level ${unfinished.level}` : 'Two players'}, move {Math.ceil(unfinished.ply / 2)}
+            </span>
+            <NextIcon />
           </Link>
-          <Link className="icon-btn" to="/settings" aria-label="Settings" title="Settings">
-            <Settings2 aria-hidden="true" />
-          </Link>
-        </nav>
-      </header>
-      <div className="home-board">
-        <div className="home-grain" aria-hidden="true" />
+        ) : null}
         {MODES.map((mode) => (
-          <Link key={mode.to} to={mode.to} className="mode">
+          <Link key={mode.to} to={mode.to} className="mode plank" data-mode={mode.art}>
             <span className="mode-art" aria-hidden="true">
-              {mode.pieces.map((piece) => (
-                <span key={piece} className="pc-still" data-p={piece} />
-              ))}
+              <img src={`/menu/${mode.art}.webp`} width={mode.width} height={mode.height} alt="" draggable={false} />
             </span>
             <span className="mode-text">
               <strong>{mode.title}</strong>
@@ -54,19 +56,16 @@ export const Home = () => {
           </Link>
         ))}
       </div>
-      {online ? (
-        <Link className="continue" to={`/play/${online.code}`}>
-          <strong>{online.waiting ? 'Return to your invitation' : 'Return to your online game'}</strong>
-        </Link>
-      ) : unfinished ? (
-        <Link className="continue" to="/game">
-          <strong>Continue your game</strong>
-          <span>
-            {unfinished.mode === 'computer' ? `Level ${unfinished.level}` : 'Two players'}, move{' '}
-            {Math.ceil(unfinished.ply / 2)}
-          </span>
-        </Link>
-      ) : null}
+      <nav className="dock" aria-label="Your board and profile">
+        {DOCK.map(({ to, label, short, Icon }) => (
+          <Link key={to} className="dock-item" to={to} aria-label={label} title={label}>
+            <span className="icon-btn" aria-hidden="true">
+              <Icon />
+            </span>
+            <span aria-hidden="true">{short}</span>
+          </Link>
+        ))}
+      </nav>
     </main>
   )
 }

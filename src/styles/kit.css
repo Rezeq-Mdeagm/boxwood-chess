@@ -1,0 +1,849 @@
+/* Everything you can press is a thing: a wooden plank, a cast brass plate, a tile or a round token.
+   The pictures come from scripts/art. Each is cut into nine parts, so the corners keep their shape at any size,
+   and --s is how large the picture is shown. The shadows are part of the pictures.
+   The plain color below a picture covers the hairlines that some screens show between the nine parts. */
+
+:root {
+  --wood: #4a2814;
+  --wood-deep: #2f180b;
+  --wood-ink: #fdf1d6;
+  --wood-ink-2: #f0d9ab;
+  --brass: #cf9c45;
+  --brass-ink: #f6d897;
+  --gold: #d9a548;
+  --gold-ink: #231002;
+  --carved: 0 1px 2px rgb(24 9 0 / 0.95), 0 0 1px rgb(24 9 0 / 0.95);
+  --stamped: 0 1px 0 rgb(255 240 190 / 0.45);
+  --slot: rgb(15 7 2 / 0.66);
+}
+
+/* ---- Buttons ---- */
+
+.btn {
+  --s: 0.23;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 50px;
+  padding: 3px 12px;
+  border: 7px solid transparent;
+  border-radius: calc(45px * var(--s));
+  border-image: url('/menu/plank.webp') 98 fill / calc(98px * var(--s)) / calc(36.5px * var(--s)) stretch;
+  background: var(--wood) border-box;
+  color: var(--wood-ink);
+  font: 700 1rem/1.15 var(--display);
+  text-align: center;
+  text-decoration: none;
+  text-shadow: var(--carved);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 110ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.btn svg,
+.icon-btn svg {
+  flex: none;
+  stroke-width: 2.6;
+}
+
+/* Lamplight that falls on whatever the pointer is over. */
+.btn::after,
+.plank::after,
+.tile::after,
+.choice::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 10px;
+  background: radial-gradient(90% 130% at 50% 0%, rgb(255 226 158 / 0.42), rgb(255 214 130 / 0.08) 70%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease-out;
+}
+
+@media (hover: hover) {
+  .btn:hover:not(:disabled)::after,
+  .plank:hover::after,
+  .tile:hover::after,
+  .choice:hover::after {
+    opacity: 1;
+  }
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(2px) scale(0.98);
+}
+
+.btn[data-kind='primary'] {
+  border-image-source: url('/menu/gold.webp');
+  background-color: var(--gold);
+  color: var(--gold-ink);
+  text-shadow: var(--stamped);
+}
+
+.btn[data-kind='danger'] {
+  border-image-source: url('/menu/plank-red.webp');
+  background-color: #6d1509;
+}
+
+.btn[data-size='large'] {
+  --s: 0.27;
+  min-height: 60px;
+  padding: 4px 20px;
+  font-size: 1.25rem;
+}
+
+.btn[data-wide] {
+  width: 100%;
+}
+
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ---- Planks: the large buttons of a menu ---- */
+
+.plank {
+  --s: 0.33;
+  position: relative;
+  display: flex;
+  align-items: center;
+  border: 8px solid transparent;
+  border-radius: calc(45px * var(--s));
+  border-image: url('/menu/plank.webp') 98 fill / calc(98px * var(--s)) / calc(36.5px * var(--s)) stretch;
+  background: var(--wood) border-box;
+  color: var(--wood-ink);
+  text-decoration: none;
+  text-shadow: var(--carved);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 130ms cubic-bezier(0.3, 1.6, 0.5, 1);
+  animation: plank-in 520ms cubic-bezier(0.2, 1.05, 0.35, 1) backwards;
+}
+
+.plank:nth-child(2) {
+  animation-delay: 60ms;
+}
+
+.plank:nth-child(3) {
+  animation-delay: 120ms;
+}
+
+.plank:nth-child(4) {
+  animation-delay: 180ms;
+}
+
+@keyframes plank-in {
+  from {
+    transform: translateX(-42px);
+  }
+}
+
+.plank:active {
+  transform: translateY(3px) scale(0.985);
+}
+
+.plank[data-gold] {
+  border-image-source: url('/menu/gold.webp');
+  background-color: var(--gold);
+  color: var(--gold-ink);
+  text-shadow: var(--stamped);
+}
+
+@media (hover: hover) {
+  .plank:hover {
+    transform: translateX(8px);
+  }
+
+  .plank:hover:active {
+    transform: translateX(8px) translateY(3px) scale(0.985);
+  }
+}
+
+.plank:focus-visible {
+  transform: translateX(8px);
+}
+
+.mode-text {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  padding: 4px 10px 6px 4px;
+}
+
+.mode-text strong {
+  font: 700 clamp(1.1875rem, 5.4vw, 1.4375rem) / 1.05 var(--display);
+  letter-spacing: -0.012em;
+}
+
+.mode-text span {
+  color: var(--wood-ink-2);
+  font-size: 0.8906rem;
+  line-height: 1.22;
+  text-shadow: 0 1px 2px rgb(24 9 0 / 0.95);
+}
+
+/* A round token with a brass rim. */
+.icon-btn {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--wood-deep);
+  color: var(--brass-ink);
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 110ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.icon-btn::before {
+  content: '';
+  position: absolute;
+  inset: -10.2%;
+  z-index: -1;
+  background: url('/menu/token.webp') center / 100% 100%;
+}
+
+.icon-btn svg {
+  width: 21px;
+  height: 21px;
+  filter: drop-shadow(0 1px 1px rgb(20 8 0 / 0.9));
+}
+
+.icon-text {
+  font: 700 1rem/1 var(--display);
+  text-shadow: var(--carved);
+}
+
+@media (hover: hover) {
+  .icon-btn:hover:not(:disabled) {
+    color: #fff3cf;
+    transform: scale(1.06);
+  }
+}
+
+.icon-btn:active:not(:disabled) {
+  transform: scale(0.93);
+}
+
+.icon-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.icon-btn[aria-pressed='true'] {
+  color: #fff;
+}
+
+/* In lists and beside fields a bare picture is enough. */
+.icon-btn[data-bare] {
+  background: none;
+  color: var(--ink-2);
+}
+
+.icon-btn[data-bare]::before {
+  display: none;
+}
+
+.icon-btn[data-bare] svg {
+  filter: none;
+}
+
+@media (hover: hover) {
+  .icon-btn[data-bare]:hover:not(:disabled) {
+    color: var(--ink);
+  }
+}
+
+/* ---- Panels: a walnut box with brass corners, lined with baize ---- */
+
+.box {
+  --s: 0.22;
+  position: relative;
+  min-width: 0;
+  padding: 18px 16px 20px;
+  border: 14px solid transparent;
+  border-radius: calc(46px * var(--s));
+  border-image: url('/menu/frame.webp') 204 / calc(204px * var(--s)) / calc(40.2px * var(--s)) stretch;
+  background:
+    url('/menu/felt.webp') padding-box,
+    linear-gradient(var(--lining), var(--lining)) padding-box,
+    var(--wood-deep) border-box;
+  background-blend-mode: overlay, normal, normal;
+  color: var(--ink);
+}
+
+@media (min-width: 700px) {
+  .box {
+    --s: 0.29;
+    padding: 24px 26px 28px;
+    border-width: 19px;
+  }
+}
+
+/* Titles inside a box run into a thin line of brass. */
+.box h2,
+.sheet .box-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.box h2::after {
+  content: '';
+  flex: 1;
+  min-width: 18px;
+  height: 2px;
+  border-radius: 1px;
+  background: linear-gradient(to right, var(--brass), color-mix(in oklab, var(--brass) 20%, transparent));
+}
+
+/* ---- Menu pages ---- */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 100dvh;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: env(safe-area-inset-top) calc(10px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom))
+    calc(10px + env(safe-area-inset-left));
+}
+
+.page[data-narrow] {
+  max-width: 640px;
+}
+
+@media (min-width: 700px) {
+  .page {
+    gap: 26px;
+    padding-inline: 24px;
+  }
+}
+
+/* The title of a page is a sign on two chains. */
+.page-head {
+  display: grid;
+  grid-template-columns: minmax(46px, 1fr) minmax(0, auto) minmax(46px, 1fr);
+  align-items: start;
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.page-head h1 {
+  --s: 0.25;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: fit-content;
+  min-width: min(100%, clamp(150px, 52vw, 216px));
+  max-width: 100%;
+  min-height: 56px;
+  margin: 8px auto 0;
+  padding: 2px clamp(6px, 3vw, 24px) 4px;
+  border: 8px solid transparent;
+  border-radius: calc(45px * var(--s));
+  border-image: url('/menu/plank.webp') 98 fill / calc(98px * var(--s)) / calc(36.5px * var(--s)) stretch;
+  background: var(--wood) border-box;
+  color: var(--wood-ink);
+  font-size: clamp(1.125rem, 5.1vw, 1.625rem);
+  text-align: center;
+  text-shadow: var(--carved);
+  transform-origin: 50% -46px;
+  animation: sign-in 620ms cubic-bezier(0.25, 0.9, 0.35, 1) backwards;
+}
+
+.page-head h1::before,
+.page-head h1::after {
+  content: '';
+  position: absolute;
+  bottom: calc(100% + 1px);
+  width: 8px;
+  height: calc(60px + env(safe-area-inset-top));
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='14'%3E%3Cg fill='none' stroke-width='1.9'%3E%3Cellipse cx='4' cy='3.6' rx='2.5' ry='4.3' stroke='%23e3b45b'/%3E%3Cpath d='M4 6.5v7' stroke='%23946422' stroke-width='2.4' stroke-linecap='round'/%3E%3Cellipse cx='4' cy='17.6' rx='2.5' ry='4.3' stroke='%23e3b45b'/%3E%3C/g%3E%3C/svg%3E")
+    0 100% / 8px 14px repeat-y;
+}
+
+.page-head h1::before {
+  left: 16%;
+}
+
+.page-head h1::after {
+  right: 16%;
+}
+
+.page-head h1:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.page-head > .icon-btn,
+.page-tools {
+  margin-top: 13px;
+}
+
+.page-tools {
+  display: flex;
+  justify-self: end;
+  gap: 8px;
+}
+
+@keyframes sign-in {
+  from {
+    transform: translateY(-110%) rotate(-3deg);
+  }
+
+  62% {
+    transform: translateY(0) rotate(1.6deg);
+  }
+
+  82% {
+    transform: rotate(-0.7deg);
+  }
+}
+
+/* A box slides in from below, like a drawer. */
+.page > .box,
+.page > .stack > .box,
+.page > form.box {
+  animation: drawer-in 380ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateY(26px);
+    opacity: 0;
+  }
+}
+
+/* ---- Choices ---- */
+
+.field {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.field > legend,
+.field-label {
+  display: block;
+  margin-bottom: 10px;
+  padding: 0;
+  font: 700 1.0625rem/1.2 var(--display);
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--choice, 88px), 1fr));
+  gap: 9px;
+}
+
+.choice,
+.tile {
+  --s: 0.21;
+  position: relative;
+  display: grid;
+  place-content: center;
+  min-height: 50px;
+  padding: 2px 4px;
+  border: 6px solid transparent;
+  border-radius: calc(37px * var(--s));
+  border-image: url('/menu/tile.webp') 70 fill / calc(70px * var(--s)) / calc(24.2px * var(--s)) stretch;
+  background: var(--wood-deep) border-box;
+  color: var(--wood-ink);
+  font: 700 0.9063rem/1.15 var(--display);
+  text-align: center;
+  text-shadow: var(--carved);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 110ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@media (min-width: 700px) {
+  .choice {
+    font-size: 0.9688rem;
+  }
+}
+
+.choice:active,
+.tile:active {
+  transform: translateY(2px) scale(0.97);
+}
+
+.tile {
+  text-decoration: none;
+}
+
+.choice input {
+  position: absolute;
+  inset: -6px;
+  width: auto;
+  height: auto;
+  margin: 0;
+  opacity: 0;
+  /* The label around it takes the tap. */
+  pointer-events: none;
+}
+
+/* The chosen one is brass. */
+.choice:has(input:checked) {
+  border-image-source: url('/menu/tile-gold.webp');
+  background-color: var(--gold);
+  color: var(--gold-ink);
+  text-shadow: var(--stamped);
+}
+
+.choice:has(input:focus-visible) {
+  outline: 3px solid #ffdf8e;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px rgb(24 10 2 / 0.82);
+}
+
+/* A brass knob in a slot. Green shows behind it when it is on. */
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  padding: 6px 0;
+  cursor: pointer;
+}
+
+.switch span {
+  display: grid;
+  gap: 2px;
+}
+
+.switch strong {
+  font: 700 1.0625rem/1.2 var(--display);
+}
+
+.switch input {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 64px;
+  height: 34px;
+  margin: 0;
+  border: 2px solid #a87629;
+  border-radius: 17px;
+  background: #241208;
+  box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.75);
+  cursor: pointer;
+}
+
+.switch input::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 15px;
+  background: #2e8a55;
+  box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.5);
+  opacity: 0;
+  transition: opacity 140ms ease-out;
+}
+
+.switch input::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 1px;
+  left: 1px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 26%, #fff0c0, #ecbc5e 34%, #b27c2b 72%, #7d5116);
+  box-shadow:
+    0 2px 4px rgb(0 0 0 / 0.65),
+    inset 0 0 0 1.5px rgb(110 68 14 / 0.55);
+  transition: transform 170ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.switch input:checked::before {
+  transform: translateX(30px);
+}
+
+.switch input:checked::after {
+  opacity: 1;
+}
+
+.switch input:focus-visible {
+  box-shadow:
+    inset 0 3px 6px rgb(0 0 0 / 0.75),
+    0 0 0 7px rgb(24 10 2 / 0.82);
+}
+
+/* ---- Fields ---- */
+
+.text-input {
+  width: 100%;
+  min-height: 50px;
+  padding: 10px 14px;
+  border: 2px solid #a87629;
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--paper-ink);
+  box-shadow: inset 0 2px 5px rgb(40 18 0 / 0.35);
+}
+
+:root,
+:root[data-look='light'] {
+  --paper: #fffaec;
+  --paper-ink: #2a1708;
+  --paper-ink-2: #6b4f2e;
+}
+
+:root[data-look='dark'] {
+  --paper: #f3e2bd;
+  --paper-ink: #2a1708;
+  --paper-ink-2: #644725;
+}
+
+.text-input:focus-visible {
+  box-shadow:
+    inset 0 2px 5px rgb(40 18 0 / 0.35),
+    0 0 0 7px rgb(24 10 2 / 0.82);
+}
+
+.text-input::placeholder {
+  color: var(--paper-ink-2);
+  opacity: 1;
+}
+
+textarea.text-input {
+  min-height: 140px;
+  resize: vertical;
+}
+
+.file-input {
+  width: 100%;
+  min-height: 50px;
+  padding: 8px 0;
+}
+
+.file-input::file-selector-button {
+  min-height: 46px;
+  margin-right: 14px;
+  padding: 8px 18px;
+  border: 2px solid var(--brass);
+  border-radius: 9px;
+  background: var(--wood);
+  color: var(--wood-ink);
+  font: 700 1rem/1.15 var(--display);
+  cursor: pointer;
+}
+
+/* A groove filled with brass up to the knob. --at comes from the Slider component. */
+input[type='range'] {
+  appearance: none;
+  width: 100%;
+  height: var(--tap);
+  margin: 0;
+  background: none;
+  cursor: pointer;
+}
+
+input[type='range']::-webkit-slider-runnable-track {
+  height: 14px;
+  border: 2px solid #a87629;
+  border-radius: 7px;
+  background: linear-gradient(to right, #dba74a var(--at, 50%), #241208 var(--at, 50%));
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.55);
+}
+
+input[type='range']::-moz-range-track {
+  height: 10px;
+  border: 2px solid #a87629;
+  border-radius: 7px;
+  background: linear-gradient(to right, #dba74a var(--at, 50%), #241208 var(--at, 50%));
+}
+
+input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 32px;
+  height: 32px;
+  margin-top: -11px;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 26%, #fff0c0, #ecbc5e 34%, #b27c2b 72%, #7d5116);
+  box-shadow:
+    0 2px 5px rgb(0 0 0 / 0.65),
+    inset 0 0 0 1.5px rgb(110 68 14 / 0.55);
+}
+
+input[type='range']::-moz-range-thumb {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 26%, #fff0c0, #ecbc5e 34%, #b27c2b 72%, #7d5116);
+  box-shadow: 0 2px 5px rgb(0 0 0 / 0.65);
+}
+
+input[type='range']:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ---- Panels over the page, and messages ---- */
+
+.sheet {
+  width: min(100% - 16px, 460px);
+  max-width: none;
+  max-height: min(90dvh, 780px);
+  margin: auto auto calc(10px + env(safe-area-inset-bottom));
+  padding: 0;
+  overflow: hidden;
+}
+
+.sheet[open] {
+  display: flex;
+  flex-direction: column;
+  animation: sheet-in 260ms cubic-bezier(0.2, 1.1, 0.35, 1);
+}
+
+.sheet::backdrop {
+  background: rgb(8 5 2 / 0.62);
+  animation: backdrop-in 200ms ease-out;
+}
+
+.sheet-head {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 46px;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 10px 6px;
+}
+
+.sheet-head h2 {
+  display: block;
+  grid-column: 2;
+  font-size: 1.5rem;
+  text-align: center;
+}
+
+.sheet-head h2::after {
+  display: none;
+}
+
+.sheet-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px 16px 20px;
+}
+
+@media (min-width: 700px) {
+  .sheet {
+    margin: auto;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(40px) scale(0.94);
+    opacity: 0;
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Messages come on a brass plate with two screws. */
+.toast {
+  --s: 0.3;
+  position: fixed;
+  z-index: 50;
+  right: 14px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  left: 14px;
+  width: fit-content;
+  max-width: 460px;
+  margin-inline: auto;
+  padding: 8px 26px;
+  border: 6px solid transparent;
+  border-image: url('/menu/nameplate.webp') 50 fill / calc(50px * var(--s)) / calc(27.2px * var(--s)) stretch;
+  border-radius: 6px;
+  background: var(--gold) border-box;
+  color: var(--gold-ink);
+  font: 700 1rem/1.25 var(--display);
+  text-align: center;
+  text-shadow: var(--stamped);
+  animation: toast-in 240ms cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+
+.screws::before,
+.screws::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  margin-top: -5.5px;
+  border-radius: 50%;
+  background:
+    linear-gradient(35deg, transparent 43%, #3a2206 43% 57%, transparent 57%),
+    radial-gradient(circle at 35% 28%, #fff2c4, #cf9b41 55%, #7a4f14);
+  box-shadow: 0 1px 2px rgb(40 18 0 / 0.7);
+}
+
+.screws::before {
+  left: 5px;
+}
+
+.screws::after {
+  right: 5px;
+  rotate: 70deg;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.92);
+  }
+}
+
+/* A list of planks, one under the other. */
+.menu {
+  display: grid;
+  gap: 10px;
+}
+
+.menu .btn {
+  --s: 0.2;
+  justify-content: flex-start;
+  gap: 14px;
+  min-height: 52px;
+  padding: 3px 12px;
+  text-align: left;
+}
+
+.menu .btn svg {
+  color: var(--brass-ink);
+}
+
+.menu hr {
+  width: 100%;
+  height: 2px;
+  margin: 4px 0;
+  border: 0;
+  background: linear-gradient(to right, transparent, var(--brass), transparent);
+}

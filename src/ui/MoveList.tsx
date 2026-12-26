@@ -1,6 +1,6 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { memo, useEffect, useMemo, useRef } from 'react'
 import type { ReactNode } from 'react'
+import { NextIcon, PreviousIcon } from '../menu/icons.tsx'
 import type { PlayedMove } from '../core/index.ts'
 import { IconButton } from './controls.tsx'
 import './move-list.css'
@@ -94,7 +94,7 @@ export const MoveList = memo(function MoveList({
   return (
     <div className="moves">
       <IconButton label="Previous move" disabled={current <= 0} onClick={() => onView(current - 1)}>
-        <ChevronLeft aria-hidden="true" />
+        <PreviousIcon />
       </IconButton>
       {rows.length ? (
         <ol className="moves-list" ref={scroller} aria-label="Moves" tabIndex={-1}>
@@ -110,7 +110,7 @@ export const MoveList = memo(function MoveList({
         <p className="moves-empty muted">{empty}</p>
       )}
       <IconButton label="Next move" disabled={current >= moves.length} onClick={() => onView(current + 1)}>
-        <ChevronRight aria-hidden="true" />
+        <NextIcon />
       </IconButton>
       {!live && (
         <button type="button" className="btn moves-live" data-kind="primary" onClick={() => onView(null)}>

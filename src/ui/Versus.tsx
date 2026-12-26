@@ -1,13 +1,16 @@
 import type { Color } from '../core/index.ts'
 
-/** Two kings facing each other across a rank. The far square stays empty until there is an opponent. */
+const FIGURE: Record<Color, string> = { w: '/menu/king-w.webp', b: '/menu/king-b.webp' }
+
+/** Two kings facing each other. The far one stays in the dark until there is an opponent. */
 export const Versus = ({ mine, theirs }: { mine: Color; theirs: Color | null }) => (
   <div className="versus" aria-hidden="true">
     <span>
-      <i className="pc-still" data-p={`${mine}k`} />
+      <img src={FIGURE[mine]} alt="" draggable={false} />
     </span>
-    <span />
-    <span />
-    <span>{theirs && <i className="pc-still" data-p={`${theirs}k`} />}</span>
+    <b>vs</b>
+    <span data-empty={theirs ? undefined : ''}>
+      <img src={FIGURE[theirs ?? (mine === 'w' ? 'b' : 'w')]} alt="" draggable={false} />
+    </span>
   </div>
 )

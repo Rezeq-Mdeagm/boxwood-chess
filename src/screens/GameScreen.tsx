@@ -1,19 +1,6 @@
-import {
-  ArrowLeft,
-  ChartNoAxesColumn,
-  Copy,
-  Download,
-  Ellipsis,
-  Flag,
-  FlipHorizontal2,
-  Gauge,
-  Handshake,
-  Keyboard,
-  Lightbulb,
-  Plus,
-  Undo2,
-} from 'lucide-react'
+import { Copy, Download, Flag, Gauge, Handshake, Keyboard, Plus } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { BackIcon, FlipIcon, HintIcon, MoreIcon, ReviewIcon, UndoIcon } from '../menu/icons.tsx'
 import { PlayBoard } from '../board/PlayBoard.tsx'
 import type { BoardHandle, Shape } from '../board/types.ts'
 import {
@@ -188,7 +175,7 @@ const Playing = ({ live }: { live: LiveGame }) => {
     <main className="game" data-eval={showEval || undefined}>
       <header className="game-head">
         <IconButton label="Back" onClick={() => goBack('/')}>
-          <ArrowLeft aria-hidden="true" />
+          <BackIcon />
         </IconButton>
         <FitTitle
           title={opening?.name ?? modeName}
@@ -232,7 +219,9 @@ const Playing = ({ live }: { live: LiveGame }) => {
         <ResultPanel
           outcome={live.outcome}
           {...(computer && live.outcome.winner
-            ? { title: live.outcome.winner === live.human ? 'You win' : 'The computer wins' }
+            ? live.outcome.winner === live.human
+              ? { title: 'You win', tone: 'win' as const }
+              : { title: 'The computer wins', tone: 'loss' as const }
             : {})}
         >
           {computer && <LevelNews live={live} next={opponent.nextLevel} />}
@@ -259,16 +248,16 @@ const Playing = ({ live }: { live: LiveGame }) => {
             </Button>
             {moves.length > 0 && (
               <button type="button" className="deck-btn" onClick={() => navigate(`/review/${live.id}`)}>
-                <ChartNoAxesColumn aria-hidden="true" />
+                <ReviewIcon />
                 Review
               </button>
             )}
             <button type="button" className="deck-btn" disabled={!canUndo} onClick={undoMove}>
-              <Undo2 aria-hidden="true" />
+              <UndoIcon />
               Undo
             </button>
             <button type="button" className="deck-btn" onClick={() => setMenuOpen(true)}>
-              <Ellipsis aria-hidden="true" />
+              <MoreIcon />
               More
             </button>
           </div>
@@ -282,19 +271,19 @@ const Playing = ({ live }: { live: LiveGame }) => {
             {opponent.problem && <p className="deck-problem">{opponent.problem}</p>}
             <div className="deck">
               <button type="button" className="deck-btn" disabled={!canUndo} onClick={undoMove}>
-                <Undo2 aria-hidden="true" />
+                <UndoIcon />
                 Undo
               </button>
               <button type="button" className="deck-btn" disabled={!myTurn || hint?.step === 2} onClick={() => void askHint()}>
-                <Lightbulb aria-hidden="true" />
+                <HintIcon />
                 {hint?.step === 1 ? 'Show where' : 'Hint'}
               </button>
               <button type="button" className="deck-btn" onClick={flipBoard}>
-                <FlipHorizontal2 aria-hidden="true" />
+                <FlipIcon />
                 Flip
               </button>
               <button type="button" className="deck-btn" onClick={() => setMenuOpen(true)}>
-                <Ellipsis aria-hidden="true" />
+                <MoreIcon />
                 More
               </button>
             </div>
@@ -412,7 +401,7 @@ const GameMenu = ({
             </Button>
             {!computer && (
               <Button kind="quiet" onClick={() => useSettings.getState().set({ turnBoard: !turnBoard })}>
-                <FlipHorizontal2 aria-hidden="true" />
+                <FlipIcon />
                 {turnBoard ? 'Stop turning the board' : 'Turn the board after each move'}
               </Button>
             )}

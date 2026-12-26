@@ -1,18 +1,7 @@
-import {
-  ArrowLeft,
-  ChartNoAxesColumn,
-  Copy,
-  Download,
-  Ellipsis,
-  Flag,
-  FlipHorizontal2,
-  Handshake,
-  Keyboard,
-  MessageCircle,
-  Plus,
-} from 'lucide-react'
+import { Copy, Download, Flag, Handshake, Keyboard, MessageCircle, Plus } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
+import { BackIcon, FlipIcon, MoreIcon, ReviewIcon } from '../menu/icons.tsx'
 import { PlayBoard } from '../board/PlayBoard.tsx'
 import {
   MESSAGES,
@@ -159,7 +148,7 @@ export const OnlineGame = ({ view }: { view: OnlineView }) => {
     <main className="game" data-online="">
       <header className="game-head">
         <IconButton label="Back" onClick={() => goBack('/')}>
-          <ArrowLeft aria-hidden="true" />
+          <BackIcon />
         </IconButton>
         <FitTitle
           title={offline ? "Can't reach the server. Trying again." : (opening?.name ?? kind)}
@@ -192,7 +181,11 @@ export const OnlineGame = ({ view }: { view: OnlineView }) => {
       {outcome && (
         <ResultPanel
           outcome={outcome}
-          {...(outcome.winner ? { title: outcome.winner === me ? 'You win' : `${theirName} wins` } : {})}
+          {...(outcome.winner
+            ? outcome.winner === me
+              ? { title: 'You win', tone: 'win' as const }
+              : { title: `${theirName} wins`, tone: 'loss' as const }
+            : {})}
         >
           {!canRematch && row.reason !== 'aborted' && <p>{theirName} has left Boxwood.</p>}
         </ResultPanel>
@@ -222,7 +215,7 @@ export const OnlineGame = ({ view }: { view: OnlineView }) => {
             )}
             {started && (
               <button type="button" className="deck-btn" onClick={() => navigate(`/review/${row.id}`)}>
-                <ChartNoAxesColumn aria-hidden="true" />
+                <ReviewIcon />
                 Review
               </button>
             )}
@@ -233,7 +226,7 @@ export const OnlineGame = ({ view }: { view: OnlineView }) => {
               </button>
             )}
             <button type="button" className="deck-btn" onClick={() => setSheet('menu')}>
-              <Ellipsis aria-hidden="true" />
+              <MoreIcon />
               More
             </button>
           </div>
@@ -277,7 +270,7 @@ export const OnlineGame = ({ view }: { view: OnlineView }) => {
                 Say
               </button>
               <button type="button" className="deck-btn" onClick={() => setSheet('menu')}>
-                <Ellipsis aria-hidden="true" />
+                <MoreIcon />
                 More
               </button>
             </div>
@@ -382,7 +375,7 @@ const OnlineMenu = ({
     <Sheet title="Game" open={open} onClose={onClose}>
       <div className="menu">
         <Button kind="quiet" onClick={act(onFlip)}>
-          <FlipHorizontal2 aria-hidden="true" />
+          <FlipIcon />
           Flip the board
         </Button>
         {active && (

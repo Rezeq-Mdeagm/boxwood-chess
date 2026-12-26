@@ -1,9 +1,10 @@
-import { Plus, Settings2, Trash2 } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { controlLabel } from '../core/index.ts'
 import type { Outcome } from '../core/index.ts'
 import { LEVELS } from '../engine/levels.ts'
 import { hasServer, hasSession } from '../online/client.ts'
+import { SettingsIcon } from '../menu/icons.tsx'
 import { loadIdentity, useIdentity } from '../online/identity.ts'
 import { currentStreak, usePuzzles } from '../puzzles/puzzle-store.ts'
 import { Link, navigate } from '../router.tsx'
@@ -12,7 +13,8 @@ import { deleteFromArchive, listArchive, onArchiveChange } from '../state/archiv
 import type { SavedGame } from '../state/archive.ts'
 import { resumeGame } from '../state/game-store.ts'
 import { emptyRecord, useStats } from '../state/stats.ts'
-import { Button, IconButton, PageHead } from '../ui/controls.tsx'
+import { Box, Button, IconButton, PageHead } from '../ui/controls.tsx'
+import { Medal } from '../ui/Medal.tsx'
 import { RatingGraph } from '../ui/RatingGraph.tsx'
 import { AccountPanel } from './AccountPanel.tsx'
 import './people.css'
@@ -53,11 +55,11 @@ export const Profile = () => {
     <main className="page">
       <PageHead title="Profile">
         <Link className="icon-btn" to="/settings" aria-label="Settings" title="Settings">
-          <Settings2 aria-hidden="true" />
+          <SettingsIcon />
         </Link>
       </PageHead>
       <div className="profile">
-        <div className="profile-side">
+        <Box className="profile-side">
           <AccountPanel />
           <dl className="facts">
             <Fact name="Online rating" value={onlineRating ?? '–'} note={onlineRating ? `${me?.ratedGames ?? online.length} rated` : 'Play a quick match'} />
@@ -70,7 +72,7 @@ export const Profile = () => {
           {online.length < 2 && puzzles.history.length < 2 && (
             <p className="muted">Your rating graphs start after two quick matches or two rated puzzles.</p>
           )}
-        </div>
+        </Box>
         <div className="profile-main">
           <LevelResults />
           <Games games={games} />
@@ -84,7 +86,7 @@ const Fact = ({ name, value, note }: { name: string; value: number | string; not
   <div>
     <dt>{name}</dt>
     <dd>
-      <b>{value}</b>
+      <Medal value={value} />
       <span>{note}</span>
     </dd>
   </div>
@@ -93,7 +95,7 @@ const Fact = ({ name, value, note }: { name: string; value: number | string; not
 const LevelResults = () => {
   const records = useStats((state) => state.levels)
   return (
-    <section aria-labelledby="levels-title">
+    <section className="box" aria-labelledby="levels-title">
       <h2 id="levels-title">Against the computer</h2>
       <table className="results">
         <thead>
@@ -112,6 +114,7 @@ const LevelResults = () => {
             return (
               <tr key={level.id} data-none={!played || undefined}>
                 <th scope="row">
+                  <img src={`/menu/level-${level.id}.webp`} width={480} height={655} alt="" loading="lazy" />
                   <span>{level.id}</span> {level.name}
                 </th>
                 <td>{record.win}</td>
@@ -164,7 +167,7 @@ const Games = ({ games }: { games: SavedGame[] | null }) => {
     else navigate(`/review/${game.id}`)
   }
   return (
-    <section aria-labelledby="games-title">
+    <section className="box" aria-labelledby="games-title">
       <div className="games-head">
         <h2 id="games-title">Saved games</h2>
         <Button onClick={() => navigate('/import')}>
@@ -209,7 +212,7 @@ const Games = ({ games }: { games: SavedGame[] | null }) => {
                   Delete?
                 </Button>
               ) : (
-                <IconButton label={`Delete the game against ${rival}`} onClick={() => setAsked(game.id)}>
+                <IconButton bare label={`Delete the game against ${rival}`} onClick={() => setAsked(game.id)}>
                   <Trash2 aria-hidden="true" size={20} />
                 </IconButton>
               )}

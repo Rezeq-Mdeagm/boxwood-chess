@@ -124,6 +124,17 @@ export const loadThemes = (theme: unknown, saved: unknown): void => {
   if (theme) applyTheme(cleanTheme(theme))
 }
 
+/** Whether the dark look is on right now, for the pictures that come in a day and a night version. */
+export const useDark = create<{ dark: boolean }>(() => ({
+  dark: typeof document !== 'undefined' && document.documentElement.dataset['look'] === 'dark',
+}))
+
+/** Gives the browser's own bars the color at the top of the page. */
+export const tintBrowser = (): void => {
+  const color = getComputedStyle(document.documentElement).backgroundColor
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color)
+}
+
 /** Writes the look to the page. Every board and screen reads its colors from here. */
 export const applyLook = (): void => {
   const root = document.documentElement
@@ -133,7 +144,8 @@ export const applyLook = (): void => {
   const { look } = useSettings.getState()
   const dark = look === 'dark' || (look === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)
   root.dataset['look'] = dark ? 'dark' : 'light'
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(root).backgroundColor)
+  if (useDark.getState().dark !== dark) useDark.setState({ dark })
+  tintBrowser()
 }
 
 export const watchLook = (): void => {

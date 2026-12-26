@@ -1,0 +1,42 @@
+.medal {
+  --size: 58px;
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  justify-items: center;
+  gap: 2px;
+}
+
+.medal b {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--gold-ink);
+  font: 700 calc(var(--size) * 0.4) / 1 var(--display);
+  text-shadow: var(--stamped);
+}
+
+.medal b::before {
+  content: '';
+  position: absolute;
+  inset: -10.05%;
+  z-index: -1;
+  background: url('/menu/medal.webp') center / 100% 100%;
+}
+
+.medal[data-long] b {
+  font-size: calc(var(--size) * 0.275);
+}
+
+.medal small {
+  font: 700 0.75rem/1.1 var(--ui);
+}
+
+.medal[data-size='large'] {
+  --size: 168px;
+}

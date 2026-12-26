@@ -1,5 +1,6 @@
 import { Component, Suspense, lazy, useEffect } from 'react'
 import type { ComponentType, ReactNode } from 'react'
+import { Room } from './menu/Room.tsx'
 import { startOffline } from './offline.ts'
 import { navigate, usePath } from './router.tsx'
 import { Home } from './screens/Home.tsx'
@@ -85,7 +86,7 @@ class Boundary extends Component<{ path: string; children: ReactNode }, { failed
     return (
       <main className="page" data-narrow="">
         <div className="loading">
-          <div className="stack" style={{ textAlign: 'center' }}>
+          <div className="stack box" style={{ textAlign: 'center' }}>
             <h1>This page didn't load</h1>
             <p>Check your connection, then reload. Your games are saved on this device.</p>
             <button type="button" className="btn" data-kind="primary" onClick={() => location.reload()}>
@@ -112,7 +113,7 @@ const Announcer = () => {
 const Toast = () => {
   const toast = useToasts((state) => state.toast)
   return toast ? (
-    <div className="toast" key={toast.id} aria-hidden="true">
+    <div className="toast screws" key={toast.id} aria-hidden="true">
       {toast.text}
     </div>
   ) : null
@@ -139,6 +140,7 @@ export const App = () => {
 
   return (
     <Boundary path={path}>
+      <Room path={path} />
       <Suspense fallback={<div className="loading" role="status" aria-label="Loading" />}>
         <Screen />
       </Suspense>

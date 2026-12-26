@@ -1,4 +1,5 @@
-import { Palette, SwitchCamera } from 'lucide-react'
+import { SwitchCamera } from 'lucide-react'
+import { BoardIcon } from '../menu/icons.tsx'
 import { loadBoard3D } from '../board/PlayBoard.tsx'
 import { navigate } from '../router.tsx'
 import { useSettings } from '../state/settings.ts'
@@ -36,7 +37,7 @@ export const BoardTools = ({ palette = true }: { palette?: boolean }) => {
       </button>
       {palette && (
         <IconButton label="Board and pieces" onClick={() => navigate('/board')}>
-          <Palette aria-hidden="true" />
+          <BoardIcon />
         </IconButton>
       )}
     </>

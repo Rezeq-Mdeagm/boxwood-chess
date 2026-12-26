@@ -1,11 +1,11 @@
-import { ChevronRight } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { NextIcon } from '../menu/icons.tsx'
 import { downloadAll, savedShare } from '../puzzles/library.ts'
 import { Link } from '../router.tsx'
 import { playSound } from '../sound/play.ts'
 import { useSettings } from '../state/settings.ts'
 import type { Look, Pace } from '../state/settings.ts'
-import { Button, Choices, ConfirmButton, PageHead, Switch } from '../ui/controls.tsx'
+import { Box, Button, Choices, ConfirmButton, PageHead, Slider, Switch } from '../ui/controls.tsx'
 import { NameField } from '../ui/NameField.tsx'
 import './people.css'
 import './profile.css'
@@ -25,31 +25,27 @@ export const Settings = () => {
   const { set } = settings
   const canVibrate = typeof navigator.vibrate === 'function'
   return (
-    <main className="page" data-narrow="">
+    <main className="page">
       <PageHead title="Settings" />
       <div className="settings">
-        <section>
-          <NameField note="Other players see this name." />
-        </section>
-        <section aria-labelledby="set-look">
+        <Box role="group" aria-labelledby="set-look">
           <h2 id="set-look">Look</h2>
           <Choices legend="Light or dark" options={LOOKS} value={settings.look} onChange={(look) => set({ look })} />
           <Switch label="3D board" note="You can also switch during a game" checked={settings.view3d} onChange={(view3d) => set({ view3d })} />
-          <Link className="settings-link" to="/board">
+          <Link className="btn settings-link" to="/board">
             Board, pieces and colors
-            <ChevronRight aria-hidden="true" />
+            <NextIcon />
           </Link>
-        </section>
-        <section aria-labelledby="set-sound">
+        </Box>
+        <Box role="group" aria-labelledby="set-sound">
           <h2 id="set-sound">Sound</h2>
           <Switch label="Sounds" checked={!settings.muted} onChange={(on) => set({ muted: !on })} />
           <div className="field">
             <label className="field-label" htmlFor="volume">
               Volume
             </label>
-            <input
+            <Slider
               id="volume"
-              type="range"
               min={0}
               max={100}
               value={Math.round(settings.volume * 100)}
@@ -63,8 +59,8 @@ export const Settings = () => {
           {canVibrate && (
             <Switch label="Vibration" note="A light tap with each move" checked={settings.vibration} onChange={(vibration) => set({ vibration })} />
           )}
-        </section>
-        <section aria-labelledby="set-play">
+        </Box>
+        <Box role="group" aria-labelledby="set-play">
           <h2 id="set-play">During a game</h2>
           <Choices legend="Pace of the computer" options={PACES} value={settings.pace} onChange={(pace) => set({ pace })} />
           <Switch
@@ -79,18 +75,19 @@ export const Settings = () => {
             checked={settings.turnBoard}
             onChange={(turnBoard) => set({ turnBoard })}
           />
-        </section>
+        </Box>
         <Offline />
-        <section aria-labelledby="set-about">
-          <h2 id="set-about">About</h2>
-          <Link className="settings-link" to="/credits">
+        <Box role="group" aria-labelledby="set-about">
+          <h2 id="set-about">You and this device</h2>
+          <NameField note="Other players see this name." />
+          <Link className="btn settings-link" to="/credits">
             Credits and licenses
-            <ChevronRight aria-hidden="true" />
+            <NextIcon />
           </Link>
           <ConfirmButton confirm="Erase games, puzzles and settings here? Tap again" onConfirm={() => void eraseAll()}>
             Erase everything on this device
           </ConfirmButton>
-        </section>
+        </Box>
       </div>
     </main>
   )
@@ -115,7 +112,7 @@ const Offline = () => {
   }
   if (share === null) return null
   return (
-    <section aria-labelledby="set-offline">
+    <Box role="group" aria-labelledby="set-offline">
       <h2 id="set-offline">Without internet</h2>
       <p className="muted">
         Games against the computer and on this device work offline. So do the puzzles that are saved here.
@@ -137,7 +134,7 @@ const Offline = () => {
           {problem}
         </p>
       )}
-    </section>
+    </Box>
   )
 }
 

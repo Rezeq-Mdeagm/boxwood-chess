@@ -3,11 +3,15 @@
 
 .game {
   --side-pad: 0px;
-  --head: 48px;
+  --head: 50px;
   --bar: 46px;
   --strip: 44px;
-  --deck: 60px;
+  /* The shelf at the bottom reaches down behind a home bar. */
+  --deck: calc(64px + env(safe-area-inset-bottom));
+  --safe-y: env(safe-area-inset-top);
   --eval: 0px;
+  --shade: rgb(30 22 8 / 0.2);
+  isolation: isolate;
   --board-size: min(
     100vw - var(--side-pad) * 2,
     100dvh - var(--head) - var(--bar) * 2 - var(--strip) - var(--deck) - var(--eval) - var(--safe-y)
@@ -24,8 +28,18 @@
     'moves' var(--strip)
     'deck' var(--deck) / 100%;
   height: 100dvh;
-  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  padding: env(safe-area-inset-top) 0 0;
   overflow: hidden;
+  /* The board lies on a table covered in baize. */
+  background:
+    radial-gradient(130% 80% at 50% 42%, transparent 46%, var(--shade)),
+    url('/menu/felt.webp'),
+    var(--bg);
+  background-blend-mode: normal, overlay, normal;
+}
+
+:root[data-look='dark'] .game {
+  --shade: rgb(0 0 0 / 0.46);
 }
 
 .game[data-eval] {
@@ -36,8 +50,14 @@
   grid-area: head;
   display: flex;
   align-items: center;
+  gap: 6px;
   min-width: 0;
-  padding: 0 4px;
+  padding: 0 7px;
+}
+
+.game-head .icon-btn {
+  width: 44px;
+  height: 44px;
 }
 
 .game-title {
@@ -109,12 +129,18 @@
   height: 100%;
 }
 
+/* A wooden shelf for the controls. */
 .game-deck {
   grid-area: deck;
+  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 0;
-  padding: 0 6px 4px;
+  padding: 0 6px env(safe-area-inset-bottom);
+  border-top: 9px solid transparent;
+  border-image: url('/menu/shelf.webp') 84 0 0 0 fill / 15px 0 0 0 stretch;
+  background: var(--wood) border-box;
+  color: var(--wood-ink);
 }
 
 .deck {
@@ -129,42 +155,54 @@
   justify-items: center;
   align-content: center;
   gap: 3px;
+  min-width: 46px;
   max-width: 110px;
   min-height: 54px;
-  padding: 4px 2px;
+  padding: 3px 2px 5px;
   border: 0;
-  border-radius: var(--round);
+  border-radius: 9px;
   background: none;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  line-height: 1.1;
+  color: var(--wood-ink);
+  font: 700 0.8125rem/1.1 var(--display);
+  text-shadow: var(--carved);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  transition: transform 110ms cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 
-.deck-btn:hover:not(:disabled) {
-  background: color-mix(in oklab, var(--ink) 9%, transparent);
+.deck-btn svg {
+  width: 23px;
+  height: 23px;
+  color: var(--brass-ink);
+  stroke-width: 2.6;
+  filter: drop-shadow(0 1px 1px rgb(20 8 0 / 0.9));
+}
+
+@media (hover: hover) {
+  .deck-btn:hover:not(:disabled) {
+    background: rgb(255 214 140 / 0.16);
+  }
 }
 
 .deck-btn:active:not(:disabled) {
-  background: color-mix(in oklab, var(--ink) 16%, transparent);
+  transform: translateY(2px) scale(0.94);
 }
 
 .deck-btn:disabled {
-  opacity: 0.4;
+  opacity: 0.45;
   cursor: default;
 }
 
 .deck-problem {
   padding: 0 10px 4px;
-  color: var(--bad);
+  color: #ffc4b8;
   font-weight: 600;
   text-align: center;
 }
 
 .type-problem {
   flex-basis: 100%;
-  color: var(--bad);
+  color: #ffc4b8;
   font-size: 0.875rem;
   font-weight: 600;
 }
@@ -207,33 +245,109 @@
    and nothing on the screen moves. Shorter screens show it in place of the title. */
 .game-result {
   grid-area: result;
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
   min-height: 0;
-  padding: 0 16px;
+  padding: 0 168px 0 18px;
+  overflow: hidden;
 }
 
 .game-result:focus {
   outline: none;
+  box-shadow: none;
 }
 
 .game-result h2 {
-  font-size: 1.5rem;
+  position: relative;
+  z-index: 1;
+  font-size: clamp(1.625rem, 8vw, 2.25rem);
+  line-height: 1;
+  transform-origin: 0 60%;
+  animation: result-in 520ms cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+}
+
+@keyframes result-in {
+  from {
+    transform: scale(0.5);
+    opacity: 0;
+  }
 }
 
 .game-result p {
+  position: relative;
+  z-index: 1;
   color: var(--ink-2);
   font-size: 0.9375rem;
   line-height: 1.3;
 }
 
+/* The winner's king, and the one that fell. */
+.result-art {
+  position: absolute;
+  right: 10px;
+  bottom: 4px;
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  width: 156px;
+  height: min(100% - 8px, 132px);
+}
+
+.result-art img {
+  position: relative;
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+  animation: art-in 560ms cubic-bezier(0.2, 1.3, 0.4, 1) 90ms backwards;
+}
+
+@keyframes art-in {
+  from {
+    transform: translateY(26px) scale(0.8);
+    opacity: 0;
+  }
+}
+
+/* Light behind a win. */
+.game-result[data-tone='win'] .result-art::before {
+  content: '';
+  grid-area: 1 / 1;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgb(255 212 120 / 0.62) 0 8deg, transparent 8deg 20deg);
+  mask: radial-gradient(closest-side, #000 12%, transparent);
+  animation:
+    rays-in 700ms ease-out backwards,
+    rays 26s linear infinite;
+}
+
+:root[data-look='light'] .game-result[data-tone='win'] .result-art::before {
+  background: repeating-conic-gradient(rgb(214 145 20 / 0.5) 0 8deg, transparent 8deg 20deg);
+}
+
+@keyframes rays {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes rays-in {
+  from {
+    opacity: 0;
+  }
+}
+
 .deck .btn {
   flex: 1 1 auto;
   min-height: 48px;
-  padding: 6px 10px;
+  padding: 2px 8px;
   align-self: center;
   white-space: nowrap;
 }
@@ -243,9 +357,9 @@
 }
 
 .deck[data-over] {
-  gap: 4px;
+  gap: 2px;
   height: 100%;
-  padding: 0 6px;
+  padding: 0 4px;
 }
 
 .deck[data-over] .deck-btn {
@@ -262,14 +376,20 @@
     z-index: 1;
     grid-area: head;
     /* Room for one button on the left and two on the right. */
-    margin: 0 94px 0 48px;
+    margin: 0 106px 0 56px;
     padding: 0 4px;
-    background: var(--bg);
+    background: url('/menu/felt.webp'), var(--bg);
+    background-blend-mode: overlay;
+  }
+
+  .result-art {
+    display: none;
   }
 
   .game-result h2 {
     overflow: hidden;
-    font-size: 1.0625rem;
+    font-size: 1.125rem;
+    line-height: 1.2;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -307,10 +427,10 @@
 /* A short screen keeps the board big by moving the title next to the opponent. */
 @media (orientation: portrait) and (max-height: 610px) {
   .game {
-    --head: 44px;
+    --head: 46px;
     --bar: 40px;
     --strip: 44px;
-    --deck: 54px;
+    --deck: calc(58px + env(safe-area-inset-bottom));
   }
 
   .game .clock {
@@ -318,20 +438,32 @@
   }
 
   .deck-btn {
-    min-height: 50px;
+    min-height: 48px;
   }
 }
 
 /* Messages cover the move list for a moment, never the buttons under it. */
 .game ~ .toast {
-  bottom: calc(62px + env(safe-area-inset-bottom));
+  --s: 0.22;
+  bottom: calc(69px + env(safe-area-inset-bottom));
+  padding: 1px 22px 2px;
+  border-width: 5px;
+}
+
+@media (orientation: portrait) and (max-height: 610px) {
+  .game ~ .toast {
+    bottom: calc(63px + env(safe-area-inset-bottom));
+  }
 }
 
 @media (min-width: 560px) and (orientation: landscape), (min-width: 900px) {
   .game,
   .game ~ .toast {
     --pad: clamp(6px, 2.2vmin, 28px);
-    --panel: clamp(232px, 32vw, 380px);
+    --panel: clamp(248px, 33vw, 410px);
+    /* The frame of the side panel, and some air inside it. */
+    --in: clamp(20px, 2.4vw, 34px);
+    --safe-y: calc(env(safe-area-inset-top) + env(safe-area-inset-bottom));
     --eval: 0px;
     --board-size: min(100dvh - var(--pad) * 2 - var(--safe-y), 100vw - var(--panel) - var(--pad) * 3 - var(--eval));
     --used: calc(var(--board-size) + var(--panel) + var(--pad));
@@ -371,30 +503,85 @@
     margin-right: 0;
   }
 
+  .game > :not(.game-board, .game-eval, .sheet) {
+    margin-inline: var(--in);
+  }
+
   .game:not([data-eval]) > :not(.game-board, .game-eval, .sheet) {
+    margin-left: calc(var(--pad) + var(--in));
+  }
+
+  .game::after {
+    content: '';
+    grid-area: 1 / 3 / -1 / 4;
+    z-index: -1;
+    border: 19px solid transparent;
+    border-radius: 13px;
+    border-image: url('/menu/frame.webp') 204 / 59px / 11.7px stretch;
+    background:
+      url('/menu/felt.webp') padding-box,
+      linear-gradient(var(--lining), var(--lining)) padding-box,
+      var(--wood-deep) border-box;
+    background-blend-mode: overlay, normal, normal;
+  }
+
+  .game:not([data-eval])::after {
     margin-left: var(--pad);
+  }
+
+  .game .game-head {
+    margin-top: calc(var(--in) - 6px);
+  }
+
+  .game .game-bottom,
+  .game:is(.puzzle, .explore, .review) .game-deck {
+    margin-bottom: calc(var(--in) - 6px);
   }
 
   .game-board {
     align-self: center;
   }
 
+  .game-head {
+    padding: 0;
+  }
+
   .game-top,
   .game-bottom {
-    padding: 6px 4px;
+    padding: 6px 0;
   }
 
   .game-deck {
-    padding: 4px 0;
+    margin-block: 8px;
+    padding: 1px 4px;
+    border: 6px solid transparent;
+    border-radius: 10px;
+    border-image: url('/menu/plank.webp') 98 fill / 21.5px / 8px stretch;
   }
 
   .game-result {
-    padding: 14px 4px 6px;
+    display: block;
+    padding: 4px 0 6px;
+    text-align: center;
+  }
+
+  .game-result h2 {
+    transform-origin: 50% 60%;
+  }
+
+  .result-art {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    width: 100%;
+    height: clamp(0px, 24dvh - 60px, 150px);
+    margin-bottom: 8px;
+    overflow: hidden;
   }
 
   .deck[data-over] {
     height: auto;
-    padding: 4px 0;
+    padding: 0;
   }
 
   .game .clock {
@@ -402,7 +589,7 @@
   }
 
   .game-moves {
-    border-block: 1px solid var(--line);
+    border-block: 2px solid color-mix(in oklab, var(--brass) 55%, transparent);
   }
 
   /* Messages appear over the move list, never over the board, a clock or a button. */
@@ -417,8 +604,7 @@
   /* Menus open over the side panel, next to the button that opens them. */
   .game > .sheet {
     width: max(var(--panel), 320px);
-    margin: auto calc((100vw - var(--used)) / 2) var(--pad) auto;
-    border-radius: 18px;
+    margin: auto calc((100vw - var(--used)) / 2) auto auto;
   }
 
   .type-move {
@@ -431,8 +617,35 @@
 
 /* A phone on its side has no room for the typed-move box unless it is asked for. */
 @media (orientation: landscape) and (max-height: 520px) {
-  .game {
+  .game,
+  .game ~ .toast {
     --pad: 6px;
+    --in: 18px;
+    /* The board is as tall as the screen, and the panel takes what is left beside it. */
+    --panel: clamp(248px, calc(100vw - 100dvh - 26px), 400px);
+  }
+
+  .game::after {
+    border-width: 13px;
+    border-image-width: 41px;
+    border-image-outset: 8px;
+  }
+
+  .game .game-head {
+    margin-top: 14px;
+  }
+
+  .game .game-bottom,
+  .game:is(.puzzle, .explore, .review) .game-deck {
+    margin-bottom: 14px;
+  }
+
+  .game-deck {
+    margin-block: 3px;
+  }
+
+  .result-art {
+    display: none;
   }
 
   .type-move:not([data-open]) {
@@ -445,7 +658,7 @@
   }
 
   .deck-btn {
-    min-height: 46px;
+    min-height: 44px;
     font-size: 0.75rem;
   }
 
@@ -464,5 +677,17 @@
   .deck-btn svg {
     width: 20px;
     height: 20px;
+  }
+}
+
+/* The smallest phones, on their side: every pixel goes to the title. */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 700px) {
+  .game,
+  .game ~ .toast {
+    --in: 14px;
+  }
+
+  .game-head {
+    gap: 2px;
   }
 }

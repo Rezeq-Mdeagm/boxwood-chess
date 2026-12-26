@@ -1,188 +1,311 @@
-/* The home screen is a piece of chessboard in the player's own colors.
-   Pieces stand on the light squares and words sit on the dark ones.
-   Upright, each mode is a rank of two squares. Wide, each mode is a file. */
+/* The title screen. The table is behind it, the planks are in thumb reach,
+   and the tokens for your own things stand on a shelf at the bottom. */
 
-.home {
-  --unit: min(50vw, calc((100dvh - 128px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 3), 300px);
+.title {
+  --side: 18px;
   display: grid;
-  grid-template-rows: auto auto auto;
-  align-content: center;
-  justify-content: center;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
   min-height: 100dvh;
-  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
-}
-
-.home-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 60px;
-  padding: 0 6px 0 16px;
-}
-
-.home-head h1 {
-  font-size: 1.75rem;
-}
-
-.home-head nav {
-  display: flex;
-}
-
-.home-board {
-  position: relative;
-  display: grid;
-  grid-template-rows: repeat(3, var(--unit));
-  width: calc(var(--unit) * 2);
+  padding-top: calc(10px + env(safe-area-inset-top));
   overflow: hidden;
 }
 
-.home-grain {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  width: calc(var(--unit) * 8);
-  height: calc(var(--unit) * 8);
-  background: var(--sq-texture);
-  pointer-events: none;
+.title-logo {
+  justify-self: center;
+  width: min(88vw, 430px, 64dvh);
+  animation: logo-in 700ms cubic-bezier(0.25, 1.15, 0.4, 1) backwards;
+}
+
+.title-logo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@keyframes logo-in {
+  from {
+    transform: translateY(-34px) scale(1.05);
+  }
+}
+
+.title-menu {
+  grid-row: 3;
+  display: grid;
+  gap: 13px;
+  width: min(100%, 470px);
+  margin: 0 auto;
+  padding: 18px var(--side) 16px;
 }
 
 .mode {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  text-decoration: none;
-  -webkit-tap-highlight-color: transparent;
+  --rise: 30px;
+  min-height: clamp(68px, 9.6dvh, 88px);
 }
 
+.mode[data-mode='computer'] {
+  --rise: 22px;
+}
+
+/* The piece stands on the lower edge of its plank and is taller than it. */
 .mode-art {
   position: relative;
-  z-index: 2;
-  display: block;
-  background: var(--sq-light);
+  flex: none;
+  align-self: stretch;
+  width: 86px;
 }
 
-.mode-text {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 6px;
-  padding: clamp(10px, calc(var(--unit) * 0.075), 20px);
-  background: var(--sq-dark);
-  color: var(--ink-on-dark);
-}
-
-.mode-art,
-.mode-text {
-  z-index: 0;
-}
-
-.mode-art .pc-still,
-.mode-text > * {
-  position: relative;
-  z-index: 2;
-}
-
-.mode-text strong {
-  font: 700 clamp(1.25rem, calc(var(--unit) * 0.138), 2.125rem) / 1.02 var(--display);
-  letter-spacing: -0.015em;
-}
-
-.mode-text span {
-  font-size: clamp(0.8125rem, calc(var(--unit) * 0.068), 1.0625rem);
-  line-height: 1.3;
-}
-
-.mode:nth-of-type(even) .mode-text {
-  order: -1;
-}
-
-.mode-art .pc-still {
+.mode-art img {
   position: absolute;
-  inset: 4% 4% 3%;
+  bottom: -5px;
+  left: 50%;
   width: auto;
-  height: auto;
-  background-size: contain;
-  background-position: center bottom;
-  transition: transform 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  height: calc(100% + var(--rise));
+  translate: -50% 0;
+  transform-origin: 50% 96%;
+  transition: transform 260ms cubic-bezier(0.3, 1.9, 0.5, 1);
 }
 
-.mode-art [data-p='wn'] {
-  background-image: var(--pl-wn);
-}
-
-.mode-art [data-p='wk'] {
-  background-image: var(--pl-wk);
-}
-
-.mode-art [data-p='bk'] {
-  background-image: var(--pl-bk);
-}
-
-.mode-art [data-p='bq'] {
-  background-image: var(--pl-bq);
-}
-
-.mode-art .pc-still:nth-child(1):nth-last-child(2) {
-  inset: 4% 26% 3% -6%;
-}
-
-.mode-art .pc-still:nth-child(2) {
-  inset: 14% -4% -2% 34%;
-}
-
-.mode:focus-visible {
-  z-index: 3;
-  outline: 4px solid var(--ink);
-  outline-offset: -4px;
-  border-radius: 0;
+.mode:active .mode-art img {
+  transform: translateY(3px) scaleY(0.95);
 }
 
 @media (hover: hover) {
-  .mode:hover .mode-art .pc-still {
-    transform: translateY(-3.5%);
+  .mode:hover .mode-art img {
+    transform: translateY(-7px) rotate(-5deg) scale(1.07);
   }
 }
 
-.continue {
+.mode:focus-visible .mode-art img {
+  transform: translateY(-7px) rotate(-5deg) scale(1.07);
+}
+
+.resume {
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 0 12px;
+  min-height: 60px;
+  padding: 2px 44px 4px 12px;
+}
+
+.resume strong {
+  font: 700 1.1875rem/1.15 var(--display);
+}
+
+.resume span {
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+
+.resume svg {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  margin-top: -12px;
+}
+
+/* ---- The shelf ---- */
+
+.dock {
+  position: relative;
+  grid-row: 4;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 52px;
-  margin-top: 8px;
-  padding: 10px 16px;
+  justify-content: center;
+  gap: clamp(10px, 7vw, 40px);
+  padding: 0 10px calc(6px + env(safe-area-inset-bottom));
+  border-top: 16px solid transparent;
+  border-image: url('/menu/shelf.webp') 84 0 0 0 fill / 22px 0 0 0 stretch;
+  background: var(--wood) border-box;
+}
+
+.dock-item {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  min-width: 76px;
+  margin-top: -22px;
+  color: var(--wood-ink);
+  font: 700 0.8438rem/1.2 var(--display);
   text-decoration: none;
+  text-shadow: var(--carved);
+  -webkit-tap-highlight-color: transparent;
 }
 
-.continue strong {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
+.dock-item .icon-btn {
+  width: 56px;
+  height: 56px;
 }
 
-@media (min-width: 700px) and (min-aspect-ratio: 1 / 1), (orientation: landscape) and (min-width: 560px) {
-  .home {
-    --unit: min(calc((100vw - 48px) / 3), calc((100dvh - 132px) / 2), 360px);
+.dock-item .icon-btn svg {
+  width: 27px;
+  height: 27px;
+}
+
+.dock-item:active .icon-btn {
+  transform: scale(0.93);
+}
+
+@media (hover: hover) {
+  .dock-item:hover .icon-btn {
+    color: #fff3cf;
+    transform: translateY(-4px);
+  }
+}
+
+.dock-item:focus-visible {
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+
+/* ---- Wide: the menu on the left, the pieces on the right ---- */
+
+@media (min-aspect-ratio: 1/1) {
+  .title {
+    --side: 0px;
+    grid-template-rows: minmax(0, 1fr) auto auto auto minmax(0, 1.25fr);
+    justify-items: start;
+    padding: 12px clamp(20px, 6.5vw, 120px);
   }
 
-  .home-board {
-    grid-template: repeat(2, var(--unit)) / repeat(3, var(--unit));
-    width: calc(var(--unit) * 3);
+  .title-logo {
+    grid-row: 2;
+    justify-self: start;
+    width: min(38vw, 470px, 58dvh);
+    margin-left: -12px;
+  }
+
+  .title-menu {
+    width: min(38vw, 450px);
+    gap: clamp(10px, 2.1dvh, 18px);
+    margin: 0;
+    padding: clamp(10px, 2.6dvh, 26px) 0 clamp(12px, 3dvh, 28px);
   }
 
   .mode {
-    display: grid;
-    grid-row: 1 / 3;
-    grid-template: 1fr 1fr / 1fr;
+    min-height: clamp(58px, 11.2dvh, 96px);
   }
 
-  .home-head,
-  .continue {
-    padding-inline: 4px;
+  .mode-art {
+    width: clamp(72px, 7vw, 104px);
   }
 
-  .home-head h1 {
-    font-size: 2rem;
+  .mode-text strong {
+    font-size: clamp(1.125rem, 1.75vw, 1.625rem);
+  }
+
+  .mode-text span {
+    font-size: clamp(0.8125rem, 1.05vw, 0.9688rem);
+  }
+
+  .dock {
+    gap: clamp(8px, 1.6vw, 24px);
+    width: min(38vw, 450px);
+    padding: 4px 8px 6px;
+    border: 7px solid transparent;
+    border-radius: 12px;
+    border-image: url('/menu/plank.webp') 98 fill / 26px / 9.7px stretch;
+  }
+
+  .dock-item {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .dock-item .icon-btn {
+    width: 48px;
+    height: 48px;
+  }
+
+  .dock-item .icon-btn svg {
+    width: 23px;
+    height: 23px;
+  }
+}
+
+/* A phone on its side: three doors next to each other. */
+@media (min-aspect-ratio: 1/1) and (max-height: 520px) {
+  .title {
+    grid-template: auto minmax(0, 1fr) / auto 1fr;
+    align-items: center;
+    padding: 8px calc(16px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  }
+
+  .title-logo {
+    grid-area: 1 / 1;
+    width: min(40vw, 260px);
+    margin-left: -6px;
+  }
+
+  .dock {
+    grid-area: 1 / 2;
+    justify-self: end;
+    width: auto;
+    padding: 2px 6px 3px;
+  }
+
+  .dock-item {
+    min-width: 72px;
+  }
+
+  .dock-item .icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .title-menu {
+    grid-area: 2 / 1 / 3 / 3;
+    grid-template-columns: repeat(3, 1fr);
+    align-self: end;
+    width: 100%;
+    padding: 0;
+  }
+
+  .resume {
+    grid-column: 1 / -1;
+    min-height: 48px;
+  }
+
+  .mode {
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: min(200px, 48dvh);
+    text-align: center;
+  }
+
+  .resume ~ .mode {
+    min-height: min(160px, 38dvh);
+  }
+
+  .mode-art {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+  }
+
+
+  .mode-text {
+    padding: 4px 4px 6px;
+  }
+}
+
+/* Short phones give the pieces and planks a little less room. */
+@media (max-aspect-ratio: 1/1) and (max-height: 700px) {
+  .title-menu {
+    gap: 11px;
+    padding-top: 10px;
+    padding-bottom: 12px;
+  }
+
+  .mode {
+    min-height: 66px;
+  }
+
+  .mode-art {
+    width: 74px;
+  }
+
+
+  .resume {
+    min-height: 52px;
   }
 }

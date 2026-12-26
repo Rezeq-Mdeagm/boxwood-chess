@@ -1,20 +1,32 @@
 .profile {
   display: grid;
-  gap: 32px;
+  gap: 18px;
 }
 
 .profile-side,
 .profile-main {
   display: grid;
   align-content: start;
-  gap: 32px;
   min-width: 0;
+}
+
+.profile-side {
+  gap: 24px;
+}
+
+.profile-main {
+  gap: 18px;
 }
 
 @media (min-width: 900px) {
   .profile {
     grid-template-columns: 5fr 6fr;
-    gap: 64px;
+    gap: 24px;
+    align-items: start;
+  }
+
+  .profile-main {
+    gap: 24px;
   }
 }
 
@@ -32,42 +44,34 @@
   font-weight: 600;
 }
 
-/* Four numbers on two ranks, like the corner of a board. */
+/* Four brass plates. */
 .facts {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 1px;
+  gap: 18px 14px;
   margin: 0;
-  border-block: 1.5px solid var(--line);
-  background: var(--line);
-}
-
-.facts > div {
-  display: grid;
-  padding: 14px 0;
-  background: var(--bg);
-}
-
-.facts > div:nth-child(even) {
-  padding-left: 18px;
 }
 
 .facts dt {
-  font-weight: 700;
+  margin-bottom: 8px;
+  font: 700 1rem/1.15 var(--display);
 }
 
 .facts dd {
-  display: grid;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   margin: 0;
 }
 
-.facts b {
-  font: 700 2.25rem/1.15 var(--display);
+.facts .medal {
+  --size: 60px;
 }
 
-.facts span {
+.facts dd > span:last-child {
   color: var(--ink-2);
-  font-size: 0.9375rem;
+  font-size: 0.9063rem;
+  line-height: 1.25;
 }
 
 /* ---- Results by level ---- */
@@ -106,6 +110,18 @@
   width: 1.2em;
   color: var(--ink-2);
   font-weight: 400;
+}
+
+.results tbody th img {
+  width: auto;
+  height: 40px;
+  margin: -6px 8px -6px 0;
+  vertical-align: middle;
+}
+
+/* Someone you haven't met yet stands in the shade. */
+.results tr[data-none] img {
+  opacity: 0.55;
 }
 
 .results tr[data-none] td {
@@ -155,6 +171,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.games-head h2::after {
+  display: none;
 }
 
 .games {
@@ -226,39 +246,62 @@
 
 .settings {
   display: grid;
-  gap: 32px;
+  gap: 18px;
 }
 
-.settings section {
+.settings > .box {
   display: grid;
-  gap: 12px;
+  align-content: start;
+  gap: 16px;
 }
 
 .settings-link {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
-  min-height: 48px;
-  border-bottom: 1px solid var(--line);
-  font-weight: 650;
-  text-decoration: none;
 }
 
-.settings-link:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.settings-link svg {
+  width: 18px;
+  height: 18px;
+  color: var(--brass-ink);
+}
+
+@media (min-width: 860px) {
+  .settings {
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    align-items: start;
+  }
 }
 
 .progress {
+  appearance: none;
   width: 100%;
-  height: 10px;
-  accent-color: var(--primary);
+  height: 16px;
+  overflow: hidden;
+  border: 2px solid #a87629;
+  border-radius: 8px;
+  background: #241208;
+}
+
+.progress::-webkit-progress-bar {
+  background: #241208;
+}
+
+.progress::-webkit-progress-value {
+  background: #dba74a;
+}
+
+.progress::-moz-progress-bar {
+  background: #dba74a;
+}
+
+.page[data-reading] {
+  max-width: 780px;
 }
 
 .credits {
   display: grid;
   gap: 28px;
-  max-width: 68ch;
 }
 
 .credits section {

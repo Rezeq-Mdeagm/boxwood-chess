@@ -20,6 +20,19 @@
       } catch (error) {
         document.documentElement.dataset.look = 'light'
       }
+      // The main menu is mostly pictures, so ask for them before the app itself has arrived.
+      if (location.pathname === '/') {
+        var time = document.documentElement.dataset.look === 'dark' ? 'night' : 'day'
+        var shape = matchMedia('(min-aspect-ratio: 1/1)').matches ? 'wide' : 'tall'
+        ;[shape + '-' + time, 'logo', 'plank', 'computer', 'people', 'puzzles', 'token'].forEach(function (name, index) {
+          var link = document.createElement('link')
+          link.rel = 'preload'
+          link.as = 'image'
+          link.href = '/menu/' + name + '.webp'
+          if (index < 2) link.fetchPriority = 'high'
+          document.head.append(link)
+        })
+      }
     </script>
   </head>
   <body>

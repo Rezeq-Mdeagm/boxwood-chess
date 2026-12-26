@@ -3,6 +3,19 @@
   gap: 10px;
 }
 
+/* Seven clocks in rows of four. The last one takes the space that is left. */
+.time-picker .choices {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.time-picker .choice:last-child {
+  grid-column: 4 / -1;
+}
+
+.time-picker .choice:last-child:nth-child(4n + 3) {
+  grid-column: span 2;
+}
+
 .time-custom {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -12,8 +25,12 @@
 
 .time-field {
   display: grid;
-  gap: 6px;
-  font-weight: 600;
+  gap: 8px;
+  font: 700 1rem/1.2 var(--display);
+}
+
+.time-field .text-input {
+  font: 700 1.125rem/1.2 var(--display);
 }
 
 .time-problem {

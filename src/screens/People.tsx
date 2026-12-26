@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
 import { TIME_CONTROLS, parseControl } from '../core/index.ts'
 import type { Color } from '../core/index.ts'
 import { OnlineError, hasServer, play } from '../online/client.ts'
@@ -9,16 +10,11 @@ import { showToast } from '../state/announce.ts'
 import { startGame } from '../state/game-store.ts'
 import { useSettings } from '../state/settings.ts'
 import type { SideChoice } from '../state/settings.ts'
-import { Button, Choices, PageHead, Switch } from '../ui/controls.tsx'
+import { Box, Button, Choices, PageHead, Switch } from '../ui/controls.tsx'
 import { NameField } from '../ui/NameField.tsx'
+import { SIDE_LABELS } from '../ui/SideLabel.tsx'
 import { TimePicker } from '../ui/TimePicker.tsx'
 import './people.css'
-
-const SIDES: readonly { value: SideChoice; label: string }[] = [
-  { value: 'random', label: 'Random' },
-  { value: 'white', label: 'White' },
-  { value: 'black', label: 'Black' },
-]
 
 const COLOR: Record<SideChoice, Color | 'random'> = { white: 'w', black: 'b', random: 'random' }
 
@@ -61,20 +57,35 @@ export const People = () => {
     <main className="page">
       <PageHead title="Play people" back="/" />
       <div className="people">
-        <TimePicker value={control} onChange={setControl} />
+        <Box className="people-clock">
+          <TimePicker value={control} onChange={setControl} />
+        </Box>
         <div className="ways">
+          <Way id="here" title="On this device" note="Two players take turns on the same screen." art="people">
+            <Switch
+              label="Turn the board after each move"
+              checked={settings.turnBoard}
+              onChange={(turnBoard) => settings.set({ turnBoard })}
+            />
+            <Button kind="primary" size="large" wide onClick={here}>
+              Start game
+            </Button>
+          </Way>
           {hasServer ? (
             <>
-              <section className="way" aria-labelledby="way-friend">
-                <div>
-                  <h2 id="way-friend">Invite a friend</h2>
-                  {down ? (
-                    <p className="way-down">The game server isn't answering. Games on this device work without it.</p>
+              <Way
+                id="friend"
+                title="Invite a friend"
+                art="friend"
+                note={
+                  down ? (
+                    <strong className="way-down">The game server isn't answering. Games on this device work without it.</strong>
                   ) : (
-                    <p className="muted">Send a link or show a code. They play as a guest, with no sign-up.</p>
-                  )}
-                </div>
-                <Choices legend="Your side" options={SIDES} value={side} onChange={setSide} minWidth={76} />
+                    'Send a link or show a code. They play as a guest, with no sign-up.'
+                  )
+                }
+              >
+                <Choices legend="Your side" options={SIDE_LABELS} value={side} onChange={setSide} minWidth={76} />
                 {down ? (
                   <Button size="large" wide onClick={() => void checkServer()} aria-busy={checking}>
                     {checking ? 'Asking the server' : 'Try again'}
@@ -84,51 +95,65 @@ export const People = () => {
                     {busy ? 'Creating the link' : 'Create a link'}
                   </Button>
                 )}
-              </section>
-              <section className="way" aria-labelledby="way-match">
-                <div>
-                  <h2 id="way-match">Quick match</h2>
-                  <p className="muted">
-                    {down
-                      ? 'This needs the game server too.'
-                      : timed
-                        ? 'Play someone close to your rating. The result counts toward it.'
-                        : 'Pick a clock above first. Rated games always have one.'}
-                  </p>
-                </div>
+              </Way>
+              <Way
+                id="match"
+                title="Quick match"
+                art="match"
+                note={
+                  down
+                    ? 'This needs the game server too.'
+                    : timed
+                      ? 'Play someone close to your rating. The result counts toward it.'
+                      : 'Pick a clock first. Rated games always have one.'
+                }
+              >
                 <NameField />
                 <Button kind="primary" size="large" wide disabled={!timed || down} onClick={match}>
                   Find an opponent
                 </Button>
-              </section>
+              </Way>
             </>
           ) : (
-            <section className="way" aria-labelledby="way-online">
-              <div>
-                <h2 id="way-online">Online play isn't set up</h2>
-                <p className="muted">
-                  This copy of Boxwood has no server address. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY as the README
-                  explains, then build it again.
-                </p>
-              </div>
-            </section>
-          )}
-          <section className="way" aria-labelledby="way-here">
-            <div>
-              <h2 id="way-here">On this device</h2>
-              <p className="muted">Two players take turns on the same screen.</p>
-            </div>
-            <Switch
-              label="Turn the board after each move"
-              checked={settings.turnBoard}
-              onChange={(turnBoard) => settings.set({ turnBoard })}
+            <Way
+              id="online"
+              title="Online play isn't set up"
+              art="friend"
+              note="This copy of Boxwood has no server address. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY as the README explains, then build it again."
             />
-            <Button kind="primary" size="large" wide onClick={here}>
-              Start game
-            </Button>
-          </section>
+          )}
         </div>
       </div>
     </main>
   )
 }
+
+const ART = { people: ['people'], friend: ['level-1', 'level-5'], match: ['level-6', 'level-8'] } as const
+
+/** One way to play, with its own start button, so every way is one tap. */
+const Way = ({
+  id,
+  title,
+  note,
+  art,
+  children,
+}: {
+  id: string
+  title: string
+  note: ReactNode
+  art: keyof typeof ART
+  children?: ReactNode
+}) => (
+  <section className="way box" aria-labelledby={`way-${id}`}>
+    <div className="way-art" data-art={art} aria-hidden="true">
+      {ART[art].map((name) => (
+        <img key={name} src={`/menu/${name}.webp`} alt="" draggable={false} />
+      ))}
+    </div>
+    <div className="way-words">
+      <h2 id={`way-${id}`}>{title}</h2>
+      <p>{note}</p>
+    </div>
+    {children}
+  </section>
+)

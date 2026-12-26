@@ -15,7 +15,9 @@ import { themeName } from '../puzzles/themes.ts'
 import { navigate, usePath } from '../router.tsx'
 import { signal } from '../sound/play.ts'
 import { announce } from '../state/announce.ts'
-import { Button, PageHead } from '../ui/controls.tsx'
+import { ClockIcon, CloseIcon } from '../menu/icons.tsx'
+import { Box, Button, PageHead } from '../ui/controls.tsx'
+import { Medal } from '../ui/Medal.tsx'
 import { PuzzleView, PuzzleWait } from './PuzzleView.tsx'
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : "The puzzles couldn't be loaded.")
@@ -198,30 +200,44 @@ export const PuzzleRush = () => {
     <main className="page" data-narrow="">
       <PageHead title="Puzzle rush" back="/puzzles" />
       {stage === 'ready' ? (
-        <div className="stack" data-gap="large">
-          <p>
-            Solve as many puzzles as you can in three minutes. They start easy and get harder. Your third mistake ends the
-            run.
-          </p>
-          {best > 0 && <p className="muted">Your best is {best}.</p>}
+        <Box className="stack" data-gap="large">
+          <p>Solve as many puzzles as you can. They start easy, and every one is harder than the last.</p>
+          <ul className="rush-rules">
+            <li>
+              <span className="icon-btn" aria-hidden="true">
+                <ClockIcon />
+              </span>
+              Three minutes
+            </li>
+            <li>
+              <span className="icon-btn" aria-hidden="true">
+                <CloseIcon />
+              </span>
+              The third mistake ends it
+            </li>
+            <li>
+              <Medal value={best} />
+              Your best
+            </li>
+          </ul>
           <Button kind="primary" size="large" wide onClick={() => setStage('run')}>
             Start
           </Button>
-        </div>
+        </Box>
       ) : (
-        <div className="rush-over">
-          <div>
-            <p className="muted">You solved</p>
-            <p className="score">{score}</p>
-          </div>
+        <Box className="rush-over">
+          <h2 className="box-title">You solved</h2>
+          <Medal value={score} size="large" />
           <p>{record ? 'That is your best run yet.' : `Your best is ${best}.`}</p>
           <div className="row">
-            <Button kind="primary" onClick={() => setStage('run')}>
+            <Button kind="primary" size="large" onClick={() => setStage('run')}>
               Go again
             </Button>
-            <Button onClick={() => navigate('/puzzles')}>All puzzles</Button>
+            <Button size="large" onClick={() => navigate('/puzzles')}>
+              All puzzles
+            </Button>
           </div>
-        </div>
+        </Box>
       )}
     </main>
   )

@@ -1,69 +1,226 @@
-.levels {
+.duel {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 18px;
 }
 
-.level {
-  grid-template-columns: auto 1fr;
-  place-content: center stretch;
-  align-items: center;
+/* ---- The stage ---- */
+
+.arena {
+  display: grid;
   gap: 12px;
-  min-height: 58px;
-  padding: 6px 12px;
-  text-align: left;
+  padding: 0 0 18px;
 }
 
-.level b {
-  width: 1ch;
-  font: 700 1.75rem/1 var(--display);
+.arena > :not(.stage, .stage-plate) {
+  padding-inline: 16px;
+}
+
+/* A dark alcove with a lamp above. It is dark in daylight too, so every figure stands out. */
+.stage {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 100%) / 46px minmax(0, 1fr) 46px;
+  align-items: center;
+  gap: 4px;
+  height: clamp(188px, 31dvh, 330px);
+  padding: 0 12px;
+  background:
+    radial-gradient(58% 26% at 50% 97%, rgb(255 213 140 / 0.36), transparent),
+    radial-gradient(75% 92% at 50% 0%, rgb(255 216 150 / 0.4), rgb(255 200 120 / 0.1) 55%, transparent 76%),
+    linear-gradient(#1f3a2e, #10201a);
+  box-shadow: inset 0 0 44px rgb(0 0 0 / 0.75);
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.stage .icon-btn {
+  position: relative;
+  z-index: 1;
+}
+
+.stage-figure {
+  justify-self: center;
+  align-self: end;
+  width: auto;
+  height: calc(100% - 22px);
+  margin: 0 -40px 14px;
+  user-select: none;
+  animation: figure-in 330ms cubic-bezier(0.2, 1.2, 0.35, 1);
+}
+
+@keyframes figure-in {
+  from {
+    transform: translateX(var(--from, 0)) translateY(var(--below, 0)) scale(0.94);
+    opacity: 0;
+  }
+}
+
+.stage-figure[data-from='right'] {
+  --from: 70px;
+}
+
+.stage-figure[data-from='left'] {
+  --from: -70px;
+}
+
+.stage-figure[data-from='below'] {
+  --below: 40px;
+}
+
+/* The name on a brass plate, over the edge of the stage. */
+.stage-plate {
+  --s: 0.3;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  justify-self: center;
+  gap: 0 10px;
+  min-width: 232px;
+  max-width: calc(100% - 24px);
+  margin-top: -34px;
+  padding: 3px 24px 5px;
+  border: 6px solid transparent;
+  border-radius: 6px;
+  border-image: url('/menu/nameplate.webp') 50 fill / calc(50px * var(--s)) / calc(27.2px * var(--s)) stretch;
+  background: var(--gold) border-box;
+  color: var(--gold-ink);
+  text-shadow: var(--stamped);
+}
+
+.stage-plate strong {
+  font: 700 1.5rem/1.1 var(--display);
+}
+
+.stage-plate span {
+  font: 700 0.9375rem/1.1 var(--display);
+}
+
+.stage-words {
+  display: grid;
+  gap: 3px;
+  min-height: 4.6em;
   text-align: center;
 }
 
-.level > span {
+/* ---- The roster ---- */
+
+.roster {
   display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px 8px;
+  padding-top: 8px;
 }
 
-.level small {
-  font-weight: 400;
+.roster .choice {
+  display: block;
+  height: clamp(58px, 8.4dvh, 78px);
+  min-height: 0;
+  padding: 0;
 }
 
-.level-blurb {
-  min-height: 3em;
-  margin-top: 10px;
+.roster img {
+  position: absolute;
+  bottom: -2px;
+  left: 50%;
+  width: auto;
+  height: calc(100% + 14px);
+  translate: -50% 0;
+  transform-origin: 50% 90%;
+  transition: transform 220ms cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+.roster .choice:has(input:checked) img {
+  transform: scale(1.14);
+}
+
+.roster b {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 1px;
+  font: 700 1rem/1 var(--display);
+}
+
+/* A crown for everyone you have beaten. */
+.roster-crown {
+  position: absolute;
+  z-index: 1;
+  top: -9px;
+  right: -8px;
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #ffefbb, #e6b04f 60%, #a26d20);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.7);
+  color: #4a2603;
 }
 
 .level-pace {
-  margin-top: 8px;
+  margin-top: 10px;
 }
 
 /* The start button stays in reach while the choices scroll behind it. */
 .setup-go {
   position: sticky;
-  bottom: 0;
-  margin: 0 -16px;
-  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-  background: linear-gradient(to top, var(--bg) 78%, transparent);
+  z-index: 2;
+  bottom: calc(10px + env(safe-area-inset-bottom));
 }
 
-@media (min-width: 560px) {
-  .levels {
-    grid-template-columns: repeat(4, 1fr);
+@media (min-width: 860px) {
+  .duel {
+    grid-template: 'arena terms' 1fr 'arena go' auto / minmax(0, 1.08fr) minmax(0, 1fr);
+    gap: 20px 24px;
+    align-items: start;
   }
 
-  .level {
-    grid-template-columns: 1fr;
-    justify-items: center;
-    gap: 4px;
-    padding: 12px 8px;
-    text-align: center;
+  .arena {
+    grid-area: arena;
+    padding-bottom: 24px;
   }
 
-  .level > span {
-    justify-items: center;
+  .arena > :not(.stage, .stage-plate) {
+    padding-inline: 26px;
   }
 
-  .level-blurb {
-    min-height: 1.5em;
+  .stage {
+    height: clamp(230px, 41dvh, 430px);
+    padding-inline: 22px;
+  }
+
+  .stage-words {
+    min-height: 3.4em;
+  }
+
+  .roster .choice {
+    height: clamp(64px, 10dvh, 96px);
+  }
+
+  .setup-go {
+    bottom: 20px;
+  }
+}
+
+/* A phone on its side: the opponent and the terms next to each other, and a lower stage. */
+@media (min-width: 640px) and (max-height: 520px) {
+  .duel {
+    grid-template: 'arena terms' 1fr 'arena go' auto / minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+  }
+
+  .arena {
+    grid-area: arena;
+  }
+
+  .stage {
+    height: 168px;
+  }
+
+  .roster .choice {
+    height: 54px;
   }
 }
