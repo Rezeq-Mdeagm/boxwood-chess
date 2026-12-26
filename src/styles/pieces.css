@@ -1,0 +1,70 @@
+/* Piece pictures. The images live in CSS variables, so changing the set or its colors
+   repaints every piece on the page without touching the elements. */
+.pc > i,
+.pc-still {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: center / var(--piece-size) no-repeat;
+  image-rendering: var(--piece-rendering);
+}
+
+[data-p='wk'] > i,
+.pc-still[data-p='wk'] {
+  background-image: var(--p-wk);
+}
+
+[data-p='wq'] > i,
+.pc-still[data-p='wq'] {
+  background-image: var(--p-wq);
+}
+
+[data-p='wr'] > i,
+.pc-still[data-p='wr'] {
+  background-image: var(--p-wr);
+}
+
+[data-p='wb'] > i,
+.pc-still[data-p='wb'] {
+  background-image: var(--p-wb);
+}
+
+[data-p='wn'] > i,
+.pc-still[data-p='wn'] {
+  background-image: var(--p-wn);
+}
+
+[data-p='wp'] > i,
+.pc-still[data-p='wp'] {
+  background-image: var(--p-wp);
+}
+
+[data-p='bk'] > i,
+.pc-still[data-p='bk'] {
+  background-image: var(--p-bk);
+}
+
+[data-p='bq'] > i,
+.pc-still[data-p='bq'] {
+  background-image: var(--p-bq);
+}
+
+[data-p='br'] > i,
+.pc-still[data-p='br'] {
+  background-image: var(--p-br);
+}
+
+[data-p='bb'] > i,
+.pc-still[data-p='bb'] {
+  background-image: var(--p-bb);
+}
+
+[data-p='bn'] > i,
+.pc-still[data-p='bn'] {
+  background-image: var(--p-bn);
+}
+
+[data-p='bp'] > i,
+.pc-still[data-p='bp'] {
+  background-image: var(--p-bp);
+}

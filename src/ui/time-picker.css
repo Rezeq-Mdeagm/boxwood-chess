@@ -1,0 +1,22 @@
+.time-picker {
+  display: grid;
+  gap: 10px;
+}
+
+.time-custom {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.time-field {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.time-problem {
+  color: var(--bad);
+  font-weight: 600;
+}

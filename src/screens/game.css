@@ -1,0 +1,300 @@
+/* The game screen never scrolls. Upright phones stack everything around a full-width board,
+   with the controls at the bottom in thumb reach. Wide screens put clocks and moves beside it. */
+
+.game {
+  --side-pad: 0px;
+  --head: 48px;
+  --bar: 46px;
+  --strip: 44px;
+  --deck: 60px;
+  --eval: 0px;
+  --safe-y: calc(env(safe-area-inset-top) + env(safe-area-inset-bottom));
+  --board-size: min(
+    100vw - var(--side-pad) * 2,
+    100dvh - var(--head) - var(--bar) * 2 - var(--strip) - var(--deck) - var(--eval) - var(--safe-y)
+  );
+  display: grid;
+  grid-template:
+    'head' var(--head)
+    '.' minmax(0, 2fr)
+    'eval' var(--eval)
+    'top' var(--bar)
+    'board' var(--board-size)
+    'bottom' var(--bar)
+    '.' minmax(0, 3fr)
+    'moves' var(--strip)
+    'deck' minmax(var(--deck), auto) / 100%;
+  height: 100dvh;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  overflow: hidden;
+}
+
+.game[data-eval] {
+  --eval: 14px;
+}
+
+.game-head {
+  grid-area: head;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 4px;
+}
+
+.game-title {
+  flex: 1;
+  min-width: 0;
+  padding: 0 4px;
+}
+
+.game-title h1 {
+  overflow: hidden;
+  font-size: 1rem;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-title h1:focus {
+  outline: none;
+}
+
+.game-title p {
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-eval {
+  grid-area: eval;
+  min-width: 0;
+}
+
+.game-top {
+  grid-area: top;
+}
+
+.game-bottom {
+  grid-area: bottom;
+}
+
+.game-top,
+.game-bottom {
+  min-width: 0;
+  padding: 0 10px 0 14px;
+}
+
+.game-board {
+  grid-area: board;
+  width: var(--board-size);
+  justify-self: center;
+}
+
+.game-moves {
+  grid-area: moves;
+  min-width: 0;
+  min-height: 0;
+}
+
+.game-moves .moves {
+  height: 100%;
+}
+
+.game-deck {
+  grid-area: deck;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 6px 4px;
+}
+
+.deck {
+  display: flex;
+  justify-content: space-around;
+  gap: 2px;
+}
+
+.deck-btn {
+  display: grid;
+  flex: 1;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  max-width: 110px;
+  min-height: 54px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: var(--round);
+  background: none;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.deck-btn:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--ink) 9%, transparent);
+}
+
+.deck-btn:active:not(:disabled) {
+  background: color-mix(in oklab, var(--ink) 16%, transparent);
+}
+
+.deck-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  padding: 4px 10px 8px;
+  overflow-y: auto;
+}
+
+.result:focus {
+  outline: none;
+}
+
+.result p {
+  color: var(--ink-2);
+  line-height: 1.35;
+}
+
+.result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.result-actions .btn {
+  flex: 1 1 auto;
+}
+
+.type-move {
+  display: none;
+}
+
+/* The deck has spare height on tall phones, so let the typed-move box show there too when it is asked for. */
+.type-move[data-open] {
+  display: flex;
+  gap: 8px;
+  padding: 4px 8px;
+}
+
+.type-move input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+}
+
+/* A short screen keeps the board big by moving the title next to the opponent. */
+@media (orientation: portrait) and (max-height: 610px) {
+  .game {
+    --head: 44px;
+    --bar: 40px;
+    --strip: 44px;
+    --deck: 54px;
+  }
+
+  .game .clock {
+    font-size: 1.375rem;
+  }
+
+  .deck-btn {
+    min-height: 50px;
+  }
+}
+
+@media (min-width: 560px) and (orientation: landscape), (min-width: 900px) {
+  .game {
+    --pad: clamp(6px, 2.2vmin, 28px);
+    --panel: clamp(232px, 32vw, 380px);
+    --eval: 0px;
+    --board-size: min(100dvh - var(--pad) * 2 - var(--safe-y), 100vw - var(--panel) - var(--pad) * 3 - var(--eval));
+    grid-template:
+      'eval board head' auto
+      'eval board top' auto
+      'eval board moves' minmax(0, 1fr)
+      'eval board deck' auto
+      'eval board bottom' auto / var(--eval) var(--board-size) var(--panel);
+    align-content: center;
+    justify-content: center;
+    column-gap: var(--pad);
+    padding: calc(var(--pad) + env(safe-area-inset-top)) var(--pad) calc(var(--pad) + env(safe-area-inset-bottom));
+    grid-auto-rows: 0;
+  }
+
+  .game[data-eval] {
+    --eval: 18px;
+    column-gap: calc(var(--pad) * 0.7);
+  }
+
+  .game:not([data-eval]) {
+    grid-template-columns: 0 var(--board-size) var(--panel);
+    column-gap: 0;
+  }
+
+  .game:not([data-eval]) .game-board {
+    margin-right: 0;
+  }
+
+  .game:not([data-eval]) > :not(.game-board, .game-eval) {
+    margin-left: var(--pad);
+  }
+
+  .game-board {
+    align-self: center;
+  }
+
+  .game-top,
+  .game-bottom {
+    padding: 6px 4px;
+  }
+
+  .game-deck {
+    padding: 4px 0;
+  }
+
+  .game .clock {
+    font-size: clamp(1.375rem, 4.4vmin, 2.5rem);
+  }
+
+  .game-moves {
+    border-block: 1px solid var(--line);
+  }
+
+  .type-move {
+    display: flex;
+    gap: 8px;
+    padding: 4px 0;
+  }
+}
+
+/* A phone on its side has no room for the typed-move box unless it is asked for. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .game {
+    --pad: 6px;
+  }
+
+  .type-move:not([data-open]) {
+    display: none;
+  }
+
+  .deck-btn {
+    min-height: 46px;
+    font-size: 0.75rem;
+  }
+
+  .deck-btn svg {
+    width: 20px;
+    height: 20px;
+  }
+}

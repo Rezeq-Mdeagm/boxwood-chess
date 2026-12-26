@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <title>Boxwood chess</title>
+    <meta name="description" content="Play chess against the computer at eight levels, play a friend by link, or solve thousands of rated puzzles." />
+    <meta name="theme-color" content="#cfdad0" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Boxwood" />
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <script>
+      // Pick light or dark before the first paint, so the page never flashes.
+      try {
+        var saved = JSON.parse(localStorage.getItem('boxwood.settings') || '{}').look
+        var dark = saved === 'dark' || (saved !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.look = dark ? 'dark' : 'light'
+      } catch (error) {
+        document.documentElement.dataset.look = 'light'
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>Boxwood needs JavaScript to run. Turn it on, then reload the page.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,80 @@
+import type { PlayedMove } from '../core/index.ts'
+import { useSettings } from '../state/settings.ts'
+import { renderSound } from './synth.ts'
+import type { SoundName } from './synth.ts'
+
+let context: AudioContext | null = null
+const buffers = new Map<SoundName, AudioBuffer>()
+const ALL: readonly SoundName[] = ['move', 'capture', 'castle', 'check', 'promote', 'low-time', 'end', 'right', 'wrong', 'join']
+
+/** Browsers only allow sound after a tap or key press, so the first one gets everything ready. */
+export const prepareSound = (): void => {
+  const unlock = () => {
+    try {
+      context ??= new AudioContext({ latencyHint: 'interactive' })
+      void context.resume()
+      if (!buffers.size) setTimeout(() => ALL.forEach(bufferFor), 0)
+    } catch {
+      // No audio on this device. The game plays silently.
+    }
+  }
+  for (const type of ['pointerdown', 'keydown'] as const) window.addEventListener(type, unlock, { passive: true })
+}
+
+const bufferFor = (name: SoundName): AudioBuffer | null => {
+  if (!context) return null
+  const ready = buffers.get(name)
+  if (ready) return ready
+  const samples = renderSound(name, context.sampleRate)
+  const buffer = context.createBuffer(1, samples.length, context.sampleRate)
+  buffer.copyToChannel(samples, 0)
+  buffers.set(name, buffer)
+  return buffer
+}
+
+export const playSound = (name: SoundName): void => {
+  const { muted, volume } = useSettings.getState()
+  lastSound.name = name
+  lastSound.count += 1
+  if (muted || !volume || !context || context.state === 'closed') return
+  const buffer = bufferFor(name)
+  if (!buffer) return
+  const source = context.createBufferSource()
+  source.buffer = buffer
+  // No two knocks on a real board sound quite the same.
+  if (name === 'move' || name === 'capture') source.playbackRate.value = 0.96 + Math.random() * 0.08
+  const gain = context.createGain()
+  gain.gain.value = volume ** 1.6
+  source.connect(gain).connect(context.destination)
+  source.start()
+}
+
+/** What was played last, so tests can check the right sound goes with each event. */
+export const lastSound: { name: SoundName | null; count: number } = { name: null, count: 0 }
+
+const vibrate = (pattern: number | number[]): void => {
+  if (!useSettings.getState().vibration || typeof navigator.vibrate !== 'function') return
+  try {
+    navigator.vibrate(pattern)
+  } catch {
+    // Some browsers refuse before the first tap.
+  }
+}
+
+export const soundForMove = (move: PlayedMove): SoundName => {
+  if (move.check) return 'check'
+  if (move.promotion) return 'promote'
+  if (move.kind === 'castle-king' || move.kind === 'castle-queen') return 'castle'
+  return move.captured ? 'capture' : 'move'
+}
+
+export const moveFeedback = (move: PlayedMove): void => {
+  const sound = soundForMove(move)
+  playSound(sound)
+  vibrate(sound === 'move' ? 9 : sound === 'capture' ? [12, 28, 14] : [14, 30, 10])
+}
+
+export const signal = (name: 'end' | 'low-time' | 'right' | 'wrong' | 'join'): void => {
+  playSound(name)
+  vibrate({ end: [30, 60, 40], 'low-time': [20, 40, 20], right: 12, wrong: [22, 40, 22], join: 20 }[name])
+}

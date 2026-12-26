@@ -1,0 +1,40 @@
+.clock {
+  display: grid;
+  place-items: center;
+  min-width: 5.2ch;
+  padding: 4px 12px 6px;
+  border-radius: 8px;
+  background: var(--sunk);
+  color: var(--ink-2);
+  font: 700 1.625rem/1 var(--display);
+}
+
+.clock[data-running] {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.clock[data-low][data-running] {
+  background: var(--flag);
+  color: #fff;
+}
+
+.clock[data-paused] {
+  outline: 2px dashed var(--ink-2);
+  outline-offset: -2px;
+}
+
+.clock-digits {
+  display: flex;
+}
+
+/* Every digit gets the same width, so the time doesn't shuffle as it counts down. */
+.clock .digit {
+  width: 0.62em;
+  text-align: center;
+}
+
+.clock .mark {
+  width: 0.28em;
+  text-align: center;
+}

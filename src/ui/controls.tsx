@@ -1,0 +1,157 @@
+import { X } from 'lucide-react'
+import { useEffect, useId, useRef } from 'react'
+import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { goBack } from '../router.tsx'
+import { ArrowLeft } from 'lucide-react'
+
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+  kind?: 'primary' | 'quiet' | 'danger'
+  size?: 'large'
+  wide?: boolean
+}
+
+export const Button = ({ kind, size, wide, className = '', ...rest }: ButtonProps) => (
+  <button
+    type="button"
+    {...rest}
+    className={`btn ${className}`}
+    data-kind={kind}
+    data-size={size}
+    data-wide={wide || undefined}
+  />
+)
+
+export const IconButton = ({ label, children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) => (
+  <button type="button" {...rest} className={`icon-btn ${rest.className ?? ''}`} aria-label={label} title={label}>
+    {children}
+  </button>
+)
+
+export interface Option<T extends string | number> {
+  value: T
+  label: ReactNode
+}
+
+export const Choices = <T extends string | number>({
+  legend,
+  options,
+  value,
+  onChange,
+  minWidth,
+  hideLegend,
+}: {
+  legend: string
+  options: readonly Option<T>[]
+  value: T
+  onChange: (value: T) => void
+  minWidth?: number
+  hideLegend?: boolean
+}) => {
+  const name = useId()
+  return (
+    <fieldset className="field">
+      <legend className={hideLegend ? 'visually-hidden' : undefined}>{legend}</legend>
+      <div className="choices" style={minWidth ? { ['--choice' as string]: `${minWidth}px` } : undefined}>
+        {options.map((option) => (
+          <label className="choice" key={option.value}>
+            <input
+              type="radio"
+              name={name}
+              checked={option.value === value}
+              onChange={() => onChange(option.value)}
+            />
+            {option.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+export const Switch = ({
+  label,
+  note,
+  checked,
+  onChange,
+}: {
+  label: string
+  note?: string
+  checked: boolean
+  onChange: (checked: boolean) => void
+}) => (
+  <label className="switch">
+    <span>
+      <strong>{label}</strong>
+      {note && <small className="muted">{note}</small>}
+    </span>
+    <input type="checkbox" role="switch" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+  </label>
+)
+
+/** A panel over the page. The browser's own dialog element handles focus and the Escape key. */
+export const Sheet = ({
+  title,
+  open,
+  onClose,
+  children,
+  className = '',
+}: {
+  title: string
+  open: boolean
+  onClose: () => void
+  children: ReactNode
+  className?: string
+}) => {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const heading = useId()
+  useEffect(() => {
+    const element = dialog.current
+    if (!element) return
+    if (open && !element.open) element.showModal()
+    if (!open && element.open) element.close()
+  }, [open])
+  if (!open) return null
+  return (
+    <dialog
+      ref={dialog}
+      className={`sheet ${className}`}
+      aria-labelledby={heading}
+      onClose={onClose}
+      onClick={(event) => {
+        // A click on the dialog itself is a click on the backdrop.
+        if (event.target === event.currentTarget) onClose()
+      }}
+    >
+      <div className="sheet-head">
+        <h2 id={heading}>{title}</h2>
+        <IconButton label="Close" onClick={onClose}>
+          <X aria-hidden="true" />
+        </IconButton>
+      </div>
+      <div className="sheet-body">{children}</div>
+    </dialog>
+  )
+}
+
+export const PageHead = ({ title, back = '/', children }: { title: string; back?: string; children?: ReactNode }) => {
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    // Move focus to the new page's title, so keyboard and screen reader users start at the top.
+    heading.current?.focus({ preventScroll: true })
+    document.title = `${title} | Boxwood chess`
+    return () => {
+      document.title = 'Boxwood chess'
+    }
+  }, [title])
+  return (
+    <header className="page-head">
+      <IconButton label="Back" onClick={() => goBack(back)}>
+        <ArrowLeft aria-hidden="true" />
+      </IconButton>
+      <h1 ref={heading} tabIndex={-1}>
+        {title}
+      </h1>
+      {children}
+    </header>
+  )
+}

@@ -1,0 +1,77 @@
+.player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 100%;
+}
+
+/* A small disc in the side's own color. It gets a ring when it is that side's turn. */
+.player-side {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+}
+
+.player-side[data-color='w'] {
+  background: var(--white-fill);
+}
+
+.player-side[data-color='b'] {
+  background: var(--black-fill);
+}
+
+.player[data-active] .player-side {
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--ink);
+}
+
+.player-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.player-name {
+  overflow: hidden;
+  font-weight: 700;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-note {
+  margin-left: 8px;
+  color: var(--ink-2);
+  font-weight: 400;
+}
+
+.player-taken {
+  height: 18px;
+  overflow: hidden;
+}
+
+.taken-row {
+  display: flex;
+  align-items: center;
+  height: 18px;
+}
+
+.taken-piece {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-right: -8px;
+}
+
+.taken-piece[data-gap] {
+  margin-left: 6px;
+}
+
+.taken-lead {
+  margin-left: 14px;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
