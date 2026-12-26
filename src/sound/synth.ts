@@ -2,17 +2,8 @@
  * Sounds are made in code, by adding up the ringing tones of a small piece of wood or brass.
  * There is nothing to download, and they work offline.
  */
-export type SoundName =
-  | 'move'
-  | 'capture'
-  | 'castle'
-  | 'check'
-  | 'promote'
-  | 'low-time'
-  | 'end'
-  | 'right'
-  | 'wrong'
-  | 'join'
+export const SOUNDS = ['move', 'capture', 'check', 'castle', 'right', 'wrong', 'promote', 'end', 'low-time', 'join'] as const
+export type SoundName = (typeof SOUNDS)[number]
 
 interface Tone {
   frequency: number

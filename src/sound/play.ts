@@ -7,8 +7,6 @@ import type { SoundName } from './synth.ts'
 let context: AudioContext | null = null
 const made = new Map<SoundName, Float32Array<ArrayBuffer>>()
 const buffers = new Map<SoundName, AudioBuffer>()
-/** The ones a game needs first come first. */
-const ALL: readonly SoundName[] = ['move', 'capture', 'check', 'castle', 'right', 'wrong', 'promote', 'end', 'low-time', 'join']
 
 const samplesOf = (name: SoundName): Float32Array<ArrayBuffer> => {
   const ready = made.get(name) ?? renderSound(name)
@@ -16,16 +14,17 @@ const samplesOf = (name: SoundName): Float32Array<ArrayBuffer> => {
   return ready
 }
 
-/** Makes one sound at a time while nothing else is going on, so no tap ever has to wait for them. */
+/** Makes every sound in the background, so no tap has to wait for one. If that fails, each is made when it is first needed. */
 const makeAhead = (): void => {
-  const next = ALL.find((name) => !made.has(name))
-  if (!next) return
-  const make = () => {
-    samplesOf(next)
-    makeAhead()
+  try {
+    const worker = new Worker(new URL('./make-sounds.ts', import.meta.url), { type: 'module' })
+    worker.onmessage = ({ data }: MessageEvent<{ name: SoundName; samples: Float32Array<ArrayBuffer> }>) => {
+      if (!made.has(data.name)) made.set(data.name, data.samples)
+    }
+    worker.onerror = () => worker.terminate()
+  } catch {
+    // Nothing is lost. The first move makes its own sound.
   }
-  if (typeof requestIdleCallback === 'function') requestIdleCallback(make, { timeout: 4000 })
-  else setTimeout(make, 120)
 }
 
 /**

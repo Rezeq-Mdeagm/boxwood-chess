@@ -1,5 +1,5 @@
 import { Check, Link2, RotateCcw, Shuffle, Trash2, TriangleAlert, X } from 'lucide-react'
-import { memo, useDeferredValue, useMemo, useState } from 'react'
+import { memo, startTransition, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import type { CSSProperties, FormEvent, ReactNode } from 'react'
 import { PlayBoard } from '../board/PlayBoard.tsx'
 import type { Color } from '../core/index.ts'
@@ -193,6 +193,9 @@ const MiniBoard = () => (
 const ThemesTab = ({ theme }: { theme: Theme }) => {
   const saved = useTheme((state) => state.saved)
   const [name, setName] = useState('')
+  // The preview comes first. The small boards follow a moment later, in pieces too short to notice.
+  const [drawn, setDrawn] = useState(false)
+  useEffect(() => startTransition(() => setDrawn(true)), [])
   const save = (event: FormEvent) => {
     event.preventDefault()
     const clean = name.replace(/\s+/g, ' ').trim()
@@ -224,9 +227,13 @@ const ThemesTab = ({ theme }: { theme: Theme }) => {
             aria-pressed={sameTheme(theme, preset.theme)}
             onClick={() => applyTheme(preset.theme)}
           >
-            <ThemeScope theme={preset.theme}>
-              <MiniBoard />
-            </ThemeScope>
+            {drawn ? (
+              <ThemeScope theme={preset.theme}>
+                <MiniBoard />
+              </ThemeScope>
+            ) : (
+              <span className="mini" aria-hidden="true" />
+            )}
             <span>{preset.name}</span>
           </button>
         ))}
