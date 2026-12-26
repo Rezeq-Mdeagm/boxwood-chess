@@ -5,17 +5,20 @@ import { Home } from './screens/Home.tsx'
 import { useAnnouncement, useToasts } from './state/announce.ts'
 
 const screens = {
+  look: () => import('./screens/BoardLook.tsx').then((module) => ({ default: module.BoardLook })),
   computer: () => import('./screens/Computer.tsx').then((module) => ({ default: module.Computer })),
   people: () => import('./screens/People.tsx').then((module) => ({ default: module.People })),
   game: () => import('./screens/GameScreen.tsx').then((module) => ({ default: module.GameScreen })),
 }
 
+const BoardLook = lazy(screens.look)
 const Computer = lazy(screens.computer)
 const People = lazy(screens.people)
 const GameScreen = lazy(screens.game)
 
 const ROUTES: readonly [RegExp, ComponentType][] = [
   [/^\/$/, Home],
+  [/^\/board$/, BoardLook],
   [/^\/computer$/, Computer],
   [/^\/people$/, People],
   [/^\/game$/, GameScreen],

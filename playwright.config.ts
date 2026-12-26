@@ -2,7 +2,9 @@ import { defineConfig, devices } from '@playwright/test'
 
 /** Set CHROMIUM_PATH to use a browser that is already installed instead of Playwright's own. */
 const executablePath = process.env['CHROMIUM_PATH']
-const launchOptions = executablePath ? { executablePath } : {}
+// Software drawing lets the 3D tests run on machines without a graphics card.
+const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
+const launchOptions = { args, ...(executablePath ? { executablePath } : {}) }
 const baseURL = process.env['BASE_URL'] ?? 'http://localhost:4173'
 
 export default defineConfig({

@@ -23,7 +23,7 @@
 
 .board[data-frame='wide'] .board-box {
   padding: 3.4cqw;
-  background: var(--sq-texture) center / 100% 100%, linear-gradient(135deg, color-mix(in oklab, var(--frame), white 9%), var(--frame) 40%);
+  background: linear-gradient(135deg, color-mix(in oklab, var(--frame), white 9%), var(--frame) 40%);
   border-radius: 1.6cqw;
 }
 
@@ -211,7 +211,7 @@
 .board-texture {
   position: absolute;
   inset: 0;
-  background: var(--sq-texture) center / 100% 100% no-repeat;
+  background: var(--sq-texture);
   pointer-events: none;
 }
 
