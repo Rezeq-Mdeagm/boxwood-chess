@@ -74,11 +74,7 @@ const ExploreBoard = ({ start }: { start: Start }) => {
   const turn = turnFromFen(fen)
   const shown = ply > 0 ? (game.moves[ply - 1] ?? null) : null
 
-  const here = useMemo(() => {
-    const copy = new Game(game.startFen)
-    for (const move of game.moves.slice(0, ply)) copy.play(move)
-    return copy
-  }, [game, ply])
+  const here = useMemo(() => game.branch(ply), [game, ply])
   const over = here.outcome()
   const { lines, problem } = useAnalysis(game, ply, !over || over.reason === 'threefold')
   const opening = useOpening(game, ply)

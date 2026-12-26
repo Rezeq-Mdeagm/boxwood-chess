@@ -3,6 +3,7 @@ import type { Move } from 'chess.js'
 import { opposite } from './types.ts'
 import type {
   Color,
+  Destinations,
   MoveInput,
   MoveKind,
   Outcome,
@@ -91,12 +92,28 @@ export const kingSquare = (fen: string, color: Color): Square | null => {
  */
 export class Game {
   readonly startFen: string
-  #chess: Chess
-  #moves: PlayedMove[] = []
+  #moves: readonly PlayedMove[] = []
+  /** The position on the board. A copy of a game sets it up only when something asks for it. */
+  #chess: Chess | null
+  /** Whether #chess has seen every move. A copy starts from its last position instead. */
+  #whole = true
 
   constructor(startFen: string = START_FEN) {
     this.#chess = new Chess(startFen)
     this.startFen = startFen
+  }
+
+  get #position(): Chess {
+    return (this.#chess ??= new Chess(this.fenAt(this.ply)))
+  }
+
+  /** chess.js with every move in memory, which counting repetitions needs. Replays the game if it has to. */
+  get #history(): Chess {
+    if (this.#whole && this.#chess) return this.#chess
+    const chess = new Chess(this.startFen)
+    for (const { from, to, promotion } of this.#moves) chess.move({ from, to, ...(promotion ? { promotion } : {}) })
+    this.#whole = true
+    return (this.#chess = chess)
   }
 
   static fromFen(text: string): Game {
@@ -112,7 +129,7 @@ export class Game {
       const game = new Game(full)
       const waiting = opposite(game.turn)
       const king = game.kingSquare(waiting)
-      if (king && game.#chess.isAttacked(king, game.turn)) {
+      if (king && game.#position.isAttacked(king, game.turn)) {
         throw new ImportError('That position is impossible: the side that just moved is still in check.')
       }
       return game
@@ -148,10 +165,17 @@ export class Game {
     return game
   }
 
-  /** Rebuilds a game from engine-style moves. Throws if any of them is illegal. */
-  static fromUci(moves: readonly string[], startFen: string = START_FEN): Game {
-    const game = new Game(startFen)
-    for (const uci of moves) {
+  /**
+   * Builds a game from engine-style moves. Throws if any of them is illegal.
+   * Given an earlier version of the same game, it only plays what is new.
+   */
+  static fromUci(moves: readonly string[], startFen: string = START_FEN, earlier: Game | null = null): Game {
+    let known = 0
+    if (earlier?.startFen === startFen) {
+      while (known < moves.length && moves[known] === earlier.#moves[known]?.uci) known += 1
+    }
+    const game = earlier && known ? earlier.branch(known) : new Game(startFen)
+    for (const uci of moves.slice(known)) {
       const input = parseUci(uci)
       if (!input || !game.play(input)) throw new ImportError(`The game has a move that isn't legal: ${uci}.`)
     }
@@ -159,11 +183,11 @@ export class Game {
   }
 
   get fen(): string {
-    return this.#chess.fen()
+    return this.#position.fen()
   }
 
   get turn(): Color {
-    return this.#chess.turn()
+    return this.#position.turn()
   }
 
   get ply(): number {
@@ -183,11 +207,11 @@ export class Game {
   }
 
   get headers(): Record<string, string> {
-    return this.#chess.getHeaders()
+    return this.#position.getHeaders()
   }
 
   get inCheck(): boolean {
-    return this.#chess.inCheck()
+    return this.#position.inCheck()
   }
 
   board(): BoardMap {
@@ -195,11 +219,11 @@ export class Game {
   }
 
   pieceAt(square: Square): Piece | null {
-    return this.#chess.get(square) ?? null
+    return this.#position.get(square) ?? null
   }
 
   kingSquare(color: Color): Square | null {
-    return this.#chess.findPiece({ type: 'k', color })[0] ?? null
+    return this.#position.findPiece({ type: 'k', color })[0] ?? null
   }
 
   /** The position after the given number of half-moves. Zero is the starting position. */
@@ -209,32 +233,42 @@ export class Game {
   }
 
   legalMoves(square?: Square): PlayedMove[] {
-    const moves = square
-      ? this.#chess.moves({ verbose: true, square })
-      : this.#chess.moves({ verbose: true })
-    return moves.map(toPlayed)
+    const chess = this.#position
+    return (square ? chess.moves({ verbose: true, square }) : chess.moves({ verbose: true })).map(toPlayed)
   }
 
-  /** Every legal destination for the side to move, grouped by the piece's square. */
-  destinations(): Map<Square, Square[]> {
-    const map = new Map<Square, Square[]>()
-    for (const move of this.#chess.moves({ verbose: true })) {
-      const list = map.get(move.from)
-      if (!list) map.set(move.from, [move.to])
-      else if (!list.includes(move.to)) list.push(move.to)
+  /**
+   * Where each piece of the side to move can go. It looks at one piece when that piece is touched,
+   * because working out every move in the position is slow enough to notice on a phone.
+   */
+  destinations(): Destinations {
+    const { fen } = this
+    const found = new Map<Square, readonly Square[]>()
+    return {
+      get: (square) => {
+        let list = found.get(square)
+        if (!list) {
+          // If the game has moved on, this list is out of date and nothing in it may be played.
+          const moves = this.fen === fen ? this.#position.moves({ verbose: true, square }) : []
+          list = [...new Set(moves.map((move) => move.to))]
+          found.set(square, list)
+        }
+        return list
+      },
     }
-    return map
   }
 
   needsPromotion(from: Square, to: Square): boolean {
-    return this.#chess.moves({ verbose: true, square: from }).some((move) => move.to === to && move.isPromotion())
+    // Only a pawn reaching the last row can promote, so most moves need no further look.
+    if (!/[18]$/.test(to) || this.pieceAt(from)?.type !== 'p') return false
+    return this.#position.moves({ verbose: true, square: from }).some((move) => move.to === to && move.isPromotion())
   }
 
   /** Plays a move if it is legal. Returns null, and changes nothing, if it isn't. */
   play(input: MoveInput | string): PlayedMove | null {
     if (typeof input !== 'string' && !input.promotion && this.needsPromotion(input.from, input.to)) return null
     try {
-      const move = toPlayed(this.#chess.move(typeof input === 'string' ? input : { ...input }))
+      const move = toPlayed(this.#position.move(typeof input === 'string' ? input : { ...input }))
       this.#moves = [...this.#moves, move]
       return move
     } catch {
@@ -243,61 +277,94 @@ export class Game {
   }
 
   undo(plies = 1): PlayedMove[] {
-    const undone: PlayedMove[] = []
-    for (let index = 0; index < plies; index += 1) {
-      if (!this.#chess.undo()) break
-      const move = this.#moves.at(-1)
-      if (move) undone.unshift(move)
-      this.#moves = this.#moves.slice(0, -1)
-    }
+    const kept = Math.max(0, this.#moves.length - plies)
+    const undone = this.#moves.slice(kept)
+    this.#moves = this.#moves.slice(0, kept)
+    if (this.#whole) undone.forEach(() => this.#chess?.undo())
+    else this.#chess = null
     return undone
   }
 
   /** The result the rules force in this position, or null if play goes on. */
   outcome(): Outcome | null {
-    const chess = this.#chess
+    const chess = this.#position
     if (chess.isCheckmate()) return { winner: opposite(this.turn), reason: 'checkmate' }
     if (chess.isStalemate()) return { winner: null, reason: 'stalemate' }
     if (chess.isInsufficientMaterial()) return { winner: null, reason: 'insufficient-material' }
-    if (chess.isThreefoldRepetition()) return { winner: null, reason: 'threefold' }
+    // A position can't have come back twice until eight moves in a row have been neither captures nor pawn moves.
+    const quiet = Number(chess.fen().split(' ')[4])
+    if (quiet >= 8 && this.#history.isThreefoldRepetition()) return { winner: null, reason: 'threefold' }
     if (chess.isDrawByFiftyMoves()) return { winner: null, reason: 'fifty-moves' }
     return null
   }
 
   /** The game as PGN. Clock times, if given, are stored after each move in the usual [%clk] form. */
   toPgn(options: { headers?: Record<string, string>; outcome?: Outcome | null; clocks?: readonly (number | null)[] } = {}): string {
-    const chess = new Chess(this.startFen)
-    if (this.startFen !== START_FEN) {
-      chess.setHeader('SetUp', '1')
-      chess.setHeader('FEN', this.startFen)
-    }
-    for (const [key, value] of Object.entries(options.headers ?? {})) chess.setHeader(key, value)
     const outcome = options.outcome === undefined ? this.outcome() : options.outcome
-    chess.setHeader('Result', resultCode(outcome))
-    if (outcome) chess.setHeader('Termination', outcome.reason)
+    const result = resultCode(outcome)
+    const tags: Record<string, string> = {
+      ...ROSTER,
+      ...options.headers,
+      Result: result,
+      ...(this.startFen === START_FEN ? {} : { SetUp: '1', FEN: this.startFen }),
+      ...(outcome ? { Termination: outcome.reason } : {}),
+    }
+    const words: string[] = []
+    let number = Number(this.startFen.split(' ')[5]) || 1
     this.#moves.forEach((move, index) => {
-      chess.move({ from: move.from, to: move.to, ...(move.promotion ? { promotion: move.promotion } : {}) })
+      if (move.color === 'w') words.push(`${number}.`)
+      else if (index === 0) words.push(`${number}.`, '...')
+      words.push(move.san)
       const clock = options.clocks?.[index]
-      if (typeof clock === 'number') chess.setComment(`[%clk ${clockTag(clock)}]`)
+      if (typeof clock === 'number') words.push(`{[%clk ${clockTag(clock)}]}`)
+      if (move.color === 'b') number += 1
     })
-    return chess.pgn({ maxWidth: 80, newline: '\n' })
+    words.push(result)
+    const lines = Object.entries(tags).map(([name, value]) => `[${name} "${tagText(value)}"]`)
+    return [...lines, '', ...wrap(words, 80)].join('\n')
   }
 
   /** Clock times stored in the PGN this game was loaded from, one per move. */
   storedClocks(): (number | null)[] {
-    const byFen = new Map(this.#chess.getComments().map(({ fen, comment }) => [fen, comment]))
+    const byFen = new Map(this.#position.getComments().map(({ fen, comment }) => [fen, comment]))
     return this.#moves.map((move) => parseClockTag(byFen.get(move.fenAfter) ?? ''))
   }
 
   perft(depth: number): number {
-    return this.#chess.perft(depth)
+    return this.#position.perft(depth)
+  }
+
+  /** A separate copy of the game, up to a number of half-moves. Quick, however long the game is. */
+  branch(ply: number = this.ply): Game {
+    const copy = new Game(this.startFen)
+    copy.#moves = this.#moves.slice(0, Math.max(0, ply))
+    copy.#chess = null
+    copy.#whole = false
+    return copy
   }
 
   clone(): Game {
-    const copy = new Game(this.startFen)
-    for (const move of this.#moves) copy.play(move)
-    return copy
+    return this.branch()
   }
+}
+
+/** The seven tags that every PGN file starts with, in their usual order. */
+const ROSTER = { Event: '?', Site: '?', Date: '????.??.??', Round: '?', White: '?', Black: '?', Result: '*' }
+
+/** Tag values sit between double quotes, and many programs can't read an escaped one. */
+const tagText = (value: string): string => value.replace(/"/g, "'").replace(/\\/g, '/').replace(/\s+/g, ' ')
+
+const wrap = (words: readonly string[], width: number): string[] => {
+  const lines: string[] = []
+  let line = ''
+  for (const word of words) {
+    if (line && line.length + 1 + word.length > width) {
+      lines.push(line)
+      line = word
+    } else line = line ? `${line} ${word}` : word
+  }
+  if (line) lines.push(line)
+  return lines
 }
 
 export const resultCode = (outcome: Outcome | null): string => {

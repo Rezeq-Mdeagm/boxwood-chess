@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { PIECE_NAMES, boardFromFen, colorName, premoveTargets } from '../core/index.ts'
-import type { BoardMap, Color, MoveInput, Piece, PromotionPiece, Square } from '../core/index.ts'
+import type { BoardMap, Color, Destinations, MoveInput, Piece, PromotionPiece, Square } from '../core/index.ts'
 import { cellOf, squareOf } from './geometry.ts'
 import { trackAll, trackNext } from './track-pieces.ts'
 import type { TrackedPiece } from './track-pieces.ts'
 import type { BoardProps, Shape } from './types.ts'
 
-const NO_MOVES: ReadonlyMap<Square, readonly Square[]> = new Map()
+const NO_MOVES: Destinations = new Map()
 export const NO_SHAPES: readonly Shape[] = []
 export const MOVE_MS = 180
 
@@ -34,7 +34,7 @@ export interface BoardInput {
   clearShapes: () => void
   canPick: (square: Square) => 'move' | 'premove' | null
   resolveTarget: (from: Square, to: Square) => Square | null
-  commit: (from: Square, to: Square, promoteTo?: PromotionPiece) => void
+  commit: (from: Square, to: Square, promoteTo?: PromotionPiece, at?: number) => void
   cancelPromotion: () => void
   /** Selects, moves or deselects, the way a tap or the Enter key does. */
   activate: (square: Square) => void
@@ -143,7 +143,7 @@ export const useBoardInput = ({
   )
 
   const commit = useCallback(
-    (from: Square, to: Square, promoteTo?: PromotionPiece) => {
+    (from: Square, to: Square, promoteTo?: PromotionPiece, at?: number) => {
       const piece = board.get(from)
       const mode = pickMode(piece)
       if (!mode) return
@@ -156,7 +156,7 @@ export const useBoardInput = ({
       setPromotion(null)
       const move: MoveInput = { from, to, ...(promotes && promoteTo ? { promotion: promoteTo } : {}) }
       if (mode === 'premove') onPremove?.(move)
-      else onMove?.(move)
+      else onMove?.(move, at)
     },
     [board, pickMode, onMove, onPremove],
   )

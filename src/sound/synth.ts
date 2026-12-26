@@ -21,7 +21,7 @@ interface Tone {
   level: number
 }
 
-const RATE = 44_100
+export const RATE = 44_100
 
 const WOOD: readonly Tone[] = [
   { frequency: 196, decay: 0.035, level: 0.75 },
@@ -98,26 +98,34 @@ const RECIPES: Record<SoundName, readonly Hit[]> = {
   ],
 }
 
-export const renderSound = (name: SoundName, rate = RATE): Float32Array<ArrayBuffer> => {
+export const renderSound = (name: SoundName): Float32Array<ArrayBuffer> => {
   const hits = RECIPES[name]
   const length = Math.max(...hits.map((hit) => hit.at + 7 * Math.max(...hit.tones.map((tone) => tone.decay)) + 0.02))
-  const samples = new Float32Array(Math.ceil(length * rate))
+  const samples = new Float32Array(Math.ceil(length * RATE))
   let noise = 0x2f6e2b1
   for (const { at, tones, gain = 1, pitch = 1, click = 0 } of hits) {
-    const start = Math.round(at * rate)
+    const start = Math.round(at * RATE)
     for (const { frequency, decay, level } of tones) {
-      const step = (2 * Math.PI * frequency * pitch) / rate
-      const fade = Math.exp(-1 / (decay * rate))
-      let loudness = level * gain * 0.5
-      for (let index = 0; start + index < samples.length && loudness > 0.00004; index += 1) {
-        const attack = Math.min(1, index / 40)
-        samples[start + index] = (samples[start + index] ?? 0) + Math.sin(step * index) * loudness * attack
-        loudness *= fade
+      // Each sample turns the last one a little further round a shrinking circle. Asking for a sine every time takes far longer.
+      const step = (2 * Math.PI * frequency * pitch) / RATE
+      const fade = Math.exp(-1 / (decay * RATE))
+      const loudest = level * gain * 0.5
+      const turn = Math.cos(step) * fade
+      const shift = Math.sin(step) * fade
+      const count = Math.min(samples.length - start, Math.ceil(Math.log(0.00004 / loudest) / Math.log(fade)))
+      let sine = 0
+      let cosine = loudest
+      for (let index = 0; index < count; index += 1) {
+        const attack = index < 40 ? index / 40 : 1
+        samples[start + index] = (samples[start + index] as number) + sine * attack
+        const next = sine * turn + cosine * shift
+        cosine = cosine * turn - sine * shift
+        sine = next
       }
     }
     if (click) {
       let last = 0
-      const span = Math.round(rate * 0.006)
+      const span = Math.round(RATE * 0.006)
       for (let index = 0; index < span && start + index < samples.length; index += 1) {
         noise = (noise * 1664525 + 1013904223) >>> 0
         const white = noise / 2147483648 - 1

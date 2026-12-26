@@ -212,10 +212,9 @@ export const resumeGame = (saved: SavedGame): boolean => {
   return true
 }
 
-export const playMove = (input: MoveInput | string, by: 'human' | 'computer' = 'human'): PlayedMove | null => {
+export const playMove = (input: MoveInput | string, by: 'human' | 'computer' = 'human', now: number = Date.now()): PlayedMove | null => {
   const { live } = useGame.getState()
   if (!live || live.outcome || checkFlag()) return null
-  const now = Date.now()
   const mover = live.game.turn
   const move = live.game.play(input)
   if (!move) return null

@@ -84,7 +84,8 @@ const state = () => useOnline.getState()
 
 /** Builds what the player sees from the server's row and any move still on its way. */
 const buildView = (row: GameRow, me: Color, pending: OnlineState['pending']): OnlineView => {
-  const game = Game.fromUci(moveList(row))
+  // Going on from the game already on screen saves replaying a long one after every move.
+  const game = Game.fromUci(moveList(row), undefined, state().view?.game)
   let clock = clockOf(row)
   if (pending && pending.ply === row.ply) {
     const input = parseUci(pending.uci)

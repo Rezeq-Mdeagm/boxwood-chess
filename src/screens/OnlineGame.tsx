@@ -26,7 +26,7 @@ import {
   readTypedMove,
   turnFromFen,
 } from '../core/index.ts'
-import type { Color, MoveInput, Square } from '../core/index.ts'
+import type { Color, Destinations, MoveInput } from '../core/index.ts'
 import {
   answerDraw,
   askRematch,
@@ -59,7 +59,7 @@ import { useOpening } from '../ui/use-opening.ts'
 import './game.css'
 import './people.css'
 
-const NO_DESTINATIONS: ReadonlyMap<Square, readonly Square[]> = new Map()
+const NO_DESTINATIONS: Destinations = new Map()
 
 export const OnlineGame = ({ view }: { view: OnlineView }) => {
   const { row, me, game, clock } = view

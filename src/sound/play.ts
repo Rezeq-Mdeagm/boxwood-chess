@@ -1,32 +1,63 @@
+import { afterPaint } from '../after-paint.ts'
 import type { PlayedMove } from '../core/index.ts'
 import { useSettings } from '../state/settings.ts'
-import { renderSound } from './synth.ts'
+import { RATE, renderSound } from './synth.ts'
 import type { SoundName } from './synth.ts'
 
 let context: AudioContext | null = null
+const made = new Map<SoundName, Float32Array<ArrayBuffer>>()
 const buffers = new Map<SoundName, AudioBuffer>()
-const ALL: readonly SoundName[] = ['move', 'capture', 'castle', 'check', 'promote', 'low-time', 'end', 'right', 'wrong', 'join']
+/** The ones a game needs first come first. */
+const ALL: readonly SoundName[] = ['move', 'capture', 'check', 'castle', 'right', 'wrong', 'promote', 'end', 'low-time', 'join']
 
-/** Browsers only allow sound after a tap or key press, so the first one gets everything ready. */
-export const prepareSound = (): void => {
-  const unlock = () => {
-    try {
-      context ??= new AudioContext({ latencyHint: 'interactive' })
-      void context.resume()
-      if (!buffers.size) setTimeout(() => ALL.forEach(bufferFor), 0)
-    } catch {
-      // No audio on this device. The game plays silently.
-    }
+const samplesOf = (name: SoundName): Float32Array<ArrayBuffer> => {
+  const ready = made.get(name) ?? renderSound(name)
+  made.set(name, ready)
+  return ready
+}
+
+/** Makes one sound at a time while nothing else is going on, so no tap ever has to wait for them. */
+const makeAhead = (): void => {
+  const next = ALL.find((name) => !made.has(name))
+  if (!next) return
+  const make = () => {
+    samplesOf(next)
+    makeAhead()
   }
-  for (const type of ['pointerdown', 'keydown'] as const) window.addEventListener(type, unlock, { passive: true })
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(make, { timeout: 4000 })
+  else setTimeout(make, 120)
+}
+
+/**
+ * Browsers only allow sound after a tap or key press, so the first one turns it on.
+ * Starting it can take a while, so the screen updates first. Safari then wants to be asked
+ * again during a tap, which the end of the same tap takes care of.
+ */
+export const prepareSound = (): void => {
+  let starting = false
+  const unlock = () => {
+    if (context?.state === 'suspended') void context.resume()
+    if (starting) return
+    starting = true
+    afterPaint(() => {
+      try {
+        context = new AudioContext({ latencyHint: 'interactive' })
+        void context.resume()
+      } catch {
+        // No audio on this device. The game plays silently.
+      }
+    })
+  }
+  for (const type of ['pointerdown', 'pointerup', 'click', 'keydown'] as const) window.addEventListener(type, unlock, { passive: true })
+  setTimeout(makeAhead, 1500)
 }
 
 const bufferFor = (name: SoundName): AudioBuffer | null => {
   if (!context) return null
   const ready = buffers.get(name)
   if (ready) return ready
-  const samples = renderSound(name, context.sampleRate)
-  const buffer = context.createBuffer(1, samples.length, context.sampleRate)
+  const samples = samplesOf(name)
+  const buffer = context.createBuffer(1, samples.length, RATE)
   buffer.copyToChannel(samples, 0)
   buffers.set(name, buffer)
   return buffer

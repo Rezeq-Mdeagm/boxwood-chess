@@ -1,5 +1,5 @@
 import type { Ref } from 'react'
-import type { Color, MoveInput, Square } from '../core/index.ts'
+import type { Color, Destinations, MoveInput, Square } from '../core/index.ts'
 import type { Coordinates, Frame } from '../theme/theme.ts'
 
 export interface Shape {
@@ -35,7 +35,7 @@ export interface BoardProps {
   fen: string
   orientation: Color
   /** Legal destinations for the side to move. Leave it out for a board that only shows a position. */
-  destinations?: ReadonlyMap<Square, readonly Square[]>
+  destinations?: Destinations
   /** Sides whose pieces this player may move now. */
   movable?: Color | 'turn' | null
   /** The side that may plan its next move while the other side thinks. */
@@ -49,7 +49,8 @@ export interface BoardProps {
   drawable?: boolean
   coordinates?: Coordinates
   frame?: Frame
-  onMove?: (move: MoveInput) => void
+  /** `at` is when the player let go, which can be a moment before the move is played. */
+  onMove?: (move: MoveInput, at?: number) => void
   onPremove?: (move: MoveInput | null) => void
   label?: string
   ref?: Ref<BoardHandle>

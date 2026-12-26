@@ -129,13 +129,13 @@ const Reviewing = ({ saved }: { saved: SavedGame }) => {
     return move && label ? { square: move.to, kind: label } : null
   }, [retry, move, label])
 
-  const position = useMemo(() => (retry ? Game.fromUci(game.uciMoves.slice(0, retry.ply - 1), game.startFen) : null), [game, retry?.ply]) // oxlint-disable-line react-hooks/exhaustive-deps
+  const position = useMemo(() => (retry ? game.branch(retry.ply - 1) : null), [game, retry?.ply]) // oxlint-disable-line react-hooks/exhaustive-deps
   const destinations = useMemo(() => position?.destinations(), [position])
   const asking = retry?.state === 'ask' || retry?.state === 'wrong'
 
   const bestSan = useMemo(() => {
     if (!better || !ply) return null
-    return Game.fromUci(game.uciMoves.slice(0, ply - 1), game.startFen).play(better)?.san ?? null
+    return game.branch(ply - 1).play(better)?.san ?? null
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [before?.best, game, ply])
 
@@ -167,7 +167,7 @@ const Reviewing = ({ saved }: { saved: SavedGame }) => {
       level: saved.level ?? useSettings.getState().level,
       human,
       control: null,
-      game: Game.fromUci(game.uciMoves.slice(0, from), game.startFen),
+      game: game.branch(from),
     })
     navigate('/game')
   }

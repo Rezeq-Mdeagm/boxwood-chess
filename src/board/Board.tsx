@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { MouseEvent, PointerEvent as ReactPointerEvent } from 'react'
+import { afterPaint } from '../after-paint.ts'
 import type { Color, Square } from '../core/index.ts'
 import { PromotionPicker } from './PromotionPicker.tsx'
 import { SCREEN_ROWS, cellOf, isLight, squareOf } from './geometry.ts'
@@ -108,6 +109,55 @@ export const Board = memo(function Board(props: BoardProps) {
     return () => cancelAnimationFrame(frameId)
   }, [turning, orientation])
 
+  // ---- Playing a move ----
+
+  const latest = useRef({ pieces, commit, orientation })
+  useLayoutEffect(() => {
+    latest.current = { pieces, commit, orientation }
+  })
+  const sliding = useRef(false)
+
+  /**
+   * Starts the slide, lets the screen update, and only then plays the move. The rest of the app
+   * has plenty to do after a move, and on a slow phone a tap would have to wait for all of it.
+   */
+  const play = (from: Square, to: Square) => {
+    const type = board.get(from)?.type
+    const promotes = type === 'p' && /[18]$/.test(to)
+    if (promotes || canPick(from) !== 'move') {
+      commit(from, to)
+      return
+    }
+    const at = Date.now()
+    const steps: [Square, Square][] = [[from, to]]
+    // Castling moves both pieces together.
+    if (type === 'k' && Math.abs(from.charCodeAt(0) - to.charCodeAt(0)) === 2) {
+      const [start, end] = to[0] === 'g' ? ['h', 'f'] : ['a', 'd']
+      steps.push([`${start}${from[1]}` as Square, `${end}${from[1]}` as Square])
+    }
+    const moving = steps.flatMap(([start, end]) => {
+      const piece = pieces.find((entry) => entry.square === start && !entry.leaving)
+      const element = layer.current?.querySelector<HTMLElement>(`[data-id="${piece?.id}"]`)
+      if (!piece || !element) return []
+      element.setAttribute('data-moved', 'true')
+      element.style.transform = place(end, orientation)
+      return [{ id: piece.id, element }]
+    })
+    sliding.current = true
+    afterPaint(() => {
+      sliding.current = false
+      if (!layer.current) return
+      latest.current.commit(from, to, undefined, at)
+      // Everything now stands where the game says. After a refused move, that is back where it came from.
+      requestAnimationFrame(() => {
+        for (const { id, element } of moving) {
+          const piece = latest.current.pieces.find((entry) => entry.id === id)
+          if (piece) element.style.transform = place(piece.square, latest.current.orientation)
+        }
+      })
+    })
+  }
+
   const focusSquare = (square: Square) => grid.current?.querySelector<HTMLElement>(`[data-sq="${square}"]`)?.focus()
 
   useImperativeHandle(ref, () => ({
@@ -157,7 +207,7 @@ export const Board = memo(function Board(props: BoardProps) {
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     const element = grid.current
-    if (!element || !event.isPrimary || promotion) return
+    if (!element || !event.isPrimary || promotion || sliding.current) return
     const rect = element.getBoundingClientRect()
     const square = squareAt(event.clientX, event.clientY, rect)
     if (!square) return
@@ -171,7 +221,7 @@ export const Board = memo(function Board(props: BoardProps) {
       const target = resolveTarget(selected, square)
       if (target) {
         event.preventDefault()
-        commit(selected, target)
+        play(selected, target)
         return
       }
     }
@@ -249,7 +299,7 @@ export const Board = memo(function Board(props: BoardProps) {
     // A premove is only a plan, so its piece goes home and waits.
     const planning = canPick(state.from) === 'premove'
     endDrag(!target || planning)
-    if (target) commit(state.from, target)
+    if (target) play(state.from, target)
   }
 
   const onPointerCancel = () => {

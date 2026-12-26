@@ -78,7 +78,7 @@ export const useReview = (saved: SavedGame, game: Game): Review => {
   const tryMove = useCallback(
     async (ply: number, move: MoveInput) => {
       const before = judged[ply]
-      const branch = Game.fromUci(game.uciMoves.slice(0, ply), game.startFen)
+      const branch = game.branch(ply)
       const played = before && branch.play(move)
       if (!before || !played) return null
       if (played.uci === before.best) return 0

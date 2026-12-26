@@ -26,7 +26,7 @@ import {
   readTypedMove,
   turnFromFen,
 } from '../core/index.ts'
-import type { Color, MoveInput, Square } from '../core/index.ts'
+import type { Color, Destinations, MoveInput, Square } from '../core/index.ts'
 import { findLevel } from '../engine/levels.ts'
 import {
   askHint,
@@ -71,7 +71,7 @@ import { useBoardKeys } from '../ui/use-board-keys.ts'
 import { useOpening } from '../ui/use-opening.ts'
 import './game.css'
 
-const NO_DESTINATIONS: ReadonlyMap<Square, readonly Square[]> = new Map()
+const NO_DESTINATIONS: Destinations = new Map()
 const NO_SHAPES: readonly Shape[] = []
 
 watchGame()
@@ -158,10 +158,10 @@ const Playing = ({ live }: { live: LiveGame }) => {
   const balance = useMemo(() => materialBalance(fen), [fen])
   const opening = useOpening(game, ply)
 
-  const onMove = useCallback((move: MoveInput) => {
+  const onMove = useCallback((move: MoveInput, at?: number) => {
     // Picking up a piece while the clock is waiting starts it again.
     if (useGame.getState().live?.paused) resumeClock()
-    playMove(move)
+    playMove(move, 'human', at)
   }, [])
 
   useBoardKeys(ply, atLive, viewMove)

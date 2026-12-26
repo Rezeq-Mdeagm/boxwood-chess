@@ -11,6 +11,11 @@ export interface Piece {
   type: PieceType
 }
 
+/** Where pieces can go, looked up by the square a piece stands on. */
+export interface Destinations {
+  get(square: Square): readonly Square[] | undefined
+}
+
 export interface MoveInput {
   from: Square
   to: Square

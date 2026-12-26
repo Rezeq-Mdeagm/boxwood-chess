@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { Game } from '../../src/core/index.ts'
 import { center, dragMove, expectPiece, playAll, square, startLocal, tap, tapMove, watchConsole } from './helpers.ts'
 
 test.describe('two players on one device', () => {
@@ -233,4 +234,70 @@ test('messages never cover the board, a clock or a button', async ({ page, conte
     })
     expect(covered, `${width} x ${height}`).toEqual([])
   }
+})
+
+test('taps are answered at once, even 80 moves into a game', async ({ page }, info) => {
+  // A long game of random moves, the same every time.
+  let seed = 7
+  const random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648
+  const game = new Game()
+  while (game.ply < 160 && !game.outcome()) {
+    const moves = game.legalMoves()
+    game.play(moves[Math.floor(random() * moves.length)] as (typeof moves)[number])
+  }
+  expect(game.ply).toBe(160)
+  const saved = {
+    id: 'long-game', mode: 'local', createdAt: 1, updatedAt: 1, pgn: game.toPgn(), ply: game.ply, players: { w: 'White', b: 'Black' },
+    control: null, clock: null, clockHistory: Array.from({ length: game.ply }, () => null), outcome: null, helped: false,
+  }
+  await page.addInitScript((text) => localStorage.setItem('boxwood.current', text), JSON.stringify(saved))
+  await page.goto('/game')
+  await expect(page.locator('.move')).toHaveCount(160)
+  await page.evaluate(() => {
+    const taps: { shown: number; work: number }[] = []
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as PerformanceEventTiming[]) {
+        if (entry.name === 'pointerdown') taps.push({ shown: entry.duration, work: entry.processingEnd - entry.processingStart })
+      }
+    }).observe({ type: 'event', durationThreshold: 16 } as PerformanceObserverInit)
+    Object.assign(window, { taps })
+  })
+  for (let index = 1; index <= 6; index += 1) {
+    const move = game.legalMoves().find((entry) => !entry.promotion && !entry.check)
+    if (!move) break
+    game.play(move)
+    await tapMove(page, move.from, move.to)
+    await expect(page.locator('.move')).toHaveCount(160 + index)
+  }
+  const taps = await page.evaluate(() => (window as unknown as { taps: { shown: number; work: number }[] }).taps)
+  const shown = taps.map((tap) => tap.shown).sort((a, b) => a - b)
+  info.annotations.push({ type: 'taps', description: `half of the taps shown within ${shown[shown.length >> 1]} ms, all within ${shown.at(-1)} ms` })
+  console.log(`taps shown after ${shown.join(', ')} ms`)
+  expect(shown[shown.length >> 1]).toBeLessThanOrEqual(50)
+  for (const tap of taps) expect(tap.work).toBeLessThan(50)
+})
+
+test('a dropped piece slides into place, and castling moves both pieces together', async ({ page }) => {
+  await startLocal(page)
+  await playAll(page, 'e2e4 e7e5 g1f3 b8c6 f1c4 g8f6')
+  await tap(page, 'e1')
+  // Both pieces have to set off in the same frame.
+  const watching = page.evaluate(
+    () =>
+      new Promise<string[]>((resolve) => {
+        const king = document.querySelector('.pc[data-p="wk"]') as HTMLElement
+        const rooks = [...document.querySelectorAll<HTMLElement>('.pc[data-p="wr"]')]
+        const before = rooks.map((rook) => rook.style.transform)
+        new MutationObserver((_, observer) => {
+          observer.disconnect()
+          resolve([king.style.transform, ...rooks.map((rook, index) => (rook.style.transform === before[index] ? 'still' : 'moving'))])
+        }).observe(king, { attributes: true, attributeFilter: ['style'] })
+      }),
+  )
+  await page.waitForTimeout(50)
+  await tap(page, 'g1')
+  const [, ...rooks] = await watching
+  expect(rooks.sort()).toEqual(['moving', 'still'])
+  await expectPiece(page, 'g1', 'white king')
+  await expectPiece(page, 'f1', 'white rook')
 })
