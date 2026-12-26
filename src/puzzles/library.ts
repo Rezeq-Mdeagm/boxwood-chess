@@ -28,7 +28,7 @@ export class PuzzleLoadError extends Error {
 const getJson = async <T>(name: string): Promise<T> => {
   let response: Response
   try {
-    response = await fetch(`/puzzle-files/${name}`)
+    response = await fetch(address(name))
   } catch {
     throw new PuzzleLoadError("These puzzles aren't on this device yet. Connect to the internet to download them.")
   }
@@ -115,14 +115,36 @@ export const loadDaily = async (day = dayNumber()): Promise<Puzzle> => {
   return puzzle
 }
 
+/** The service worker looks here too, so everything saved works without internet. */
+const PUZZLE_CACHE = 'boxwood-puzzles'
+const address = (name: string) => `/puzzle-files/${name}`
+
+const everyFile = async (): Promise<string[]> => {
+  const index = await loadIndex()
+  return ['index.json', 'daily.json', ...index.files.map((file) => file.file)].map(address)
+}
+
+/** How much of the puzzle pack is on this device, from 0 to 1. Null where a browser can't store it. */
+export const savedShare = async (): Promise<number | null> => {
+  if (!('caches' in globalThis)) return null
+  try {
+    const cache = await caches.open(PUZZLE_CACHE)
+    const files = await everyFile()
+    const found = await Promise.all(files.map((file) => cache.match(file)))
+    return found.filter(Boolean).length / files.length
+  } catch {
+    return null
+  }
+}
+
 /** Saves every puzzle on the device. Reports progress from 0 to 1. */
 export const downloadAll = async (progress: (share: number) => void): Promise<void> => {
-  const index = await loadIndex()
-  const names = [...index.files.map((file) => file.file), 'daily.json']
+  const cache = await caches.open(PUZZLE_CACHE)
+  const files = await everyFile()
   let done = 0
-  for (const name of names) {
-    await loadFile(name)
+  for (const file of files) {
+    if (!(await cache.match(file))) await cache.add(file)
     done += 1
-    progress(done / names.length)
+    progress(done / files.length)
   }
 }

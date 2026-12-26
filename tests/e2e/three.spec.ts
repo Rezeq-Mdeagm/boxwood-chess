@@ -215,7 +215,7 @@ test('a device without 3D falls back to the flat board', async ({ page }) => {
   await page.goto('/people')
   await page.getByRole('button', { name: 'Start game' }).click()
   await page.getByRole('button', { name: 'Show the 3D board' }).click()
-  await expect(page.locator('.toast')).toContainText("can't show the 3D board")
+  await expect(page.locator('.toast')).toContainText("The 3D board can't open here")
   const { x, y } = await center(page, 'e2')
   await page.mouse.click(x, y)
   await expect(page.locator('.board-grid [data-sq="e4"]')).toHaveAttribute('data-state', /target/)

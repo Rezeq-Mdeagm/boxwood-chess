@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  ChartNoAxesColumn,
   Copy,
   Download,
   Ellipsis,
@@ -31,9 +32,7 @@ import {
   askRematch,
   claimTime,
   claimWin,
-  nameOf,
   offerDraw,
-  onlinePgn,
   playOnline,
   resignOnline,
   say,
@@ -41,6 +40,7 @@ import {
   useOnline,
 } from '../online/online-store.ts'
 import type { OnlineView } from '../online/online-store.ts'
+import { nameOf, onlinePgn } from '../online/saved-online.ts'
 import { goBack, navigate } from '../router.tsx'
 import { signal } from '../sound/play.ts'
 import { showToast } from '../state/announce.ts'
@@ -214,10 +214,27 @@ export const OnlineGame = ({ view }: { view: OnlineView }) => {
                 {row.rematch_offer === me ? 'Rematch offered' : row.rematch_offer ? 'Accept rematch' : 'Rematch'}
               </Button>
             )}
-            <Button {...(canRematch ? {} : { kind: 'primary' as const })} onClick={again}>
-              {row.rated ? 'New opponent' : 'New game'}
-            </Button>
-            <Button onClick={() => setSheet('menu')}>More</Button>
+            {!canRematch && (
+              <Button kind="primary" onClick={again}>
+                {row.rated ? 'New opponent' : 'New game'}
+              </Button>
+            )}
+            {started && (
+              <button type="button" className="deck-btn" onClick={() => navigate(`/review/${row.id}`)}>
+                <ChartNoAxesColumn aria-hidden="true" />
+                Review
+              </button>
+            )}
+            {canRematch && (
+              <button type="button" className="deck-btn" onClick={again}>
+                <Plus aria-hidden="true" />
+                {row.rated ? 'New rival' : 'New game'}
+              </button>
+            )}
+            <button type="button" className="deck-btn" onClick={() => setSheet('menu')}>
+              <Ellipsis aria-hidden="true" />
+              More
+            </button>
           </div>
         ) : row.draw_offer === them ? (
           <div className="deck" data-over="" role="group" aria-label={`${theirName} offers a draw`}>

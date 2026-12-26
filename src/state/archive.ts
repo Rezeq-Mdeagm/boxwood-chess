@@ -1,4 +1,4 @@
-import type { ClockState, Color, Outcome, TimeControl } from '../core/index.ts'
+import type { ClockState, Color, Judged, Outcome, TimeControl } from '../core/index.ts'
 import { readJson, writeJson } from './storage.ts'
 
 export type GameMode = 'computer' | 'local' | 'online' | 'import'
@@ -23,6 +23,8 @@ export interface SavedGame {
   /** Rating change from a rated online game, and the rating after it. */
   ratingChange?: number
   rating?: number
+  /** What the engine thought of every position, once the game has been reviewed. */
+  review?: Judged[]
 }
 
 const CURRENT = 'boxwood.current'

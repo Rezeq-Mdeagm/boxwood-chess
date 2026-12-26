@@ -244,9 +244,18 @@
 }
 
 .deck[data-over] {
-  gap: 8px;
+  gap: 4px;
   height: 100%;
   padding: 0 6px;
+}
+
+.deck[data-over] .deck-btn {
+  flex: 1 0 auto;
+  white-space: nowrap;
+}
+
+.deck[data-over] .btn + .btn {
+  margin-left: 4px;
 }
 
 @media (orientation: portrait) and (max-width: 899px) and (min-aspect-ratio: 49/100) {

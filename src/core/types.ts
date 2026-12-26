@@ -46,6 +46,7 @@ export type EndReason =
   | 'abandoned'
   | 'aborted'
   | 'both-left'
+  | 'imported'
 
 export interface Outcome {
   /** Null means a draw, or no result for an aborted game. */

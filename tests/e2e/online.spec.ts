@@ -263,7 +263,7 @@ test('quick match pairs two players and moves both ratings', async ({ browser, p
   await expect(black.page.locator('.game-bottom')).toContainText('(1220)')
   await expect(black.page.locator('.game-bottom')).toContainText('+20')
   await expect(white.page.locator('.game-bottom')).toContainText('(1180)')
-  await expect(white.page.getByRole('button', { name: 'New opponent' })).toBeVisible()
+  await expect(white.page.getByRole('button', { name: 'New rival' })).toBeVisible()
 })
 
 test('after 30 seconds without an opponent, the computer is offered', async ({ page }) => {

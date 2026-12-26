@@ -446,20 +446,27 @@ const Scene = ({ rig, input, states, focused, orientation, coordinates, frame, s
   )
 
   const { set, whiteFill, blackFill, whiteOutline, blackOutline } = theme
+  const [failure, setFailure] = useState<Error | null>(null)
+  // The pieces couldn't be downloaded. The flat board takes over.
+  if (failure) throw failure
   useEffect(() => {
     let stopped = false
-    void createLook(set, themePaint(theme)).then((next) => {
-      if (stopped) {
-        next.dispose()
-        return
-      }
-      current.current = next
-      setLook((before) => {
-        // Let the last picture finish before its materials go.
-        if (before) setTimeout(() => before.dispose(), 100)
-        return next
+    createLook(set, themePaint(theme))
+      .then((next) => {
+        if (stopped) {
+          next.dispose()
+          return
+        }
+        current.current = next
+        setLook((before) => {
+          // Let the last picture finish before its materials go.
+          if (before) setTimeout(() => before.dispose(), 100)
+          return next
+        })
       })
-    })
+      .catch((error: Error) => {
+        if (!stopped) setFailure(error)
+      })
     return () => {
       stopped = true
     }

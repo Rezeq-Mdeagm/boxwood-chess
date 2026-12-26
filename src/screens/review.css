@@ -1,0 +1,170 @@
+/* The graph sits right under the board, so the eye goes from a drop in the graph to the move that caused it. */
+.game.review {
+  --bar: 0px;
+  --graph: 72px;
+  --note: 100px;
+  --board-size: min(
+    100vw,
+    100dvh - var(--head) - var(--graph) - var(--note) - var(--strip) - var(--deck) - var(--safe-y)
+  );
+  grid-template:
+    'head' var(--head)
+    'board' var(--board-size)
+    'graph' var(--graph)
+    'note' minmax(var(--note), 1fr)
+    'moves' var(--strip)
+    'deck' var(--deck) / 100%;
+}
+
+.review-graph {
+  grid-area: graph;
+  min-width: 0;
+}
+
+.review-note {
+  grid-area: note;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 0;
+  padding: 6px 16px;
+}
+
+.review-note h2 {
+  font-size: 1.25rem;
+}
+
+.review-note p {
+  line-height: 1.35;
+}
+
+.tally {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+
+.tally th,
+.tally td {
+  padding: 4px 2px;
+  font-weight: 400;
+  text-align: center;
+  vertical-align: bottom;
+}
+
+.tally thead th {
+  color: var(--ink-2);
+  font-size: 0.75rem;
+}
+
+.tally .slip {
+  display: block;
+  margin: 0 auto 2px;
+}
+
+.tally tbody th {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 34vw;
+  font-weight: 700;
+  text-align: left;
+}
+
+.tally tbody th > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tally tbody td {
+  font-size: 1.0625rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (orientation: portrait) and (max-height: 690px) {
+  .game.review {
+    --graph: 50px;
+    --note: 92px;
+  }
+
+  .review-note {
+    padding-block: 2px;
+  }
+
+  .review-note h2 {
+    font-size: 1.0625rem;
+  }
+
+  .review-note p {
+    font-size: 0.875rem;
+  }
+
+  .tally {
+    line-height: 1.2;
+  }
+
+  .tally th,
+  .tally td {
+    padding-block: 1px;
+  }
+}
+
+@media (min-width: 560px) and (orientation: landscape), (min-width: 900px) {
+  .game.review {
+    --eval: 0px;
+    --board-size: min(100dvh - var(--pad) * 2 - var(--safe-y), 100vw - var(--panel) - var(--pad) * 3);
+    grid-template:
+      'eval board head' auto
+      'eval board graph' var(--graph)
+      'eval board note' minmax(var(--note), auto)
+      'eval board moves' minmax(0, 1fr)
+      'eval board deck' auto / 0 var(--board-size) var(--panel);
+  }
+
+  .review-graph {
+    overflow: hidden;
+    border-radius: 6px;
+  }
+
+  .review-note {
+    padding: 10px 4px;
+  }
+
+  .tally tbody th {
+    max-width: 130px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .game.review {
+    --graph: 40px;
+    --note: 84px;
+  }
+
+  .review-note {
+    padding-block: 2px;
+  }
+
+  .tally {
+    line-height: 1.15;
+  }
+
+  .tally th,
+  .tally td {
+    padding-block: 1px;
+  }
+
+  .review-note h2 {
+    font-size: 1rem;
+  }
+
+  .review-note p {
+    font-size: 0.8125rem;
+    line-height: 1.25;
+  }
+}

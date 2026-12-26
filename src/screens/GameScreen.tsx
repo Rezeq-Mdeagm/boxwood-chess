@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  ChartNoAxesColumn,
   Copy,
   Download,
   Ellipsis,
@@ -255,10 +256,20 @@ const Playing = ({ live }: { live: LiveGame }) => {
                 ? `Play level ${opponent.nextLevel}`
                 : 'Play again'}
             </Button>
-            <Button onClick={undoMove} disabled={!canUndo}>
+            {moves.length > 0 && (
+              <button type="button" className="deck-btn" onClick={() => navigate(`/review/${live.id}`)}>
+                <ChartNoAxesColumn aria-hidden="true" />
+                Review
+              </button>
+            )}
+            <button type="button" className="deck-btn" disabled={!canUndo} onClick={undoMove}>
+              <Undo2 aria-hidden="true" />
               Undo
-            </Button>
-            <Button onClick={() => setMenuOpen(true)}>More</Button>
+            </button>
+            <button type="button" className="deck-btn" onClick={() => setMenuOpen(true)}>
+              <Ellipsis aria-hidden="true" />
+              More
+            </button>
           </div>
         ) : (
           <>

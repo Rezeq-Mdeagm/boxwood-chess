@@ -1,0 +1,152 @@
+.rating {
+  margin: 0;
+}
+
+.rating figcaption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.rating figcaption span {
+  color: var(--ink-2);
+}
+
+.rating figcaption b {
+  color: var(--ink);
+  font-size: 1.25rem;
+}
+
+.rating-frame {
+  display: grid;
+  grid-template: 150px 22px / 2.9rem 1fr;
+}
+
+.rating-ticks {
+  position: relative;
+}
+
+.rating-ticks span {
+  position: absolute;
+  right: 10px;
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transform: translateY(-50%);
+}
+
+.rating-plot {
+  position: relative;
+  margin-right: 6px;
+}
+
+.rating-plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.rating-grid {
+  stroke: var(--line);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.rating-line {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.rating-area {
+  fill: var(--primary);
+  opacity: 0.09;
+}
+
+.rating-dot {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  background: var(--primary);
+  pointer-events: none;
+}
+
+.rating-cross {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--ink-2);
+  pointer-events: none;
+}
+
+.rating-plot input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.rating-plot:has(input:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 6px;
+  border-radius: 2px;
+}
+
+.rating-dates {
+  grid-column: 2;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+}
+
+.rating summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.rating-table {
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.rating-table table {
+  width: 100%;
+  max-width: 320px;
+  border-collapse: collapse;
+}
+
+.rating-table th,
+.rating-table td {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.rating-table :is(th, td):last-child {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}

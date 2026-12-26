@@ -24,6 +24,7 @@ export const describeOutcome = (outcome: Outcome): OutcomeText => {
     abandoned: `${loser} left the game.`,
     aborted: 'The game ended before both players had moved, so it has no result.',
     'both-left': 'Both players left, so the game was closed without a result.',
+    imported: "The game file gives the result, but doesn't say how it came about.",
   }
   return { title, detail: detail[reason] }
 }

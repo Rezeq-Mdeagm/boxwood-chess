@@ -6,27 +6,6 @@
   height: 100%;
 }
 
-/* A small disc in the side's own color. It gets a ring when it is that side's turn. */
-.player-side {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  border: 1.5px solid var(--ink);
-  border-radius: 50%;
-}
-
-.player-side[data-color='w'] {
-  background: var(--white-fill);
-}
-
-.player-side[data-color='b'] {
-  background: var(--black-fill);
-}
-
-.player[data-active] .player-side {
-  box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--ink);
-}
-
 .player-text {
   display: grid;
   flex: 1;

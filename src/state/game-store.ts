@@ -201,6 +201,17 @@ export const startGame = (options: NewGameOptions): void => {
   emit({ type: 'start' })
 }
 
+/** Goes back to an unfinished game from the list. Its clock waits until the player starts it again. */
+export const resumeGame = (saved: SavedGame): boolean => {
+  const live = fromSaved(saved)
+  if (!live) return false
+  useGame.setState({ live, viewPly: null, orientation: live.human ?? 'w' })
+  writeCurrent(toSaved(live))
+  scheduleFlag()
+  emit({ type: 'start' })
+  return true
+}
+
 export const playMove = (input: MoveInput | string, by: 'human' | 'computer' = 'human'): PlayedMove | null => {
   const { live } = useGame.getState()
   if (!live || live.outcome || checkFlag()) return null

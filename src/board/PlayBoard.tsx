@@ -24,7 +24,7 @@ class Fallback extends Component<{ onFail: () => void; children: ReactNode }, { 
 
 const giveUp = () => {
   useSettings.getState().set({ view3d: false })
-  showToast("This device can't show the 3D board")
+  showToast("The 3D board can't open here right now")
 }
 
 /** The board in the player's chosen view. The flat board stays up until the 3D one is ready, so the game never pauses. */

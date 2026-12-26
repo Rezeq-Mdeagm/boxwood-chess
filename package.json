@@ -24,7 +24,8 @@
     "textures": "node scripts/build-textures.mjs",
     "puzzles": "node scripts/build-puzzles.mjs",
     "functions:core": "node scripts/sync-core.mjs",
-    "test:server": "vitest run --config vitest.server.config.ts"
+    "test:server": "vitest run --config vitest.server.config.ts",
+    "icons": "node scripts/build-icons.mjs"
   },
   "dependencies": {
     "@react-three/fiber": "^9.8.2",

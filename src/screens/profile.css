@@ -1,0 +1,279 @@
+.profile {
+  display: grid;
+  gap: 32px;
+}
+
+.profile-side,
+.profile-main {
+  display: grid;
+  align-content: start;
+  gap: 32px;
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  .profile {
+    grid-template-columns: 5fr 6fr;
+    gap: 64px;
+  }
+}
+
+.account {
+  display: grid;
+  gap: 14px;
+}
+
+.account h2 {
+  margin-bottom: 4px;
+}
+
+.form-problem {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+/* Four numbers on two ranks, like the corner of a board. */
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  margin: 0;
+  border-block: 1.5px solid var(--line);
+  background: var(--line);
+}
+
+.facts > div {
+  display: grid;
+  padding: 14px 0;
+  background: var(--bg);
+}
+
+.facts > div:nth-child(even) {
+  padding-left: 18px;
+}
+
+.facts dt {
+  font-weight: 700;
+}
+
+.facts dd {
+  display: grid;
+  margin: 0;
+}
+
+.facts b {
+  font: 700 2.25rem/1.15 var(--display);
+}
+
+.facts span {
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+}
+
+/* ---- Results by level ---- */
+
+.results {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+}
+
+.results th,
+.results td {
+  padding: 7px 4px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.results thead th {
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.results th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.results tbody th {
+  white-space: nowrap;
+}
+
+.results tbody th span {
+  display: inline-block;
+  width: 1.2em;
+  color: var(--ink-2);
+  font-weight: 400;
+}
+
+.results tr[data-none] td {
+  color: var(--ink-2);
+}
+
+.results td.results-bar {
+  width: 24%;
+  padding-right: 0;
+  padding-left: 14px;
+}
+
+@media (min-width: 560px) {
+  .results td.results-bar {
+    width: 32%;
+  }
+}
+
+.results-bar > span {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.results-bar i {
+  min-width: 3px;
+}
+
+.results-bar i[data-kind='win'] {
+  background: var(--good);
+}
+
+.results-bar i[data-kind='draw'] {
+  background: color-mix(in oklab, var(--ink-2) 55%, var(--bg));
+}
+
+.results-bar i[data-kind='loss'] {
+  background: var(--bad);
+}
+
+/* ---- Saved games ---- */
+
+.games-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.games {
+  margin: 8px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.games li {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+
+.game-row {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 60px;
+  padding: 8px 4px 8px 2px;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.game-row:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.game-row-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.game-row-text strong {
+  overflow-wrap: anywhere;
+}
+
+.game-row-text > span {
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+}
+
+.game-row-text b {
+  font-weight: 600;
+}
+
+.game-row-text b[data-tone='win'] {
+  color: var(--good);
+}
+
+.game-row-text b[data-tone='loss'] {
+  color: var(--bad);
+}
+
+.game-row-facts {
+  flex: none;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  text-align: right;
+}
+
+/* ---- Settings and credits ---- */
+
+.settings {
+  display: grid;
+  gap: 32px;
+}
+
+.settings section {
+  display: grid;
+  gap: 12px;
+}
+
+.settings-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.settings-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.progress {
+  width: 100%;
+  height: 10px;
+  accent-color: var(--primary);
+}
+
+.credits {
+  display: grid;
+  gap: 28px;
+  max-width: 68ch;
+}
+
+.credits section {
+  display: grid;
+  gap: 8px;
+}
+
+.credits ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.credits a {
+  text-underline-offset: 3px;
+}

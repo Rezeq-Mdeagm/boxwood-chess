@@ -24,6 +24,7 @@ import { saveToArchive } from '../state/archive.ts'
 import { OnlineError, beat, clockOffset, enter, fetchGame, play, supabase } from './client.ts'
 import type { Timed } from './client.ts'
 import { clearResume, saveResume } from './resume.ts'
+import { nameOf, toSavedOnline } from './saved-online.ts'
 
 export interface OnlineView {
   row: GameRow
@@ -149,45 +150,10 @@ const finished = (row: GameRow, me: Color) => {
   keep(row, me)
 }
 
-export const nameOf = (row: GameRow, color: Color): string => (color === 'w' ? row.white_name : row.black_name) ?? 'Guest'
-
-export const onlinePgn = (row: GameRow): string => {
-  const control = controlOf(row)
-  return Game.fromUci(moveList(row)).toPgn({
-    headers: {
-      Event: row.rated ? 'Rated online game' : 'Online game with a friend',
-      Site: 'Boxwood',
-      Date: row.created_at.slice(0, 10).replace(/-/g, '.'),
-      Round: '-',
-      White: nameOf(row, 'w'),
-      Black: nameOf(row, 'b'),
-      TimeControl: control ? `${control.initial / 1000}+${control.increment / 1000}` : '-',
-    },
-    outcome: outcomeOf(row),
-  })
-}
-
 /** Online games are kept on the device too, for the profile page and reviews. */
 const keep = (row: GameRow, me: Color) => {
-  const outcome = outcomeOf(row)
-  if (!outcome || row.ply < 2) return
-  const change = me === 'w' ? row.white_change : row.black_change
-  const before = me === 'w' ? row.white_rating : row.black_rating
-  void saveToArchive({
-    id: row.id,
-    mode: 'online',
-    createdAt: Date.parse(row.created_at),
-    updatedAt: Date.parse(row.finished_at ?? row.updated_at),
-    pgn: onlinePgn(row),
-    ply: row.ply,
-    players: { w: nameOf(row, 'w'), b: nameOf(row, 'b') },
-    control: controlOf(row),
-    clock: null,
-    clockHistory: [],
-    outcome,
-    human: me,
-    ...(change === null || before === null ? {} : { ratingChange: change, rating: before + change }),
-  })
+  const game = toSavedOnline(row, me)
+  if (game) void saveToArchive(game)
 }
 
 const followRematch = async (id: string) => {

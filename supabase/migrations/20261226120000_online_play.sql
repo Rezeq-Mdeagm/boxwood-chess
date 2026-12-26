@@ -154,6 +154,16 @@ end $$;
 
 create trigger limit_player_data before insert on public.player_data for each row execute function private.limit_player_data();
 
+-- The server's own time decides which copy is newer, not the clock of whichever device saved it.
+create function private.stamp_player_data() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  new.updated_at := clock_timestamp();
+  return new;
+end $$;
+
+create trigger stamp_player_data before insert or update on public.player_data for each row execute function private.stamp_player_data();
+
 -- ---------------------------------------------------------------------------------------------
 -- New players
 -- ---------------------------------------------------------------------------------------------

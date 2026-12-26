@@ -1,9 +1,11 @@
 import { Component, Suspense, lazy, useEffect } from 'react'
 import type { ComponentType, ReactNode } from 'react'
+import { startOffline } from './offline.ts'
 import { navigate, usePath } from './router.tsx'
 import { Home } from './screens/Home.tsx'
 import { useAnnouncement, useToasts } from './state/announce.ts'
 import { useSettings } from './state/settings.ts'
+import { readJson } from './state/storage.ts'
 
 const screens = {
   puzzles: () => import('./screens/Puzzles.tsx').then((module) => ({ default: module.Puzzles })),
@@ -17,6 +19,11 @@ const screens = {
   people: () => import('./screens/People.tsx').then((module) => ({ default: module.People })),
   match: () => import('./screens/Match.tsx').then((module) => ({ default: module.Match })),
   play: () => import('./screens/PlayLink.tsx').then((module) => ({ default: module.PlayLink })),
+  profile: () => import('./screens/Profile.tsx').then((module) => ({ default: module.Profile })),
+  settings: () => import('./screens/Settings.tsx').then((module) => ({ default: module.Settings })),
+  import: () => import('./screens/Import.tsx').then((module) => ({ default: module.Import })),
+  credits: () => import('./screens/Credits.tsx').then((module) => ({ default: module.Credits })),
+  review: () => import('./screens/Review.tsx').then((module) => ({ default: module.Review })),
   game: () => import('./screens/GameScreen.tsx').then((module) => ({ default: module.GameScreen })),
 }
 
@@ -31,6 +38,11 @@ const Computer = lazy(screens.computer)
 const People = lazy(screens.people)
 const Match = lazy(screens.match)
 const PlayLink = lazy(screens.play)
+const Profile = lazy(screens.profile)
+const Settings = lazy(screens.settings)
+const Import = lazy(screens.import)
+const Credits = lazy(screens.credits)
+const Review = lazy(screens.review)
 const GameScreen = lazy(screens.game)
 
 const ROUTES: readonly [RegExp, ComponentType][] = [
@@ -47,6 +59,11 @@ const ROUTES: readonly [RegExp, ComponentType][] = [
   [/^\/puzzles\/rush$/, PuzzleRush],
   [/^\/puzzles\/theme\/\w+$/, ThemePuzzles],
   [/^\/explore$/, Explore],
+  [/^\/review\/[\w-]+$/, Review],
+  [/^\/profile$/, Profile],
+  [/^\/settings$/, Settings],
+  [/^\/import$/, Import],
+  [/^\/credits$/, Credits],
 ]
 
 const NotFound = () => {
@@ -111,8 +128,13 @@ export const App = () => {
       for (const load of Object.values(screens)) load().catch(() => {})
       import('./engine/engine.ts').then((module) => module.warmUpEngine()).catch(() => {})
       if (useSettings.getState().view3d) import('./board3d/Board3D.tsx').catch(() => {})
+      if (readJson('boxwood.account')) import('./online/sync.ts').then((module) => module.startSync()).catch(() => {})
     }, 1200)
-    return () => clearTimeout(timer)
+    const later = setTimeout(startOffline, 4000)
+    return () => {
+      clearTimeout(timer)
+      clearTimeout(later)
+    }
   }, [])
 
   return (
