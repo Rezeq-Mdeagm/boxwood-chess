@@ -39,16 +39,8 @@ const BoardSquare = memo(function BoardSquare({ id, square, label, state, rank, 
       aria-selected={selected}
       tabIndex={focusable ? 0 : -1}
     >
-      {rank && (
-        <span className="coord coord-rank" aria-hidden="true">
-          {rank}
-        </span>
-      )}
-      {file && (
-        <span className="coord coord-file" aria-hidden="true">
-          {file}
-        </span>
-      )}
+      {rank && <span className="coord coord-rank" data-text={rank} aria-hidden="true" />}
+      {file && <span className="coord coord-file" data-text={file} aria-hidden="true" />}
     </div>
   )
 })

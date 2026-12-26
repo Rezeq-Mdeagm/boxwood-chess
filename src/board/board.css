@@ -118,6 +118,11 @@
   pointer-events: none;
 }
 
+/* Drawn by the style sheet, because each square already has a spoken name. */
+.coord::before {
+  content: attr(data-text);
+}
+
 .coord-rank {
   top: 6%;
   left: 6%;

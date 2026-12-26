@@ -329,3 +329,54 @@ test('everything fits on the screen, and nothing covers the board', async ({ bro
     await clear(black.page)
   }
 })
+
+test('an account carries games, puzzles and looks to another device', async ({ browser, page }) => {
+  const [first, second] = [await sit(browser, page), await sit(browser)]
+  const name = `eve_${test.info().project.name}_${Date.now().toString(36)}`.slice(0, 20)
+  // Some history on the first device, before there is an account.
+  await first.page.goto('/people')
+  await first.page.getByRole('button', { name: 'Start game' }).click()
+  for (const move of ['f2f3', 'e7e5', 'g2g4', 'd8h4']) await tapMove(first.page, move.slice(0, 2), move.slice(2))
+  await expect(first.page.locator('.game-result')).toBeVisible()
+  await first.page.evaluate(() => {
+    localStorage.setItem('boxwood.stats', JSON.stringify({ levels: { 3: { win: 2, draw: 0, loss: 1 } }, run: 0, counted: null }))
+  })
+  await first.page.goto('/profile')
+  await first.page.getByRole('button', { name: 'Create an account' }).click()
+  await first.page.getByLabel('User name').fill('no')
+  await first.page.getByLabel('Password').fill('correct horse battery')
+  await first.page.getByRole('button', { name: 'Create account' }).click()
+  await expect(first.page.getByRole('alert')).toContainText('3 to 20')
+  await first.page.getByLabel('User name').fill(name)
+  await first.page.getByRole('button', { name: 'Create account' }).click()
+  await expect(first.page.locator('#account-title')).toHaveText(name)
+  await first.page.goto('/board')
+  await first.page.getByRole('button', { name: 'Late arcade' }).click()
+  await first.page.waitForTimeout(3500)
+
+  await second.page.goto('/profile')
+  await second.page.getByRole('button', { name: 'Sign in' }).click()
+  await second.page.getByLabel('User name').fill(name)
+  await second.page.getByLabel('Password').fill('wrong password')
+  await second.page.locator('dialog').getByRole('button', { name: 'Sign in' }).click()
+  await expect(second.page.getByRole('alert')).toContainText("don't match")
+  await second.page.getByLabel('Password').fill('correct horse battery')
+  await second.page.locator('dialog').getByRole('button', { name: 'Sign in' }).click()
+  await expect(second.page.locator('#account-title')).toHaveText(name)
+  await expect(second.page.locator('.games li')).toHaveCount(1)
+  await expect(second.page.locator('.games')).toContainText('Black won by checkmate')
+  await expect(second.page.locator('.results tr', { hasText: 'Casual' })).toContainText('201')
+  await expect.poll(() => second.page.evaluate(() => document.documentElement.style.getPropertyValue('--sq-dark'))).toBe('#36415C')
+
+  // A game deleted on one device goes from the other as well.
+  await second.page.getByRole('button', { name: /Delete the game/ }).click()
+  await second.page.getByRole('button', { name: 'Delete?' }).click()
+  await second.page.waitForTimeout(3500)
+  await first.page.goto('/profile')
+  await expect(first.page.locator('.games li')).toHaveCount(0)
+
+  await first.page.getByRole('button', { name: 'Delete account' }).click()
+  await first.page.getByRole('button', { name: /Tap again/ }).click()
+  await expect(first.page.locator('#account-title')).toHaveText('Playing as a guest')
+  expect(sql(`select count(*) from public.players where username = '${name}'`)).toBe('0')
+})

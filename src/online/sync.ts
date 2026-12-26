@@ -25,6 +25,18 @@ interface SyncRecord {
   known: Record<string, string>
   /** Entries changed here and not sent yet, with the time of the change. */
   dirty: Record<string, number>
+  /** A fingerprint of each entry as it was last sent or received, to spot changes made while this wasn't running. */
+  prints: Record<string, string>
+}
+
+const MAIN = ['settings', 'theme', 'puzzles', 'stats'] as const
+
+/** A short fingerprint. It only has to notice a change, not keep a secret. */
+const print = (value: unknown): string => {
+  const text = JSON.stringify(value)
+  let hash = 5381
+  for (let index = 0; index < text.length; index += 1) hash = ((hash << 5) + hash + text.charCodeAt(index)) | 0
+  return `${text.length}.${hash}`
 }
 
 let record: SyncRecord | null = null
@@ -133,6 +145,25 @@ const applyRemote = async (key: string, data: unknown, changedHere: number | und
   return false
 }
 
+/** Finds what changed in the first moments after opening the app, or in another tab. */
+const findMissed = async (state: SyncRecord): Promise<void> => {
+  for (const key of MAIN) if (state.prints[key] !== print(await readLocal(key))) state.dirty[key] ??= Date.now()
+  const here = new Set<string>()
+  for (const game of await listArchive()) {
+    if (game.mode === 'online' || !game.ply) continue
+    const key = `game:${game.id}`
+    here.add(key)
+    if (state.prints[key] !== String(game.updatedAt)) state.dirty[key] ??= Date.now()
+  }
+  for (const key of Object.keys(state.known)) if (key.startsWith('game:') && !here.has(key)) state.dirty[key] ??= Date.now()
+}
+
+const remember = async (state: SyncRecord, key: string): Promise<void> => {
+  const value = await readLocal(key)
+  if (value) state.prints[key] = key.startsWith('game:') ? String((value as SavedGame).updatedAt) : print(value)
+  else delete state.prints[key]
+}
+
 // ---- Both directions ----
 
 const pull = async (): Promise<void> => {
@@ -157,7 +188,10 @@ const pull = async (): Promise<void> => {
         const moreHere = await applyRemote(key, row.data, state.dirty[key], Date.parse(at))
         state.known[key] = at
         if (moreHere) state.dirty[key] ??= Date.now()
-        else delete state.dirty[key]
+        else {
+          delete state.dirty[key]
+          await remember(state, key)
+        }
       }
     }
     // A game that used to be on the server and isn't any more was deleted on another device.
@@ -209,7 +243,10 @@ export const pushNow = async (): Promise<void> => {
     if (error) throw new Error('Could not save to the account')
     for (const row of data ?? []) {
       state.known[row.key as string] = row.updated_at as string
-      if ((state.dirty[row.key as string] ?? 0) <= sent) delete state.dirty[row.key as string]
+      if ((state.dirty[row.key as string] ?? 0) <= sent) {
+        delete state.dirty[row.key as string]
+        await remember(state, row.key as string)
+      }
     }
   }
   const remove = gone.filter((key) => state.known[key])
@@ -217,6 +254,7 @@ export const pushNow = async (): Promise<void> => {
   for (const key of gone) {
     delete state.known[key]
     delete state.dirty[key]
+    delete state.prints[key]
   }
   save()
 }
@@ -236,11 +274,12 @@ export const startSync = async (first = false): Promise<void> => {
   const me = useIdentity.getState().me ?? (await loadIdentity())
   if (!me.username) return
   const saved = readJson<SyncRecord>(KEY)
-  record = saved?.player === me.id && !first ? saved : { player: me.id, known: {}, dirty: {} }
-  if (first || saved?.player !== me.id) {
+  record = saved?.player === me.id && !first ? { ...saved, prints: saved.prints ?? {} } : { player: me.id, known: {}, dirty: {}, prints: {} }
+  if (saved?.player === me.id && !first) await findMissed(record)
+  else {
     // Offer everything on this device. What the account already has wins for settings, and is joined for the rest.
     const games = (await listArchive()).filter((game) => game.mode !== 'online' && game.ply > 0).slice(0, MOST_GAMES)
-    for (const key of ['settings', 'theme', 'puzzles', 'stats', ...games.map((game) => `game:${game.id}`)]) record.dirty[key] = 1
+    for (const key of [...MAIN, ...games.map((game) => `game:${game.id}`)]) record.dirty[key] = 1
   }
   save()
   stops = [
