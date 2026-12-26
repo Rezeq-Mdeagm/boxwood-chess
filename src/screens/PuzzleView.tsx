@@ -11,6 +11,7 @@ import { goBack, navigate } from '../router.tsx'
 import { useTheme } from '../state/theme-store.ts'
 import { BoardTools } from '../ui/BoardTools.tsx'
 import { Button, IconButton } from '../ui/controls.tsx'
+import { FitTitle } from '../ui/FitTitle.tsx'
 import { TypeMove } from '../ui/TypeMove.tsx'
 import './game.css'
 import './puzzles.css'
@@ -54,10 +55,7 @@ export const PuzzleView = ({ puzzle, title, subtitle, corner, news, next, rush =
         <IconButton label="Back" onClick={() => goBack('/puzzles')}>
           <ArrowLeft aria-hidden="true" />
         </IconButton>
-        <div className="game-title">
-          <h1>{title}</h1>
-          <p>{subtitle}</p>
-        </div>
+        <FitTitle title={title} note={subtitle} />
         <BoardTools />
       </header>
       <div className="game-top puzzle-top">

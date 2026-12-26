@@ -295,7 +295,7 @@ test('everything fits on the screen, and nothing covers the board', async ({ bro
     const result = await view.evaluate(() => ({
       wide: document.documentElement.scrollWidth - innerWidth,
       tall: document.documentElement.scrollHeight - innerHeight,
-      cut: [...document.querySelectorAll<HTMLElement>('.game-deck button, .game-title p')]
+      cut: [...document.querySelectorAll<HTMLElement>('.game-deck button, .game-title h1, .game-title p')]
         .filter((item) => item.scrollWidth > item.clientWidth + 1)
         .map((item) => item.innerText),
     }))

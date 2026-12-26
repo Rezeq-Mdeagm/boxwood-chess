@@ -165,12 +165,19 @@ test.describe('fits the screen', () => {
     test(`${width} x ${height}: no scrolling, nothing cut off, nothing over the board`, async ({ page }) => {
       await page.setViewportSize({ width, height })
       await startLocal(page, '10+0')
-      await playAll(page, 'e2e4 e7e5 g1f3 b8c6')
+      // An opening with a long name, so the title has to make itself fit.
+      await playAll(page, 'd2d4 d7d5 c2c4 e7e6 b1c3 g8f6 g1f3 c7c5')
+      await expect(page.locator('.game-title h1')).toContainText("Queen's Gambit Declined")
       const report = await page.evaluate(() => {
         const root = document.scrollingElement as HTMLElement
         const board = (document.querySelector('.board') as HTMLElement).getBoundingClientRect()
         const outside: string[] = []
         const covering: string[] = []
+        const head = (document.querySelector('.game-head') as HTMLElement).getBoundingClientRect()
+        const cut = [...document.querySelectorAll<HTMLElement>('.game-title h1, .game-title p, .player-name, .deck-btn')]
+          .filter((item) => item.offsetParent)
+          .filter((item) => item.scrollWidth > item.clientWidth + 1 || (item.closest('.game-head') && item.getBoundingClientRect().bottom > head.bottom + 1))
+          .map((item) => item.innerText)
         for (const element of document.querySelectorAll<HTMLElement>('.game button, .game .clock, .game .player-name, .board')) {
           if (!element.offsetParent || element.closest('.moves-list, .type-move')) continue
           const box = element.getBoundingClientRect()
@@ -180,9 +187,9 @@ test.describe('fits the screen', () => {
           const overlap = box.left < board.right - 1 && box.right > board.left + 1 && box.top < board.bottom - 1 && box.bottom > board.top + 1
           if (overlap) covering.push(name)
         }
-        return { scrolls: root.scrollHeight > innerHeight || root.scrollWidth > innerWidth, outside, covering, board: Math.round(board.width) }
+        return { scrolls: root.scrollHeight > innerHeight || root.scrollWidth > innerWidth, outside, covering, cut, board: Math.round(board.width) }
       })
-      expect(report).toMatchObject({ scrolls: false, outside: [], covering: [] })
+      expect(report).toMatchObject({ scrolls: false, outside: [], covering: [], cut: [] })
       if (width === 360) expect(report.board).toBeGreaterThanOrEqual(height > 700 ? 360 : 320)
     })
   }

@@ -47,6 +47,7 @@ import { showToast } from '../state/announce.ts'
 import { useTheme } from '../state/theme-store.ts'
 import { BoardTools } from '../ui/BoardTools.tsx'
 import { Button, IconButton, Sheet } from '../ui/controls.tsx'
+import { FitTitle } from '../ui/FitTitle.tsx'
 import { MoveList } from '../ui/MoveList.tsx'
 import { PlayerBar } from '../ui/PlayerBar.tsx'
 import { ResultPanel } from '../ui/ResultPanel.tsx'
@@ -160,18 +161,10 @@ export const OnlineGame = ({ view }: { view: OnlineView }) => {
         <IconButton label="Back" onClick={() => goBack('/')}>
           <ArrowLeft aria-hidden="true" />
         </IconButton>
-        <div className="game-title">
-          <h1>{opening?.name ?? kind}</h1>
-          <p>
-            {offline
-              ? "Can't reach the server. Trying again."
-              : !active
-                ? 'Game over'
-                : myTurn
-                  ? 'Your move'
-                  : `${theirName}'s move`}
-          </p>
-        </div>
+        <FitTitle
+          title={offline ? "Can't reach the server. Trying again." : (opening?.name ?? kind)}
+          note={!active ? 'Game over' : myTurn ? 'Your move' : 'Their move'}
+        />
         <BoardTools />
       </header>
       <div className="game-eval" />

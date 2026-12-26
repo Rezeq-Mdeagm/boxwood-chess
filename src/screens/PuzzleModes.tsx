@@ -11,7 +11,7 @@ import {
   usePuzzles,
 } from '../puzzles/puzzle-store.ts'
 import { PuzzleQueue } from '../puzzles/queue.ts'
-import { THEMES, themeName } from '../puzzles/themes.ts'
+import { themeName } from '../puzzles/themes.ts'
 import { navigate, usePath } from '../router.tsx'
 import { signal } from '../sound/play.ts'
 import { announce } from '../state/announce.ts'
@@ -155,7 +155,7 @@ const ThemeRun = ({ theme, pick }: { theme: string; pick: (seen: ReadonlySet<str
       key={puzzle.id}
       puzzle={puzzle}
       title={title}
-      subtitle={THEMES[theme]?.text ?? 'Practice'}
+      subtitle="Practice"
       corner={
         <>
           Solved <b>{solved}</b>

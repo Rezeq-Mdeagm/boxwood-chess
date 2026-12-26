@@ -48,11 +48,18 @@
 }
 
 .game-title h1 {
-  overflow: hidden;
   font-size: 1rem;
-  line-height: 1.25;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.2;
+  text-wrap: wrap;
+}
+
+/* Two lines of title leave no room for the note under it. */
+.game-title[data-lines='2'] h1 {
+  font-size: 0.9375rem;
+}
+
+.game-title[data-lines='2'] p {
+  display: none;
 }
 
 .game-title h1:focus {
@@ -397,6 +404,11 @@
 
   .type-move:not([data-open]) {
     display: none;
+  }
+
+  .game-title h1,
+  .game-title[data-lines='2'] h1 {
+    font-size: 0.875rem;
   }
 
   .deck-btn {

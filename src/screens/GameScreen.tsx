@@ -60,6 +60,7 @@ import { useTheme } from '../state/theme-store.ts'
 import { BoardTools } from '../ui/BoardTools.tsx'
 import { Button, ConfirmButton, IconButton, Sheet } from '../ui/controls.tsx'
 import { EvalBar } from '../ui/EvalBar.tsx'
+import { FitTitle } from '../ui/FitTitle.tsx'
 import { MoveList } from '../ui/MoveList.tsx'
 import { PlayerBar } from '../ui/PlayerBar.tsx'
 import { ResultPanel } from '../ui/ResultPanel.tsx'
@@ -188,10 +189,10 @@ const Playing = ({ live }: { live: LiveGame }) => {
         <IconButton label="Back" onClick={() => goBack('/')}>
           <ArrowLeft aria-hidden="true" />
         </IconButton>
-        <div className="game-title">
-          <h1>{opening?.name ?? modeName}</h1>
-          <p>
-            {opening
+        <FitTitle
+          title={opening?.name ?? modeName}
+          note={
+            opening
               ? modeName
               : !playing
                 ? 'Game over'
@@ -199,9 +200,9 @@ const Playing = ({ live }: { live: LiveGame }) => {
                   ? myTurn
                     ? `Your move, ${colorName(turn).toLowerCase()}`
                     : "The computer's move"
-                  : `${colorName(turn)} to move`}
-          </p>
-        </div>
+                  : `${colorName(turn)} to move`
+          }
+        />
         <BoardTools />
       </header>
       <div className="game-eval">{showEval && <EvalBar score={score} orientation={orientation} />}</div>

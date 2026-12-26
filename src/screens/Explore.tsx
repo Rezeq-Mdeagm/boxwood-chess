@@ -15,6 +15,7 @@ import { useTheme } from '../state/theme-store.ts'
 import { BoardTools } from '../ui/BoardTools.tsx'
 import { IconButton } from '../ui/controls.tsx'
 import { EvalBar } from '../ui/EvalBar.tsx'
+import { FitTitle } from '../ui/FitTitle.tsx'
 import { MoveList } from '../ui/MoveList.tsx'
 import { copyText } from '../ui/share.ts'
 import { TypeMove } from '../ui/TypeMove.tsx'
@@ -116,10 +117,7 @@ const ExploreBoard = ({ start }: { start: Start }) => {
         <IconButton label="Back" onClick={() => goBack('/')}>
           <ArrowLeft aria-hidden="true" />
         </IconButton>
-        <div className="game-title">
-          <h1>{opening?.name ?? 'Explore'}</h1>
-          <p>Move either side freely</p>
-        </div>
+        <FitTitle title={opening?.name ?? 'Explore'} note="Move either side freely" />
         <BoardTools />
       </header>
       <div className="game-eval">
