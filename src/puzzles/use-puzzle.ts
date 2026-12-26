@@ -16,6 +16,7 @@ const SHOW_MS = 620
 interface View {
   fen: string
   lastMove: { from: Square; to: Square } | null
+  mate: boolean
   badge: Badge | null
   phase: PuzzlePhase
   hint: 0 | 1 | 2
@@ -33,7 +34,7 @@ export interface PuzzleEvents {
 /** Runs one puzzle: sets it up, checks each move, answers for the opponent and gives feedback. */
 export const usePuzzle = (puzzle: Puzzle, events: PuzzleEvents) => {
   const run = useMemo(() => new PuzzleRun(puzzle), [puzzle])
-  const [view, setView] = useState<View>({ fen: puzzle.fen, lastMove: null, badge: null, phase: 'setup', hint: 0 })
+  const [view, setView] = useState<View>({ fen: puzzle.fen, lastMove: null, mate: false, badge: null, phase: 'setup', hint: 0 })
   const timer = useRef(0)
   const judged = useRef(false)
   const handlers = useRef(events)
@@ -55,6 +56,7 @@ export const usePuzzle = (puzzle: Puzzle, events: PuzzleEvents) => {
       ...current,
       fen: run.game.fen,
       lastMove: { from: move.from, to: move.to },
+      mate: move.mate,
       badge: null,
       hint: 0,
       ...changes,
@@ -63,7 +65,7 @@ export const usePuzzle = (puzzle: Puzzle, events: PuzzleEvents) => {
   useEffect(() => {
     // Show the position one move early for a moment, then let the opponent move.
     later(() => {
-      moveFeedback(run.setup)
+      moveFeedback(run.setup, true)
       announce(`${describeMove(run.setup)}. ${run.solver === 'w' ? 'White' : 'Black'} to move.`)
       show(run.setup, { phase: 'play' })
     }, SETUP_MS)
@@ -96,7 +98,7 @@ export const usePuzzle = (puzzle: Puzzle, events: PuzzleEvents) => {
         return
       }
       const played = run.game.lastMove as PlayedMove
-      moveFeedback(played)
+      moveFeedback(played, true)
       signal('right')
       const badge: Badge = { square: played.to, kind: 'right' }
       if (result === 'solved') {
@@ -110,7 +112,7 @@ export const usePuzzle = (puzzle: Puzzle, events: PuzzleEvents) => {
       later(() => {
         const reply = run.reply()
         if (!reply) return
-        moveFeedback(reply)
+        moveFeedback(reply, true)
         announce(`Right. ${describeMove(reply)}`)
         show(reply, { phase: 'play' })
       }, REPLY_MS)
@@ -137,7 +139,7 @@ export const usePuzzle = (puzzle: Puzzle, events: PuzzleEvents) => {
       const next = run.waitingForReply ? null : run.expected
       const move = next ? (run.attempt(next) === 'illegal' ? null : run.game.lastMove) : run.reply()
       if (!move) return
-      moveFeedback(move)
+      moveFeedback(move, true)
       announce(describeMove(move))
       const ended = run.solved
       show(move, { phase: ended ? 'shown' : 'showing' })

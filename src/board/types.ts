@@ -43,6 +43,8 @@ export interface BoardProps {
   premove?: MoveInput | null
   lastMove?: { from: Square; to: Square } | null
   check?: Square | null
+  /** The king in check has been checkmated, so it falls over. */
+  mate?: boolean
   hint?: { from: Square; to?: Square } | null
   shapes?: readonly Shape[]
   badge?: Badge | null

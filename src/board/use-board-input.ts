@@ -2,8 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { PIECE_NAMES, boardFromFen, colorName, premoveTargets } from '../core/index.ts'
 import type { BoardMap, Color, Destinations, MoveInput, Piece, PromotionPiece, Square } from '../core/index.ts'
+import { playSound } from '../sound/play.ts'
 import { cellOf, squareOf } from './geometry.ts'
 import { trackAll, trackNext } from './track-pieces.ts'
+import type { Reach } from './MoveMarks.tsx'
 import type { TrackedPiece } from './track-pieces.ts'
 import type { BoardProps, Shape } from './types.ts'
 
@@ -25,6 +27,8 @@ export interface BoardInput {
   board: BoardMap
   pieces: readonly TrackedPiece[]
   selected: Square | null
+  /** Where the selected piece can go. */
+  reach: readonly Reach[]
   cursor: Square
   setCursor: (square: Square) => void
   setSelected: (square: Square | null) => void
@@ -115,7 +119,18 @@ export const useBoardInput = ({
 
   // A selection only makes sense while that piece can still be picked up.
   const selected = picked && canPick(picked) ? picked : null
-  const targets = useMemo(() => (selected ? targetsOf(selected) : []), [selected, targetsOf])
+  const reach = useMemo<readonly Reach[]>(() => {
+    if (!selected) return []
+    const own = board.get(selected)?.color
+    return targetsOf(selected).map((square) => {
+      const there = board.get(square)
+      return { square, takes: there !== undefined && there.color !== own }
+    })
+  }, [selected, targetsOf, board])
+
+  useEffect(() => {
+    if (selected) playSound('pick')
+  }, [selected])
 
   // Drawings belong to one position.
   const [drawnFor, setDrawnFor] = useState(fen)
@@ -233,10 +248,10 @@ export const useBoardInput = ({
       words.push('selected')
       notes.push('selected')
     }
-    if (selected && targets.includes(square)) {
-      const takes = piece !== undefined && piece.color !== board.get(selected)?.color
-      words.push(takes ? 'capture' : 'target')
-      notes.push(takes ? 'can capture' : 'can move here')
+    const move = reach.find((entry) => entry.square === square)
+    if (move) {
+      words.push(move.takes ? 'capture' : 'target')
+      notes.push(move.takes ? 'can capture' : 'can move here')
     }
     const what = piece ? `${colorName(piece.color).toLowerCase()} ${PIECE_NAMES[piece.type]}` : 'empty'
     return { words: words.join(' '), label: [square, what, ...notes].join(', ') }
@@ -247,6 +262,7 @@ export const useBoardInput = ({
     board,
     pieces,
     selected,
+    reach,
     cursor,
     setCursor,
     setSelected: setPicked,

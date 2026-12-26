@@ -127,6 +127,7 @@ const ExploreBoard = ({ start }: { start: Start }) => {
           movable="turn"
           lastMove={shown ? { from: shown.from, to: shown.to } : null}
           check={here.inCheck ? here.kingSquare(turn) : null}
+          mate={Boolean(shown?.mate)}
           shapes={shapes}
           drawable
           coordinates={theme.coordinates}

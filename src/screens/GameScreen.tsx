@@ -38,7 +38,7 @@ import {
 } from '../engine/opponent.ts'
 import { useEvaluation } from '../engine/use-evaluation.ts'
 import { goBack, navigate } from '../router.tsx'
-import { moveFeedback, signal } from '../sound/play.ts'
+import { endMusic, moveFeedback, signal } from '../sound/play.ts'
 import { announce, showToast } from '../state/announce.ts'
 import {
   agreeDraw,
@@ -131,13 +131,13 @@ const Playing = ({ live }: { live: LiveGame }) => {
           }
         } else if (event.type === 'end') {
           const text = describeOutcome(event.outcome)
-          window.setTimeout(() => signal('end'), 260)
+          endMusic(event.outcome, live.mode === 'computer' ? (live.human ?? null) : null)
           announce(`${text.title}. ${text.detail}`)
         } else if (event.type === 'undo') {
           announce('Move taken back')
         }
       }),
-    [live.mode],
+    [live.mode, live.human],
   )
 
   const destinations = useMemo(
@@ -217,6 +217,7 @@ const Playing = ({ live }: { live: LiveGame }) => {
           movable={myTurn ? 'turn' : null}
           lastMove={lastMove}
           check={check}
+          mate={Boolean(shown?.mate)}
           hint={hintSquares}
           shapes={hintShapes}
           drawable

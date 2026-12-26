@@ -27,8 +27,21 @@ const DRAW: Record<Mark, Draw> = {
     frame(context, alpha(highlight, 0.95), 5)
   },
   selected: (context, { highlight }) => {
-    fill(context, alpha(highlight, 0.66))
-    frame(context, mix(highlight, '#000000', 0.22), 9)
+    const middle = SIZE / 2
+    const glow = context.createRadialGradient(middle, middle, 0, middle, middle, middle * 1.3)
+    glow.addColorStop(0, mix(highlight, '#ffffff', 0.4))
+    glow.addColorStop(0.7, alpha(highlight, 0.8))
+    glow.addColorStop(1, alpha(highlight, 0.6))
+    context.fillStyle = glow
+    context.fillRect(0, 0, SIZE, SIZE)
+    // Four corners, like a camera that has found its subject.
+    context.fillStyle = mix(highlight, '#1a0c00', 0.42)
+    for (const x of [0, 1]) {
+      for (const y of [0, 1]) {
+        context.fillRect(x * (SIZE - 36), y * (SIZE - 9), 36, 9)
+        context.fillRect(x * (SIZE - 9), y * (SIZE - 36), 9, 36)
+      }
+    }
   },
   premove: (context) => {
     fill(context, 'rgb(66 126 214 / 0.5)')

@@ -1,0 +1,240 @@
+/* Where the picked piece can go. Only transform and opacity move, so this stays smooth on a slow phone. */
+
+.board-moves {
+  --bead: var(--hl);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.marks {
+  transition: opacity 120ms ease-out;
+}
+
+.marks[data-leaving] {
+  opacity: 0;
+}
+
+/* A ring runs out from the piece, and four corners snap shut around its square. */
+.pick {
+  position: absolute;
+  width: 12.5%;
+  height: 12.5%;
+}
+
+.pick::before,
+.pick::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.pick::before {
+  border: max(3px, 0.95cqw) solid color-mix(in srgb, var(--bead), #fff 30%);
+  border-radius: 50%;
+  opacity: 0;
+  animation: pick-ring 460ms cubic-bezier(0.15, 0.7, 0.3, 1);
+}
+
+.pick::after {
+  --w: max(2.5px, 0.7cqw);
+  --l: 27%;
+  --c: linear-gradient(color-mix(in srgb, var(--bead), #1a0c00 34%) 0 0);
+  background:
+    var(--c) 0 0 / var(--l) var(--w),
+    var(--c) 0 0 / var(--w) var(--l),
+    var(--c) 100% 0 / var(--l) var(--w),
+    var(--c) 100% 0 / var(--w) var(--l),
+    var(--c) 0 100% / var(--l) var(--w),
+    var(--c) 0 100% / var(--w) var(--l),
+    var(--c) 100% 100% / var(--l) var(--w),
+    var(--c) 100% 100% / var(--w) var(--l);
+  background-repeat: no-repeat;
+  animation: pick-corners 240ms cubic-bezier(0.2, 1.7, 0.4, 1);
+}
+
+.reach {
+  --time: calc(130ms + var(--far) * 26ms);
+  position: absolute;
+  width: 12.5%;
+  height: 12.5%;
+}
+
+/* A glass bead, lit from the upper left like the pieces. */
+.reach i {
+  position: absolute;
+  inset: 35%;
+  border-radius: 50%;
+}
+
+.reach:not([data-takes]) {
+  animation: reach-travel var(--time) cubic-bezier(0.3, 0.55, 0.35, 1) backwards;
+}
+
+.reach:not([data-takes]) i {
+  background:
+    radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0) 36%),
+    radial-gradient(circle at 60% 66%, color-mix(in srgb, var(--bead), #fff 45%), var(--bead) 48%, color-mix(in srgb, var(--bead), #2a1200 42%) 100%);
+  box-shadow:
+    0 0 0 max(1px, 0.2cqw) rgb(34 18 4 / 0.62),
+    0 0.55cqw 0.8cqw rgb(0 0 0 / 0.38),
+    0 0 2.1cqw color-mix(in srgb, var(--bead) 85%, transparent);
+  animation:
+    reach-land calc(var(--time) + 190ms) linear backwards,
+    reach-beat 2.1s calc(650ms + var(--far) * 85ms) ease-in-out infinite;
+}
+
+/* Knights jump, so their beads do too. */
+.reach[data-hop]:not([data-takes]) i {
+  animation:
+    reach-hop calc(var(--time) + 190ms) linear backwards,
+    reach-beat 2.1s calc(650ms + var(--far) * 85ms) ease-in-out infinite;
+}
+
+/* Four arcs that spin in and lock on. A dark edge keeps them clear on every board. */
+.reach[data-takes] i {
+  --arcs: conic-gradient(from -22deg, #000 0 44deg, #0000 0 90deg, #000 0 134deg, #0000 0 180deg, #000 0 224deg, #0000 0 270deg, #000 0 314deg, #0000 0);
+  inset: 1.5%;
+  background: radial-gradient(closest-side, #0000 71%, #3a0d04 72.5% 75.5%, #ff5b35 77% 92%, #3a0d04 93.5% 97%, #0000 98.5%);
+  -webkit-mask: var(--arcs);
+  mask: var(--arcs);
+  animation:
+    reach-lock 400ms calc(40ms + var(--far) * 30ms) cubic-bezier(0.2, 1.35, 0.35, 1) backwards,
+    reach-turn 9s calc(440ms + var(--far) * 30ms) linear infinite;
+}
+
+.reach[data-takes]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(closest-side, rgb(255 80 40 / 0.5), rgb(255 80 40 / 0.18) 70%, transparent);
+  animation: reach-glow 1.05s ease-in-out infinite alternate;
+}
+
+.reach[data-hover] i {
+  scale: 1.7;
+}
+
+.reach[data-takes][data-hover] i {
+  scale: 1.08;
+}
+
+@media (hover: hover) {
+  .board-grid[data-interactive] .reach {
+    pointer-events: auto;
+  }
+
+  .reach i {
+    transition: scale 110ms ease-out;
+  }
+
+  .reach:hover i {
+    scale: 1.7;
+  }
+
+  .reach[data-takes]:hover i {
+    scale: 1.08;
+  }
+}
+
+@keyframes pick-ring {
+  from {
+    transform: scale(0.45);
+    opacity: 1;
+  }
+  to {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+@keyframes pick-corners {
+  from {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+@keyframes reach-travel {
+  from {
+    transform: translate(calc(var(--x) * 100%), calc(var(--y) * 100%));
+  }
+}
+
+@keyframes reach-land {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  52% {
+    transform: scale(0.82);
+  }
+  72% {
+    transform: scale(1.42);
+  }
+  88% {
+    transform: scale(0.94);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes reach-hop {
+  0% {
+    transform: translateY(0) scale(0.4);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  28% {
+    transform: translateY(-190%) scale(1.15);
+  }
+  52% {
+    transform: translateY(0) scale(0.9);
+  }
+  70% {
+    transform: translateY(0) scale(1.42, 1.1);
+  }
+  86% {
+    transform: scale(0.94);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Every couple of seconds a ripple runs outward through the beads. */
+@keyframes reach-beat {
+  0%,
+  26%,
+  100% {
+    transform: scale(1);
+  }
+  12% {
+    transform: scale(1.22);
+  }
+}
+
+@keyframes reach-lock {
+  from {
+    transform: scale(1.75) rotate(-150deg);
+    opacity: 0;
+  }
+}
+
+@keyframes reach-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes reach-glow {
+  from {
+    opacity: 0.45;
+  }
+}

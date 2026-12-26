@@ -71,6 +71,7 @@ export const PuzzleView = ({ puzzle, title, subtitle, corner, news, next, rush =
           movable={state.canMove ? 'turn' : null}
           lastMove={state.lastMove}
           check={state.check}
+          mate={state.mate}
           hint={state.hintSquares}
           badge={state.badge}
           drawable

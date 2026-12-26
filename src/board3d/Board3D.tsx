@@ -25,6 +25,7 @@ import type { SetLook, SideLook } from './looks.ts'
 import { MarkBook } from './marks.ts'
 import type { Mark } from './marks.ts'
 import { FrameWatch, QUALITIES, chooseQuality, compile, prepareThree } from './quality.ts'
+import { Reach3D, ReachWarmUp, useReachMaterials } from './Reach3D.tsx'
 import { Rig, placeOf } from './rig.ts'
 import { paintLabels, paintSquares } from './surface.ts'
 import './board3d.css'
@@ -68,6 +69,14 @@ export const Board3D = memo(function Board3D({ onReady, ...props }: Board3DProps
   const [ready, setReady] = useState(false)
   const hover = useRef<(square: Square | null) => void>(() => {})
   const { pieces, promotion, selected, cursor, canPick, resolveTarget, commit } = input
+  const { mate = false, check = null, lastMove = null } = props
+  // The picked piece rises. A checkmated king falls away from the piece that got it.
+  const picked = selected && !promotion ? (pieces.find((piece) => piece.square === selected && !piece.leaving)?.id ?? null) : null
+  const loser = mate && check ? (pieces.find((piece) => piece.square === check && !piece.leaving)?.id ?? null) : null
+  const side = check ? placeOf(check)[0] : 0
+  const away = Math.abs(side) > 3 ? -Math.sign(side) : lastMove && placeOf(lastMove.to)[0] > side ? -1 : 1
+  useEffect(() => rig.lift(picked), [rig, picked])
+  useEffect(() => rig.topple(loser, away), [rig, loser, away])
   const interactive = Boolean(movable || premovable)
 
   const onShown = useCallback(() => {
@@ -530,8 +539,14 @@ const Scene = ({ rig, input, states, focused, orientation, coordinates, frame, s
   const paper = (square: Square) => (isLight(square) ? theme.light : theme.dark)
   const marks: { square: Square; mark: Mark }[] = []
   for (const [square, { words }] of states) {
-    for (const word of words.split(' ')) if (word) marks.push({ square, mark: word as Mark })
+    // Beads and rings have their own part of the scene.
+    for (const word of words.split(' ')) if (word && word !== 'target' && word !== 'capture') marks.push({ square, mark: word as Mark })
   }
+  const reachMaterials = useReachMaterials(highlight)
+  const patch = useCallback(
+    (square: Square, takes: boolean) => book.get(takes ? 'capture' : 'target', highlight, isLight(square) ? theme.light : theme.dark),
+    [book, highlight, theme.light, theme.dark],
+  )
   if (focused) marks.push({ square: focused, mark: 'cursor' })
   const scale = theme.pieceSize / PIECE_SIZE.standard
 
@@ -561,6 +576,17 @@ const Scene = ({ rig, input, states, focused, orientation, coordinates, frame, s
         <Sign key={`${square}${mark}`} square={square} mark={mark} map={book.get(mark, highlight, paper(square))} />
       ))}
       <Hover hover={hover} map={book.get('hover', highlight, highlight)} invalidate={invalidate} />
+      <ReachWarmUp materials={reachMaterials} />
+      {input.selected && !input.promotion && (
+        <Reach3D
+          key={input.selected}
+          from={input.selected}
+          type={input.board.get(input.selected)?.type}
+          moves={input.reach}
+          materials={reachMaterials}
+          patch={patch}
+        />
+      )}
       {look &&
         input.pieces.map((piece) => (
           <Figure

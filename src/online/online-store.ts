@@ -18,7 +18,7 @@ import {
   toUci,
 } from '../core/index.ts'
 import type { ClockState, Color, GameRow, MoveInput, PlayedMove } from '../core/index.ts'
-import { moveFeedback, signal } from '../sound/play.ts'
+import { endMusic, moveFeedback, signal } from '../sound/play.ts'
 import { announce, showToast } from '../state/announce.ts'
 import { saveToArchive } from '../state/archive.ts'
 import { OnlineError, beat, clockOffset, enter, fetchGame, play, supabase } from './client.ts'
@@ -142,8 +142,8 @@ const acceptTimed = ({ game }: Timed) => accept(game)
 
 const finished = (row: GameRow, me: Color) => {
   const outcome = outcomeOf(row)
-  window.setTimeout(() => signal('end'), 240)
   if (outcome) {
+    endMusic(outcome, me)
     const text = describeOutcome(outcome)
     announce(`${outcome.winner === me ? 'You win' : text.title}. ${text.detail}`)
   }

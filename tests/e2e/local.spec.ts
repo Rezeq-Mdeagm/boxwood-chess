@@ -324,3 +324,30 @@ test('taps are never lost, even when they come faster than the screen updates', 
   await expectPiece(page, 'c4', 'white bishop')
   await expectPiece(page, 'f1', 'empty')
 })
+
+test('beads show where a piece can go, and leave when it is put back', async ({ page }) => {
+  await startLocal(page)
+  await playAll(page, 'e2e4 d7d5')
+  await tap(page, 'e4')
+  // One free square ahead, and a target on the pawn.
+  await expect(page.locator('.marks:not([data-leaving]) .reach')).toHaveCount(2)
+  await expect(page.locator('.reach[data-at="e5"]:not([data-takes])')).toBeVisible()
+  await expect(page.locator('.reach[data-at="d5"][data-takes]')).toBeVisible()
+  await expect(page.locator('.pc[data-picked]')).toHaveAttribute('data-p', 'wp')
+  await tap(page, 'e4')
+  await expect(page.locator('.reach')).toHaveCount(0)
+  await expect(page.locator('.pc[data-picked]')).toHaveCount(0)
+})
+
+test('a checkmated king falls over, and stands up again after an undo', async ({ page }) => {
+  await startLocal(page)
+  await playAll(page, 'f2f3 e7e5 g2g4 d8h4')
+  await expect(page.locator('.pc[data-fallen]')).toHaveAttribute('data-p', 'wk')
+  await expect(page.locator('.game-result h2')).toHaveText('Black wins')
+  // The buttons beside the result still work, at every shape of screen.
+  await page.setViewportSize({ width: 560, height: 900 })
+  await page.getByRole('link', { name: 'Board and pieces' }).or(page.getByRole('button', { name: 'Board and pieces' })).first().click({ trial: true })
+  await page.getByRole('button', { name: 'Show the 3D board' }).click({ trial: true })
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.locator('.pc[data-fallen]')).toHaveCount(0)
+})

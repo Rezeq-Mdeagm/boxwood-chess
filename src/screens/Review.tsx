@@ -197,6 +197,7 @@ const Reviewing = ({ saved }: { saved: SavedGame }) => {
           movable={asking ? 'turn' : null}
           lastMove={lastMove}
           check={inCheck}
+          mate={Boolean(last?.mate)}
           shapes={shapes}
           badge={badge}
           drawable

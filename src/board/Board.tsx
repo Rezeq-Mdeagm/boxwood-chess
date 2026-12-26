@@ -4,6 +4,7 @@ import { flushSync } from 'react-dom'
 import { afterPaint } from '../after-paint.ts'
 import type { Color, Square } from '../core/index.ts'
 import { PromotionPicker } from './PromotionPicker.tsx'
+import { MoveMarks, farFrom } from './MoveMarks.tsx'
 import { SCREEN_ROWS, cellOf, isLight, squareOf } from './geometry.ts'
 import type { TrackedPiece } from './track-pieces.ts'
 import { BADGE_TEXT } from './types.ts'
@@ -48,7 +49,16 @@ const BoardSquare = memo(function BoardSquare({ id, square, label, state, rank, 
   )
 })
 
-const BoardPiece = memo(function BoardPiece({ piece, transform }: { piece: TrackedPiece; transform: string }) {
+interface PieceProps {
+  piece: TrackedPiece
+  transform: string
+  picked: boolean
+  /** How far away the picked piece that could capture this one stands, or 0. */
+  threat: number
+  fallen: 'left' | 'right' | undefined
+}
+
+const BoardPiece = memo(function BoardPiece({ piece, transform, picked, threat, fallen }: PieceProps) {
   return (
     <div
       className="pc"
@@ -56,7 +66,10 @@ const BoardPiece = memo(function BoardPiece({ piece, transform }: { piece: Track
       data-p={`${piece.color}${piece.type}`}
       data-moved={piece.moved || undefined}
       data-leaving={piece.leaving || undefined}
-      style={{ transform }}
+      data-picked={picked || undefined}
+      data-threat={threat || undefined}
+      data-fallen={fallen}
+      style={{ transform, ...(threat ? { ['--far' as string]: threat } : {}) }}
     >
       <i />
     </div>
@@ -97,6 +110,9 @@ export const Board = memo(function Board(props: BoardProps) {
     drawable = false,
     coordinates = 'inside',
     frame = 'none',
+    check = null,
+    mate = false,
+    lastMove = null,
     onPremove,
     label = 'Chessboard',
     ref,
@@ -107,7 +123,7 @@ export const Board = memo(function Board(props: BoardProps) {
   const drag = useRef<Drag | null>(null)
   const drawing = useRef<{ from: Square; tone: Shape['tone'] } | null>(null)
   const input = useBoardInput(props)
-  const { board, pieces, promotion, selected, cursor, drawn, canPick, resolveTarget, commit } = input
+  const { board, pieces, promotion, selected, reach, cursor, drawn, canPick, resolveTarget, commit } = input
 
   // Turning the board moves every piece at once, so skip the slide for that one frame.
   const [turnedFor, setTurnedFor] = useState(orientation)
@@ -193,8 +209,11 @@ export const Board = memo(function Board(props: BoardProps) {
 
   const setHover = (state: Drag, element: HTMLElement | null) => {
     if (state.hover === element) return
-    state.hover?.removeAttribute('data-hover')
-    element?.setAttribute('data-hover', '')
+    for (const [square, over] of [[state.hover, false], [element, true]] as const) {
+      if (!square) continue
+      square.toggleAttribute('data-hover', over)
+      grid.current?.querySelector(`.marks:not([data-leaving]) [data-at="${square.dataset['sq']}"]`)?.toggleAttribute('data-hover', over)
+    }
     state.hover = element
   }
 
@@ -356,6 +375,16 @@ export const Board = memo(function Board(props: BoardProps) {
 
   const allShapes = useMemo(() => [...shapes, ...drawn], [shapes, drawn])
 
+  // A checkmated king falls away from the piece that got it, but never off the edge of the board.
+  const fallen = (square: Square): 'left' | 'right' | undefined => {
+    if (!mate || square !== check) return undefined
+    const king = cellOf(square, orientation).x
+    const from = lastMove ? cellOf(lastMove.to, orientation).x : king
+    if (king === 0) return 'right'
+    if (king === 7) return 'left'
+    return from > king ? 'left' : 'right'
+  }
+
   return (
     <div className="board" data-frame={frame} data-coordinates={coordinates}>
       <div className="board-box">
@@ -398,9 +427,17 @@ export const Board = memo(function Board(props: BoardProps) {
             </div>
           ))}
           <div className="board-texture" aria-hidden="true" />
+          <MoveMarks from={selected} type={selected ? board.get(selected)?.type : undefined} moves={reach} orientation={orientation} />
           <div className="board-pieces" ref={layer} aria-hidden="true">
             {pieces.map((piece) => (
-              <BoardPiece key={piece.id} piece={piece} transform={place(piece.square, orientation)} />
+              <BoardPiece
+                key={piece.id}
+                piece={piece}
+                transform={place(piece.square, orientation)}
+                picked={selected === piece.square && !piece.leaving}
+                threat={selected && !piece.leaving && reach.some((move) => move.takes && move.square === piece.square) ? farFrom(selected, piece.square) : 0}
+                fallen={piece.leaving ? undefined : fallen(piece.square)}
+              />
             ))}
           </div>
           {allShapes.length > 0 && <Shapes shapes={allShapes} orientation={orientation} />}

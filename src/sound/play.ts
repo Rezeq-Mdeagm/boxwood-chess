@@ -1,5 +1,5 @@
 import { afterPaint } from '../after-paint.ts'
-import type { PlayedMove } from '../core/index.ts'
+import type { Color, Outcome, PlayedMove } from '../core/index.ts'
 import { useSettings } from '../state/settings.ts'
 import { RATE, renderSound } from './synth.ts'
 import type { SoundName } from './synth.ts'
@@ -48,6 +48,14 @@ export const prepareSound = (): void => {
     })
   }
   for (const type of ['pointerdown', 'pointerup', 'click', 'keydown'] as const) window.addEventListener(type, unlock, { passive: true })
+  // Menus click like the wooden blocks they are made of.
+  document.addEventListener('click', ({ target }) => {
+    if (!(target instanceof Element)) return
+    const control = target.closest('a, button, summary, label')
+    // A label passes its click on to its box, so only the box counts. The board and the move list have sounds of their own.
+    if (!control || (control.matches('label') && !target.matches('input')) || control.closest('.board, .moves')) return
+    playSound(control.matches('[aria-label="Back"], [aria-label="Close"]') ? 'back' : 'tap')
+  })
   setTimeout(makeAhead, 1500)
 }
 
@@ -62,6 +70,9 @@ const bufferFor = (name: SoundName): AudioBuffer | null => {
   return buffer
 }
 
+/** Every sound is made equally loud. These ones should stay in the background. */
+const SOFT: Partial<Record<SoundName, number>> = { tap: 0.4, back: 0.4, pick: 0.22, win: 0.85, lose: 0.8 }
+
 export const playSound = (name: SoundName): void => {
   const { muted, volume } = useSettings.getState()
   lastSound.name = name
@@ -74,7 +85,7 @@ export const playSound = (name: SoundName): void => {
   // No two knocks on a real board sound quite the same.
   if (name === 'move' || name === 'capture') source.playbackRate.value = 0.96 + Math.random() * 0.08
   const gain = context.createGain()
-  gain.gain.value = volume ** 1.6
+  gain.gain.value = volume ** 1.6 * (SOFT[name] ?? 1)
   source.connect(gain).connect(context.destination)
   source.start()
 }
@@ -94,19 +105,29 @@ const vibrate = (pattern: number | number[]): void => {
 }
 
 export const soundForMove = (move: PlayedMove): SoundName => {
+  if (move.mate) return 'mate'
   if (move.check) return 'check'
   if (move.promotion) return 'promote'
   if (move.kind === 'castle-king' || move.kind === 'castle-queen') return 'castle'
   return move.captured ? 'capture' : 'move'
 }
 
-export const moveFeedback = (move: PlayedMove): void => {
-  const sound = soundForMove(move)
+/** `light` keeps a checkmate to a knock and a bell, for puzzles, where there can be one every few seconds. */
+export const moveFeedback = (move: PlayedMove, light = false): void => {
+  const sound = light && move.mate ? 'check' : soundForMove(move)
   playSound(sound)
-  vibrate(sound === 'move' ? 9 : sound === 'capture' ? [12, 28, 14] : [14, 30, 10])
+  vibrate(sound === 'move' ? 9 : sound === 'capture' ? [12, 28, 14] : sound === 'mate' ? [45, 400, 30, 50, 12] : [14, 30, 10])
 }
 
-export const signal = (name: 'end' | 'low-time' | 'right' | 'wrong' | 'join'): void => {
+export const signal = (name: 'end' | 'win' | 'lose' | 'low-time' | 'right' | 'wrong' | 'join'): void => {
   playSound(name)
-  vibrate({ end: [30, 60, 40], 'low-time': [20, 40, 20], right: 12, wrong: [22, 40, 22], join: 20 }[name])
+  const pattern = { end: [30, 60, 40], win: [30, 60, 30, 60, 70], lose: 60, 'low-time': [20, 40, 20], right: 12, wrong: [22, 40, 22], join: 20 }
+  vibrate(pattern[name])
+}
+
+/** The music at the end of a game. `me` is the player's side, or null when two people share this device. */
+export const endMusic = (outcome: Outcome, me: Color | null): void => {
+  const name = !outcome.winner ? 'end' : me && outcome.winner !== me ? 'lose' : 'win'
+  // After a checkmate, the king has to hit the board first.
+  window.setTimeout(() => signal(name), outcome.reason === 'checkmate' ? 780 : 260)
 }

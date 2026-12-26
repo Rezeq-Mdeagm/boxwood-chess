@@ -56,9 +56,29 @@ interface Glide {
   /** Set on the first frame, so a slow start never makes a piece jump. */
   start: number | null
   lasts: number
+  /** Straight up or down, for a piece that is picked or put back. */
+  lift: boolean
 }
 
 const easeOut = (t: number) => 1 - (1 - t) ** 3
+/** Goes a little too far and comes back. */
+const spring = (t: number) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2
+
+/** How high a picked piece floats, and how high one is carried under a finger. */
+const LIFT = 0.2
+const CARRY = 0.34
+const LIFT_MS = 190
+
+/** A falling king, in thousandths of a second and degrees. It rocks back once, goes over and bounces, in time with its sound. */
+const FALL: readonly [number, number][] = [[0, 0], [190, 0], [280, -7], [460, 97], [500, 84], [548, 97], [580, 92], [612, 97], [780, 97]]
+const fallAt = (time: number): number => {
+  const next = FALL.findIndex(([at]) => at > time)
+  if (next <= 0) return next ? 97 : 0
+  const [start, from] = FALL[next - 1] as [number, number]
+  const [end, to] = FALL[next] as [number, number]
+  const t = (time - start) / (end - start)
+  return from + (to - from) * (to > from ? t * t : 1 - (1 - t) ** 2)
+}
 
 /**
  * Moves the camera and the pieces, and works out what a finger is pointing at.
@@ -82,6 +102,8 @@ export class Rig {
   #pieces = new Map<number, Standing>()
   #glides = new Map<number, Glide>()
   #held: number | null = null
+  #lifted: number | null = null
+  #fall: { id: number; away: number; start: number | null } | null = null
   #fade: { start: number | null } | null = null
   #border = 0.3
   #caster = new Raycaster()
@@ -228,6 +250,37 @@ export class Rig {
     this.#pieces.delete(id)
     this.#glides.delete(id)
     if (this.#held === id) this.#held = null
+    if (this.#lifted === id) this.#lifted = null
+    if (this.#fall?.id === id) this.#fall = null
+    this.#changed()
+  }
+
+  /** Raises the picked piece a little. Null puts it down again. */
+  lift(id: number | null): void {
+    const before = this.#lifted
+    if (before === id) return
+    this.#lifted = id
+    for (const each of [before, id]) {
+      const piece = each === null ? undefined : this.#pieces.get(each)
+      if (!piece || each === null || this.#held === each) continue
+      // A piece that is already on its way to another square only changes the height it arrives at.
+      const glide = this.#glides.get(each)
+      if (glide && !glide.lift) glide.to.y = each === id ? LIFT : 0
+      else this.send(each, piece.square, LIFT_MS)
+    }
+  }
+
+  /** Knocks a checkmated king over, away from the piece that got it. Null stands every king up again. */
+  topple(id: number | null, away = 1): void {
+    if (this.#fall?.id === id && this.#fall?.away === away) return
+    const before = this.#fall && this.#pieces.get(this.#fall.id)
+    if (before) {
+      before.group.rotation.z = 0
+      before.foot.visible = !before.leaving
+      const [x, z] = placeOf(before.square)
+      moveTo(before, x, 0, z)
+    }
+    this.#fall = id === null ? null : { id, away, start: this.#still ? -Infinity : null }
     this.#changed()
   }
 
@@ -246,16 +299,17 @@ export class Rig {
     piece.square = square
     if (this.#held === id) return
     const [x, z] = placeOf(square)
-    const to = new Vector3(x, 0, z)
+    const to = new Vector3(x, this.#lifted === id ? LIFT : 0, z)
     const from = piece.group.position.clone()
     const far = Math.hypot(to.x - from.x, to.z - from.z)
-    if (this.#still || (far < 0.001 && from.y < 0.001)) {
-      moveTo(piece, x, 0, z)
+    if (this.#still || (far < 0.001 && Math.abs(from.y - to.y) < 0.001)) {
+      moveTo(piece, x, to.y, z)
       this.#glides.delete(id)
     } else {
-      // Knights jump. Everything else barely leaves the board.
-      const hop = from.y > 0.05 ? 0 : piece.type === 'n' ? 0.55 : Math.min(0.16, far * 0.05)
-      this.#glides.set(id, { id, from, to, hop, start: null, lasts })
+      const lift = far < 0.001
+      // Knights jump. Everything else barely leaves the board. A piece let go by a finger just comes down.
+      const hop = lift || from.y > (LIFT + CARRY) / 2 ? 0 : piece.type === 'n' ? 0.55 : Math.min(0.16, far * 0.05)
+      this.#glides.set(id, { id, from, to, hop, start: null, lasts, lift })
     }
     this.#changed()
   }
@@ -279,7 +333,7 @@ export class Rig {
     const piece = this.#held === null ? null : this.#pieces.get(this.#held)
     const point = this.pointAt(x, y)
     if (!piece || !point) return null
-    moveTo(piece, MathUtils.clamp(point.x, -4.4, 4.4), 0.24, MathUtils.clamp(point.z, -4.4, 4.4))
+    moveTo(piece, MathUtils.clamp(point.x, -4.4, 4.4), CARRY, MathUtils.clamp(point.z, -4.4, 4.4))
     this.#changed()
     return squareAt(point.x, point.z)
   }
@@ -303,9 +357,9 @@ export class Rig {
       glide.start ??= now
       const t = Math.min(1, (now - glide.start) / glide.lasts)
       if (piece) {
-        const eased = easeOut(t)
+        const eased = glide.lift && glide.to.y > glide.from.y ? spring(t) : easeOut(t)
         const at = new Vector3().lerpVectors(glide.from, glide.to, eased)
-        moveTo(piece, at.x, glide.from.y * (1 - eased) + Math.sin(Math.PI * eased) * glide.hop, at.z)
+        moveTo(piece, at.x, at.y + Math.sin(Math.PI * eased) * glide.hop, at.z)
       }
       if (t >= 1) this.#glides.delete(glide.id)
       this.onShadows()
@@ -317,7 +371,26 @@ export class Rig {
       this.onShadows()
       if (solid <= 0) this.#fade = null
     }
-    return this.#glides.size > 0 || this.#fade !== null
+    return this.#fallOn(now) || this.#glides.size > 0 || this.#fade !== null
+  }
+
+  #fallOn(now: number): boolean {
+    const fall = this.#fall
+    const king = fall && this.#pieces.get(fall.id)
+    if (!fall || !king) return false
+    fall.start ??= now
+    const time = now - fall.start
+    const last = FALL.at(-1)?.[0] ?? 0
+    const angle = MathUtils.degToRad(fallAt(Math.min(time, last)))
+    // It turns over the edge of its base, not over its middle.
+    const edge = BODY.k.base * king.group.scale.y
+    const [x, z] = placeOf(king.square)
+    king.group.rotation.z = -fall.away * angle
+    king.group.position.set(x + fall.away * edge * (1 - Math.cos(angle)), edge * Math.max(0, Math.sin(angle)), z)
+    king.foot.visible = angle === 0
+    if (time > last + 40) return false
+    this.onShadows()
+    return true
   }
 
   /** Moves everything one frame on. Returns whether another frame is needed. */

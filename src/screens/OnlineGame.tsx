@@ -179,6 +179,7 @@ export const OnlineGame = ({ view }: { view: OnlineView }) => {
           premove={premove}
           lastMove={lastMove}
           check={check}
+          mate={Boolean(shown?.mate)}
           drawable
           coordinates={theme.coordinates}
           frame={theme.frame}

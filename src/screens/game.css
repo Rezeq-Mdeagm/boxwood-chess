@@ -261,7 +261,8 @@
   .game-result {
     z-index: 1;
     grid-area: head;
-    margin: 0 48px;
+    /* Room for one button on the left and two on the right. */
+    margin: 0 94px 0 48px;
     padding: 0 4px;
     background: var(--bg);
   }
