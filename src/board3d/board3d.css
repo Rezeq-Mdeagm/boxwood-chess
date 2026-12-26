@@ -1,0 +1,53 @@
+/* The 3D board fades in over the flat one once its first picture is ready. */
+
+.board3d {
+  opacity: 0;
+}
+
+.board3d[data-ready] {
+  opacity: 1;
+  transition: opacity 180ms ease-out;
+}
+
+.board3d-stage {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: grab;
+}
+
+.board3d-stage:active {
+  cursor: grabbing;
+}
+
+.board3d-stage canvas {
+  display: block;
+  outline: none;
+}
+
+/* Real squares for keyboards and screen readers, laid over the drawn ones. The picture gets the pointer. */
+.board3d-cells {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.board3d-cells [role='gridcell'] {
+  position: absolute;
+  outline: none;
+}
+
+.promotion-list[data-from='middle'] {
+  top: 50%;
+  left: 50%;
+  width: min(92%, 420px);
+  transform: translate(-50%, -50%);
+}
+
+.promotion-list[data-from='middle'] button {
+  flex: 1;
+}

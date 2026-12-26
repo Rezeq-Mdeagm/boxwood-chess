@@ -9,13 +9,12 @@ import {
   Handshake,
   Keyboard,
   Lightbulb,
-  Palette,
   Plus,
   Undo2,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Board } from '../board/Board.tsx'
-import type { BoardHandle, Shape } from '../board/Board.tsx'
+import { PlayBoard } from '../board/PlayBoard.tsx'
+import type { BoardHandle, Shape } from '../board/types.ts'
 import {
   capturedPieces,
   colorName,
@@ -58,6 +57,7 @@ import {
 import type { LiveGame } from '../state/game-store.ts'
 import { useSettings } from '../state/settings.ts'
 import { useTheme } from '../state/theme-store.ts'
+import { BoardTools } from '../ui/BoardTools.tsx'
 import { Button, ConfirmButton, IconButton, Sheet } from '../ui/controls.tsx'
 import { EvalBar } from '../ui/EvalBar.tsx'
 import { MoveList } from '../ui/MoveList.tsx'
@@ -202,14 +202,12 @@ const Playing = ({ live }: { live: LiveGame }) => {
                   : `${colorName(turn)} to move`}
           </p>
         </div>
-        <IconButton label="Board and pieces" onClick={() => navigate('/board')}>
-          <Palette aria-hidden="true" />
-        </IconButton>
+        <BoardTools />
       </header>
       <div className="game-eval">{showEval && <EvalBar score={score} orientation={orientation} />}</div>
       <div className="game-top">{bar(top)}</div>
       <div className="game-board">
-        <Board
+        <PlayBoard
           ref={board}
           fen={fen}
           orientation={orientation}

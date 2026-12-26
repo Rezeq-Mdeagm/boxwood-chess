@@ -1,7 +1,7 @@
-import { ArrowLeft, Copy, FlipHorizontal2, Palette, Swords, Undo2 } from 'lucide-react'
+import { ArrowLeft, Copy, FlipHorizontal2, Swords, Undo2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Board } from '../board/Board.tsx'
-import type { Shape } from '../board/Board.tsx'
+import { PlayBoard } from '../board/PlayBoard.tsx'
+import type { Shape } from '../board/types.ts'
 import { Game, colorName, describeMove, formatScore, opposite, readTypedMove, spokenScore, turnFromFen } from '../core/index.ts'
 import type { Color, MoveInput } from '../core/index.ts'
 import { startComputerGame } from '../engine/opponent.ts'
@@ -12,6 +12,7 @@ import { announce, showToast } from '../state/announce.ts'
 import { readFromArchive } from '../state/archive.ts'
 import { useSettings } from '../state/settings.ts'
 import { useTheme } from '../state/theme-store.ts'
+import { BoardTools } from '../ui/BoardTools.tsx'
 import { IconButton } from '../ui/controls.tsx'
 import { EvalBar } from '../ui/EvalBar.tsx'
 import { MoveList } from '../ui/MoveList.tsx'
@@ -119,15 +120,13 @@ const ExploreBoard = ({ start }: { start: Start }) => {
           <h1>{opening?.name ?? 'Explore'}</h1>
           <p>Move either side freely</p>
         </div>
-        <IconButton label="Board and pieces" onClick={() => navigate('/board')}>
-          <Palette aria-hidden="true" />
-        </IconButton>
+        <BoardTools />
       </header>
       <div className="game-eval">
         <EvalBar score={over?.reason === 'checkmate' ? { cp: null, mate: over.winner === 'w' ? 1 : -1 } : (best?.score ?? null)} orientation={orientation} />
       </div>
       <div className="game-board">
-        <Board
+        <PlayBoard
           fen={fen}
           orientation={orientation}
           destinations={destinations}

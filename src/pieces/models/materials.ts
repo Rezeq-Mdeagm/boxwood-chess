@@ -1,15 +1,18 @@
-import { BackSide, Color, FrontSide, MeshPhysicalMaterial } from 'three'
+import { BackSide, Color, FrontSide, MeshPhysicalMaterial, Vector3 } from 'three'
 import type { MeshPhysicalMaterialParameters, WebGLProgramParametersWithUniforms } from 'three'
 import { luminance, mix } from '../../theme/color.ts'
 
 export type ModelSet = 'wood' | 'marble' | 'metal' | 'glass'
+/** The 3D board also shows the Tournament set, in the satin plastic of club sets. */
+export type Surface = ModelSet | 'plastic'
 
 interface Finish extends MeshPhysicalMaterialParameters {
   /** Which surface pattern the shader draws. */
   pattern: 0 | 1 | 2 | 3
 }
 
-const FINISHES: Record<ModelSet, Finish> = {
+const FINISHES: Record<Surface, Finish> = {
+  plastic: { pattern: 0, roughness: 0.36, metalness: 0, clearcoat: 0.4, clearcoatRoughness: 0.3 },
   wood: { pattern: 1, roughness: 0.4, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.22 },
   marble: { pattern: 2, roughness: 0.2, metalness: 0, clearcoat: 0.8, clearcoatRoughness: 0.08 },
   metal: { pattern: 0, roughness: 0.28, metalness: 1 },
@@ -24,7 +27,7 @@ const DETAILS: Record<string, string> = {
   'marble#26282C': '#D9D4C8',
 }
 
-export const detailColor = (set: ModelSet, fill: string): string => {
+export const detailColor = (set: Surface, fill: string): string => {
   const tested = DETAILS[`${set}${fill.toUpperCase()}`]
   if (tested) return tested
   if (set === 'wood') return mix(fill, luminance(fill) > 0.12 ? '#4a2408' : '#080302', 0.6)
@@ -70,16 +73,21 @@ float veins(vec3 p) {
 }
 `
 
+/** Lets a captured piece dissolve. Every material on the 3D board has it, so no new program is needed mid-game. */
+export const FADE = /* glsl */ `
+if (uFade < 1.0 && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) >= uFade) discard;
+`
+
 export interface MaterialOptions {
-  set: ModelSet
+  set: Surface
   fill: string
-  /** Each piece on the 3D board gets its own cut of wood or stone. */
-  instanced?: boolean
+  /** Picks a different cut of the wood or stone, so that no two neighbors look alike. */
+  seed?: number
   /** The far side of a glass piece, drawn first so that light seems to pass through it. */
   back?: boolean
 }
 
-export const createMaterial = ({ set, fill, instanced = false, back = false }: MaterialOptions): MeshPhysicalMaterial => {
+export const createMaterial = ({ set, fill, seed = 0, back = false }: MaterialOptions): MeshPhysicalMaterial => {
   const { pattern, ...finish } = FINISHES[set]
   const glass = set === 'glass'
   const dark = luminance(fill) < 0.12
@@ -93,6 +101,8 @@ export const createMaterial = ({ set, fill, instanced = false, back = false }: M
     ...(set === 'metal' ? { envMapIntensity: 1.25 } : {}),
   })
   const detail = new Color(detailColor(set, fill))
+  const fade = { value: 1 }
+  material.userData['fade'] = fade
   const surface = {
     0: '',
     1: `diffuseColor.rgb = mix(diffuseColor.rgb, uDetail, woodGrain(vSolid) * ${dark ? '0.55' : '0.6'});`,
@@ -102,12 +112,14 @@ diffuseColor.rgb *= 0.96 + 0.06 * noise3(vSolid * 5.0);`,
   }[pattern]
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
     shader.uniforms['uDetail'] = { value: detail }
+    shader.uniforms['uCut'] = { value: new Vector3(seed * 3.17, seed * 1.31, seed * 2.23) }
+    shader.uniforms['uFade'] = fade
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
         `#include <common>
 attribute float shade;
-${instanced ? 'attribute float seed;' : ''}
+uniform vec3 uCut;
 varying float vShade;
 varying vec3 vSolid;`,
       )
@@ -115,13 +127,14 @@ varying vec3 vSolid;`,
         '#include <begin_vertex>',
         `#include <begin_vertex>
 vShade = shade;
-vSolid = position${instanced ? ' + vec3(seed * 3.17, seed * 1.31, seed * 2.23)' : ''};`,
+vSolid = position + uCut;`,
       )
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
         `#include <common>
 uniform vec3 uDetail;
+uniform float uFade;
 varying float vShade;
 varying vec3 vSolid;
 ${pattern === 2 ? `#define VEIN_WIDTH ${dark ? '22.0' : '9.0'}\n` : ''}${pattern === 1 || pattern === 2 ? NOISE : ''}`,
@@ -129,6 +142,7 @@ ${pattern === 2 ? `#define VEIN_WIDTH ${dark ? '22.0' : '9.0'}\n` : ''}${pattern
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
+${FADE}
 ${surface}
 diffuseColor.rgb *= mix(0.42, 1.0, smoothstep(0.05, 0.92, vShade));`,
       )
@@ -165,17 +179,17 @@ diffuseColor.a = clamp(body * ${back ? '0.55' : '1.0'} + rim * 0.4 + dot(shine, 
     }
   }
   // Materials with different patterns must not share a compiled program.
-  material.customProgramCacheKey = () => `${set}-${instanced}-${dark}-${back}`
+  material.customProgramCacheKey = () => `${set}-${dark}-${back}`
   return material
 }
 
 /** The knight's eye: dark on pale pieces, pale on dark ones. */
-export const accentColor = (set: ModelSet, fill: string): string => {
+export const accentColor = (set: Surface, fill: string): string => {
   if (luminance(fill) > 0.14) return set === 'metal' ? '#2c1c08' : '#23170f'
   return set === 'wood' ? '#d9b985' : '#a3aab3'
 }
 
-export const createAccent = (set: ModelSet, fill: string): MeshPhysicalMaterial =>
+export const createAccent = (set: Surface, fill: string): MeshPhysicalMaterial =>
   new MeshPhysicalMaterial({
     color: accentColor(set, fill),
     roughness: 0.25,

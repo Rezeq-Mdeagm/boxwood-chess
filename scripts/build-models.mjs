@@ -285,6 +285,22 @@ const pack = (geometry, shade) => {
   return { count, triangles: indexes.length, points, directions, indexes }
 }
 
+/** A shorter list of triangles over the same points, for shadows and slower devices. */
+const coarser = (geometry, share) => {
+  const [index] = MeshoptSimplifier.simplifyWithAttributes(
+    new Uint32Array(geometry.index.array),
+    new Float32Array(geometry.attributes.position.array),
+    3,
+    new Float32Array(geometry.attributes.normal.array),
+    3,
+    [0.12, 0.12, 0.12],
+    null,
+    Math.floor((geometry.index.count * share) / 3) * 3,
+    0.05,
+  )
+  return new Uint16Array(index)
+}
+
 await MeshoptSimplifier.ready
 const pieces = { p: pawn(), r: rook(), n: await knight(), b: bishop(), q: queen(), k: king() }
 const header = { scale: SCALE, parts: [] }
@@ -304,6 +320,7 @@ for (const [type, { body, accent, ...tops }] of Object.entries(pieces)) {
     const indexed = geometry.index ? geometry : mergeVertices(geometry)
     const shade = kind === 'accent' ? null : occlusion(indexed, kind === 'body' ? (accent ?? tops.top) : body)
     const packed = pack(indexed, shade)
+    const coarse = kind === 'body' ? coarser(indexed, 0.24) : null
     header.parts.push({
       type,
       kind,
@@ -312,8 +329,9 @@ for (const [type, { body, accent, ...tops }] of Object.entries(pieces)) {
       points: place(packed.points),
       normals: place(packed.directions),
       order: place(packed.indexes),
+      ...(coarse ? { coarse: place(coarse), coarseIndexes: coarse.length } : {}),
     })
-    console.log(`${type} ${kind}: ${packed.count} vertices, ${packed.triangles / 3} triangles`)
+    console.log(`${type} ${kind}: ${packed.count} vertices, ${packed.triangles / 3} triangles${coarse ? `, ${coarse.length / 3} coarse` : ''}`)
   }
 }
 const text = Buffer.from(JSON.stringify(header))

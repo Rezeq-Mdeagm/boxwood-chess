@@ -8,12 +8,11 @@ import {
   Handshake,
   Keyboard,
   MessageCircle,
-  Palette,
   Plus,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Board } from '../board/Board.tsx'
+import { PlayBoard } from '../board/PlayBoard.tsx'
 import {
   MESSAGES,
   capturedPieces,
@@ -46,6 +45,7 @@ import { goBack, navigate } from '../router.tsx'
 import { signal } from '../sound/play.ts'
 import { showToast } from '../state/announce.ts'
 import { useTheme } from '../state/theme-store.ts'
+import { BoardTools } from '../ui/BoardTools.tsx'
 import { Button, IconButton, Sheet } from '../ui/controls.tsx'
 import { MoveList } from '../ui/MoveList.tsx'
 import { PlayerBar } from '../ui/PlayerBar.tsx'
@@ -172,14 +172,12 @@ export const OnlineGame = ({ view }: { view: OnlineView }) => {
                   : `${theirName}'s move`}
           </p>
         </div>
-        <IconButton label="Board and pieces" onClick={() => navigate('/board')}>
-          <Palette aria-hidden="true" />
-        </IconButton>
+        <BoardTools />
       </header>
       <div className="game-eval" />
       <div className="game-top">{bar(opposite(orientation))}</div>
       <div className="game-board">
-        <Board
+        <PlayBoard
           fen={fen}
           orientation={orientation}
           destinations={destinations}

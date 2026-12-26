@@ -1,8 +1,7 @@
 import { Check, Link2, RotateCcw, Shuffle, Trash2, TriangleAlert, X } from 'lucide-react'
 import { memo, useDeferredValue, useMemo, useState } from 'react'
 import type { CSSProperties, FormEvent, ReactNode } from 'react'
-import { Board } from '../board/Board.tsx'
-
+import { PlayBoard } from '../board/PlayBoard.tsx'
 import type { Color } from '../core/index.ts'
 import { planImages } from '../pieces/images.ts'
 import { PIECE_SETS } from '../pieces/sets.ts'
@@ -26,6 +25,7 @@ import {
 } from '../theme/theme.ts'
 import type { Theme } from '../theme/theme.ts'
 import { findProblems, fixTheme } from '../theme/visibility.ts'
+import { BoardTools } from '../ui/BoardTools.tsx'
 import { Button, Choices, IconButton, PageHead } from '../ui/controls.tsx'
 import { copyText } from '../ui/share.ts'
 import './board-look.css'
@@ -58,9 +58,11 @@ export const BoardLook = () => {
   return (
     <main className="look">
       <div className="look-preview">
-        <PageHead title="Board and pieces" back={inGame ? '/game' : '/'} />
+        <PageHead title="Board and pieces" back={inGame ? '/game' : '/'}>
+          <BoardTools palette={false} />
+        </PageHead>
         <div className="look-board">
-          <Board
+          <PlayBoard
             fen={SAMPLE}
             orientation="w"
             lastMove={SAMPLE_MOVE}

@@ -1,7 +1,7 @@
-import { ArrowLeft, Eye, FlipHorizontal2, Lightbulb, Palette, Search } from 'lucide-react'
+import { ArrowLeft, Eye, FlipHorizontal2, Lightbulb, Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Board } from '../board/Board.tsx'
+import { PlayBoard } from '../board/PlayBoard.tsx'
 import { colorName, opposite, readTypedMove } from '../core/index.ts'
 import type { Puzzle } from '../core/index.ts'
 import { explain } from '../puzzles/themes.ts'
@@ -9,6 +9,7 @@ import { usePuzzle } from '../puzzles/use-puzzle.ts'
 import type { PuzzleEvents } from '../puzzles/use-puzzle.ts'
 import { goBack, navigate } from '../router.tsx'
 import { useTheme } from '../state/theme-store.ts'
+import { BoardTools } from '../ui/BoardTools.tsx'
 import { Button, IconButton } from '../ui/controls.tsx'
 import { TypeMove } from '../ui/TypeMove.tsx'
 import './game.css'
@@ -57,9 +58,7 @@ export const PuzzleView = ({ puzzle, title, subtitle, corner, news, next, rush =
           <h1>{title}</h1>
           <p>{subtitle}</p>
         </div>
-        <IconButton label="Board and pieces" onClick={() => navigate('/board')}>
-          <Palette aria-hidden="true" />
-        </IconButton>
+        <BoardTools />
       </header>
       <div className="game-top puzzle-top">
         <span className="player-side" data-color={run.solver} aria-hidden="true" />
@@ -67,7 +66,7 @@ export const PuzzleView = ({ puzzle, title, subtitle, corner, news, next, rush =
         <span className="puzzle-corner">{corner}</span>
       </div>
       <div className="game-board">
-        <Board
+        <PlayBoard
           fen={state.fen}
           orientation={flipped ? opposite(run.solver) : run.solver}
           {...(state.destinations ? { destinations: state.destinations } : {})}

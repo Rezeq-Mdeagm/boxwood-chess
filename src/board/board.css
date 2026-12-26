@@ -413,3 +413,12 @@
     animation: none;
   }
 }
+
+/* While the 3D board loads, both boards share one place. */
+.play-board {
+  display: grid;
+}
+
+.play-board > .board {
+  grid-area: 1 / 1;
+}

@@ -1,0 +1,56 @@
+import type { Ref } from 'react'
+import type { Color, MoveInput, Square } from '../core/index.ts'
+import type { Coordinates, Frame } from '../theme/theme.ts'
+
+export interface Shape {
+  from: Square
+  /** The same as `from` for a circle. */
+  to: Square
+  tone: 'main' | 'alt' | 'good' | 'bad'
+}
+
+/** A small mark on a square: right or wrong in puzzles, move quality in a review. */
+export interface Badge {
+  square: Square
+  kind: 'right' | 'wrong' | 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder'
+}
+
+export const BADGE_TEXT: Record<Badge['kind'], string> = {
+  right: '✓',
+  wrong: '✕',
+  best: '★',
+  good: '✓',
+  inaccuracy: '?!',
+  mistake: '?',
+  blunder: '??',
+}
+
+export interface BoardHandle {
+  focus: () => void
+  clearSelection: () => void
+}
+
+/** What the 2D and 3D boards both understand. */
+export interface BoardProps {
+  fen: string
+  orientation: Color
+  /** Legal destinations for the side to move. Leave it out for a board that only shows a position. */
+  destinations?: ReadonlyMap<Square, readonly Square[]>
+  /** Sides whose pieces this player may move now. */
+  movable?: Color | 'turn' | null
+  /** The side that may plan its next move while the other side thinks. */
+  premovable?: Color | null
+  premove?: MoveInput | null
+  lastMove?: { from: Square; to: Square } | null
+  check?: Square | null
+  hint?: { from: Square; to?: Square } | null
+  shapes?: readonly Shape[]
+  badge?: Badge | null
+  drawable?: boolean
+  coordinates?: Coordinates
+  frame?: Frame
+  onMove?: (move: MoveInput) => void
+  onPremove?: (move: MoveInput | null) => void
+  label?: string
+  ref?: Ref<BoardHandle>
+}

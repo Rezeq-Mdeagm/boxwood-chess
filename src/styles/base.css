@@ -226,6 +226,10 @@ textarea {
   -webkit-tap-highlight-color: transparent;
 }
 
+.icon-text {
+  font: 700 1.0625rem/1 var(--display);
+}
+
 .icon-btn:hover {
   background: color-mix(in oklab, var(--ink) 10%, transparent);
 }

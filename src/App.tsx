@@ -3,6 +3,7 @@ import type { ComponentType, ReactNode } from 'react'
 import { navigate, usePath } from './router.tsx'
 import { Home } from './screens/Home.tsx'
 import { useAnnouncement, useToasts } from './state/announce.ts'
+import { useSettings } from './state/settings.ts'
 
 const screens = {
   puzzles: () => import('./screens/Puzzles.tsx').then((module) => ({ default: module.Puzzles })),
@@ -109,6 +110,7 @@ export const App = () => {
     const timer = setTimeout(() => {
       for (const load of Object.values(screens)) load().catch(() => {})
       import('./engine/engine.ts').then((module) => module.warmUpEngine()).catch(() => {})
+      if (useSettings.getState().view3d) import('./board3d/Board3D.tsx').catch(() => {})
     }, 1200)
     return () => clearTimeout(timer)
   }, [])

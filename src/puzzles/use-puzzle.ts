@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Game, PuzzleRun, describeMove, turnFromFen } from '../core/index.ts'
 import type { MoveInput, PlayedMove, Puzzle, Square } from '../core/index.ts'
-import type { Badge } from '../board/Board.tsx'
+import type { Badge } from '../board/types.ts'
 import { moveFeedback, signal } from '../sound/play.ts'
 import { announce } from '../state/announce.ts'
 

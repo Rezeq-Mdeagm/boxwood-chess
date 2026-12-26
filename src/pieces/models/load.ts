@@ -2,6 +2,7 @@ import { BufferAttribute, BufferGeometry } from 'three'
 import type { PieceType } from '../../core/index.ts'
 
 export interface PieceModel {
+  /** Every triangle, then a shorter list over the same points. `detail` picks one. */
   body: BufferGeometry
   /** Parts in a contrasting color: the knight's eyes. */
   accent: BufferGeometry | null
@@ -21,7 +22,23 @@ interface Header {
     points: number
     normals: number
     order: number
+    coarse?: number
+    coarseIndexes?: number
   }[]
+}
+
+export type Detail = 'fine' | 'coarse'
+
+interface Lists {
+  fine: number
+  coarse: number
+}
+
+/** Draws a body with all its triangles, or with about a quarter of them. */
+export const setDetail = (geometry: BufferGeometry, detail: Detail): void => {
+  const { fine, coarse } = geometry.userData as Lists
+  if (detail === 'fine' || !coarse) geometry.setDrawRange(0, fine)
+  else geometry.setDrawRange(fine, coarse)
 }
 
 export const parseModels = (buffer: ArrayBuffer): PieceModels => {
@@ -42,7 +59,10 @@ export const parseModels = (buffer: ArrayBuffer): PieceModels => {
     geometry.setAttribute('position', new BufferAttribute(points, 3))
     geometry.setAttribute('normal', new BufferAttribute(normals, 3))
     geometry.setAttribute('shade', new BufferAttribute(shade, 1))
-    geometry.setIndex(new BufferAttribute(new Uint16Array(buffer, base + part.order, part.indexes), 1))
+    const fine = new Uint16Array(buffer, base + part.order, part.indexes)
+    const coarse = new Uint16Array(part.coarse === undefined ? 0 : (part.coarseIndexes ?? 0))
+    if (part.coarse !== undefined) coarse.set(new Uint16Array(buffer, base + part.coarse, coarse.length))
+    setLists(geometry, fine, coarse)
     parts.set(`${part.type}/${part.kind}`, geometry)
   }
   const model = (type: PieceType): PieceModel => {
@@ -59,6 +79,16 @@ export const parseModels = (buffer: ArrayBuffer): PieceModels => {
   return { p: model('p'), n: model('n'), b: model('b'), r: model('r'), q: model('q'), k: model('k') }
 }
 
+const setLists = (geometry: BufferGeometry, fine: ArrayLike<number>, coarse: ArrayLike<number>) => {
+  const order = new Uint16Array(fine.length + coarse.length)
+  order.set(fine)
+  order.set(coarse, fine.length)
+  geometry.setIndex(new BufferAttribute(order, 1))
+  geometry.userData = { fine: fine.length, coarse: coarse.length } satisfies Lists
+  setDetail(geometry, 'fine')
+}
+
+/** Joins a body and its top into one geometry, keeping both triangle lists. */
 const join = (a: BufferGeometry, b: BufferGeometry): BufferGeometry => {
   const result = new BufferGeometry()
   for (const name of ['position', 'normal', 'shade']) {
@@ -69,12 +99,11 @@ const join = (a: BufferGeometry, b: BufferGeometry): BufferGeometry => {
     values.set(second.array, first.array.length)
     result.setAttribute(name, new BufferAttribute(values, first.itemSize))
   }
-  const [first, second] = [a.index?.array ?? [], b.index?.array ?? []]
   const start = a.getAttribute('position').count
-  const order = new Uint32Array(first.length + second.length)
-  order.set(first)
-  order.set(Array.from(second, (value) => value + start), first.length)
-  result.setIndex(new BufferAttribute(order, 1))
+  const list = Array.from(a.index?.array ?? [])
+  const { fine } = a.userData as Lists
+  const top = Array.from(b.index?.array ?? [], (value) => value + start)
+  setLists(result, [...list.slice(0, fine), ...top], [...list.slice(fine), ...top])
   return result
 }
 
