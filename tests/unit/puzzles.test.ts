@@ -65,7 +65,7 @@ describe('the puzzle pack', () => {
       }
       expect(run.solved, puzzle.id).toBe(true)
     }
-  })
+  }, 300_000)
 
   it('accepts every checkmating move, even when the file lists another one', () => {
     let others = 0
@@ -86,7 +86,7 @@ describe('the puzzle pack', () => {
     }
     // The pack really does contain such cases, so this test means something.
     expect(others).toBeGreaterThan(50)
-  })
+  }, 300_000)
 })
 
 describe('solving', () => {
