@@ -1,3 +1,4 @@
+import { create } from 'zustand'
 import { LABEL_LIMITS, chanceLost } from '../core/index.ts'
 import type { Color } from '../core/index.ts'
 import type { SavedGame } from '../state/archive.ts'
@@ -16,15 +17,19 @@ const KEEP = 2000
 
 const nameOf = ({ game, ply }: Pick<OwnMistake, 'game' | 'ply'>) => `${game}:${ply}`
 
-const fixed = (): string[] => {
-  const saved = readJson<unknown>(KEY)
-  return Array.isArray(saved) ? saved.filter((entry): entry is string => typeof entry === 'string') : []
+const clean = (saved: unknown): string[] => (Array.isArray(saved) ? saved.filter((entry): entry is string => typeof entry === 'string').slice(-KEEP) : [])
+
+/** The mistakes that have been put right, as "game:ply". */
+export const useFixed = create<{ fixed: string[] }>(() => ({ fixed: clean(readJson(KEY)) }))
+
+/** Adds mistakes that were put right, here or on another device. */
+export const addFixed = (names: unknown): void => {
+  const fixed = [...new Set([...useFixed.getState().fixed, ...clean(names)])].slice(-KEEP)
+  useFixed.setState({ fixed })
+  writeJson(KEY, fixed)
 }
 
-export const markFixed = (game: string, ply: number): void => {
-  const name = nameOf({ game, ply })
-  writeJson(KEY, [...fixed().filter((entry) => entry !== name), name].slice(-KEEP))
-}
+export const markFixed = (game: string, ply: number): void => addFixed([nameOf({ game, ply })])
 
 /** Every mistake and blunder you made in games that have been reviewed, newest game first. */
 export const ownMistakes = (games: readonly SavedGame[]): OwnMistake[] =>
@@ -43,6 +48,6 @@ export const ownMistakes = (games: readonly SavedGame[]): OwnMistake[] =>
 
 /** Those that haven't been put right yet. */
 export const openMistakes = (games: readonly SavedGame[]): OwnMistake[] => {
-  const done = new Set(fixed())
+  const done = new Set(useFixed.getState().fixed)
   return ownMistakes(games).filter((mistake) => !done.has(nameOf(mistake)))
 }

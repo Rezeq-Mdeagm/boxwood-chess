@@ -1,12 +1,12 @@
 // Guests, accounts and deleting an account. Accounts use a user name and a password, with no email,
 // so the game stores nothing that identifies a person.
-import { Refused, admin, call, playerFrom, serve } from '../_shared/server.ts'
+import { Refused, admin, call, ownerFrom, playerFrom, serve } from '../_shared/server.ts'
 
 /** Accounts need an address inside Supabase. Nothing is ever sent to it. */
 const addressOf = (username: string) => `${username}@players.boxwood.invalid`
 
 const readPassword = (value: unknown): string => {
-  if (typeof value !== 'string' || value.length < 8 || value.length > 72) throw new Refused('bad-request', 400)
+  if (typeof value !== 'string' || value.length < 8 || new TextEncoder().encode(value).length > 72) throw new Refused('bad-request', 400)
   return value
 }
 
@@ -55,14 +55,26 @@ const actions: Record<string, (body: Record<string, unknown>, request: Request) 
     })
     if (error) {
       await admin.from('players').update({ username: null }).eq('id', player)
-      throw new Refused('taken', 409)
+      if (error.code === 'email_exists') throw new Refused('taken', 409)
+      throw error
     }
     return { email: addressOf(username) }
   },
 
+  /** Sets a new password. Every device has to sign in again with it, so a lost phone can be shut out. */
+  async password(body, request) {
+    const player = await ownerFrom(request)
+    const password = readPassword(body['password'])
+    const { data: current } = await admin.from('players').select('username').eq('id', player).single()
+    if (!current?.username) throw new Refused('bad-request', 400)
+    const { error } = await admin.auth.admin.updateUserById(player, { password })
+    if (error) throw error
+    return { ok: true }
+  },
+
   /** Deletes the account and everything stored with it. Opponents keep their games, without the link to this player. */
   async delete(_body, request) {
-    const player = await playerFrom(request)
+    const player = await ownerFrom(request)
     const { error } = await admin.auth.admin.deleteUser(player)
     if (error) throw error
     return { ok: true }

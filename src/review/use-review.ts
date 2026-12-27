@@ -23,7 +23,7 @@ const keep = async (saved: SavedGame, game: Game, review: Judged[]): Promise<voi
     accuracy: { w: accuracyOf(review, moves, 'w'), b: accuracyOf(review, moves, 'b') },
     brilliant: { w: brilliant('w'), b: brilliant('b') },
   }
-  await saveToArchive({ ...saved, review, summary }, true)
+  await saveToArchive({ ...saved, review, summary })
   if (saved.human) noticeProgress('games')
 }
 

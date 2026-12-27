@@ -43,14 +43,14 @@ Import the repository in [Vercel](https://vercel.com), add the two variables abo
 ## Tests
 
 ```bash
-npm test                 # rules, clocks, engine, puzzles, themes and syncing
+npm test                 # rules, clocks, engine, puzzles, themes, and several devices with one account
 npm run test:e2e         # full play-throughs in a browser, at phone and computer size
 npm run test:server      # the database and server functions, including attempts to cheat
 ```
 
 - Browser tests need `npx playwright install chromium` once, or `CHROMIUM_PATH` set to a browser you have. Run `npm run build` first.
 - Server tests need a local Supabase: `supabase start`, then `supabase functions serve`.
-- To include the two-browser online tests, build with `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` set to the local Supabase, then run `ONLINE=1 npm run test:e2e -- online`.
+- To include the two-browser online tests, build with `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` set to the local Supabase, then run `ONLINE=1 npm run test:e2e -- online account`.
 
 ## Rebuild the data and artwork
 
@@ -107,8 +107,18 @@ Stockfish runs unmodified from `public/engine`.
 - A draw can be offered again after three more moves each.
 - A dropped player's clock keeps running. After 60 seconds without a sign of life, the other player can claim the win.
 - Live updates arrive over a private channel. If a network blocks that, the app asks the server every second and a half instead.
-- Accounts use a user name and a password, with no email. That stores nothing personal, but a forgotten password can't be reset.
 - Ratings start at 1200 and move faster for the first 30 games.
+
+**Accounts**
+
+- An account is a user name and a password, with no email. That stores nothing personal. A forgotten password can't be sent to anyone, but every device that is still signed in can set a new one. That signs out all the others.
+- Everything is saved on the device first. The account gets a copy a few seconds after each change, and at once when the app goes to the background. The profile page says whether everything has arrived.
+- Nothing is sent before the account's newest copy has been read and joined with what is here. Settings are joined one by one, progress keeps the better result, and the newer copy of a game wins. What you just did on a device is never undone by an older copy.
+- A game goes from all devices only when you delete it. If a browser loses its storage, the games come back from the account.
+- The account keeps the newest 300 games. Older ones stay on the devices that have them.
+- Signing out takes the account's games and progress off the device as soon as they are safe on the server, so the next person on a shared computer starts fresh. If the server can't be reached, you can sign out and keep everything on the device instead.
+- A bad connection never turns an account into a guest. If a sign-in has really ended, for example after a new password, the profile page says so and nothing on the device is lost.
+- Trying to create an account again after a lost answer signs you in, as long as the password is the same.
 
 **Puzzles**
 

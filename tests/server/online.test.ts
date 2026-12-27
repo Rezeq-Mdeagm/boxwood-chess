@@ -244,6 +244,21 @@ describe('going around the server', () => {
   })
 })
 
+describe('room for an account', () => {
+  it('a full account can still save what it has, and only new entries are refused', async () => {
+    const player = await newPlayer()
+    await register(player)
+    const table = () => player.client.from('player_data')
+    const entries = Array.from({ length: 320 }, (_, index) => ({ player: player.id, key: `game:${index}`, data: { ply: index } }))
+    expect((await table().insert(entries)).error).toBeNull()
+    expect((await table().insert({ player: player.id, key: 'game:one-more', data: {} })).error?.code).toBe('P0001')
+    const again = await table().upsert({ player: player.id, key: 'game:7', data: { ply: 99 } }, { onConflict: 'player,key' }).select('data')
+    expect(again.error).toBeNull()
+    expect(again.data).toEqual([{ data: { ply: 99 } }])
+    expect((await table().upsert({ player: player.id, key: 'game:8', data: { much: 'x'.repeat(210_000) } }, { onConflict: 'player,key' })).error?.code).toBe('23514')
+  })
+})
+
 describe('fair clocks', () => {
   it('charges the time the server saw, and adds the increment', async () => {
     const sides = await pair('3+2')
@@ -506,6 +521,25 @@ describe('accounts', () => {
     expect((await send('account', other.token, { action: 'register', username: 'fine_name', password: 'short' })).refusal).toBe('bad-request')
   })
 
+  it('a new password replaces the old one and ends every session, and guests have none to change', async () => {
+    const player = await newPlayer()
+    expect((await send('account', player.token, { action: 'password', password: 'brand new password' })).refusal).toBe('bad-request')
+    const name = `key_${Date.now().toString(36)}`
+    const { email } = (await send('account', player.token, { action: 'register', username: name, password: 'correct horse battery' })) as unknown as { email: string }
+    const signIn = async (password: string) => {
+      const client = createClient(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } })
+      return (await client.auth.signInWithPassword({ email, password })).data.session
+    }
+    const [here, lost] = [await signIn('correct horse battery'), await signIn('correct horse battery')]
+    expect((await send('account', here!.access_token, { action: 'password', password: 'short' })).refusal).toBe('bad-request')
+    expect((await send('account', here!.access_token, { action: 'password', password: 'brand new password' })).status).toBe(200)
+    expect(await signIn('correct horse battery')).toBeNull()
+    expect(await signIn('brand new password')).not.toBeNull()
+    // The lost phone can't touch the account any more, even while its old token looks valid.
+    for (const action of ['password', 'delete']) expect((await send('account', lost!.access_token, { action, password: 'mine now, all mine' })).refusal).toBe('signed-out')
+    expect(sql(`select count(*) from public.players where username = '${name}'`)).toBe('1')
+  })
+
   it('creates a guest without anonymous sign-in, but only so many per address', async () => {
     const from = { 'x-forwarded-for': `10.0.0.${Math.floor(Math.random() * 250)}, 1.1.1.1` }
     const guest = await send('account', null, { action: 'guest' }, from)
@@ -521,9 +555,11 @@ describe('accounts', () => {
   it('deleting an account removes its data and leaves the opponent their game', async () => {
     const sides = await pair()
     await run(sides, sides.game, 'f2f3 e7e5 g2g4 d8h4')
-    await register(sides.white)
+    // Registering ends the guest's session, so the account signs in like the app does.
+    const { email } = (await register(sides.white)) as unknown as { email: string }
+    const { data: opened } = await sides.white.client.auth.signInWithPassword({ email, password: 'correct horse battery' })
     expect((await sides.white.client.from('player_data').insert({ player: sides.white.id, key: 'theme', data: {} })).error).toBeNull()
-    expect((await send('account', sides.white.token, { action: 'delete' })).status).toBe(200)
+    expect((await send('account', opened.session!.access_token, { action: 'delete' })).status).toBe(200)
     expect(sql(`select count(*) from public.players where id = '${sides.white.id}'`)).toBe('0')
     expect(sql(`select count(*) from public.player_data where player = '${sides.white.id}'`)).toBe('0')
     const { data } = await sides.black.client.from('games').select('white, moves').eq('id', sides.game.id).single()

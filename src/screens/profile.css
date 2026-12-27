@@ -3,30 +3,34 @@
   gap: 18px;
 }
 
-.profile-side,
-.profile-main {
-  display: grid;
-  align-content: start;
+.profile > * {
   min-width: 0;
 }
 
-.profile-side {
-  gap: 24px;
-}
-
 .profile-main {
+  display: grid;
+  align-content: start;
   gap: 18px;
 }
 
+/* The account comes first on a phone, and sits beside the goals where there is room. */
 @media (min-width: 900px) {
   .profile {
     grid-template-columns: 6fr 5fr;
+    grid-template-rows: auto 1fr;
     gap: 24px;
     align-items: start;
   }
 
   .profile-main {
+    grid-column: 1;
+    grid-row: 1 / span 2;
     gap: 24px;
+  }
+
+  .profile-account,
+  .profile-side {
+    grid-column: 2;
   }
 }
 

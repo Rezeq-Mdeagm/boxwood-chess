@@ -2,17 +2,17 @@ import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { controlLabel } from '../core/index.ts'
 import type { Outcome } from '../core/index.ts'
-import { hasServer, hasSession } from '../online/client.ts'
+import { hasServer } from '../online/client.ts'
 import { BoardIcon, ChartIcon, CupIcon, PlayerIcon, SettingsIcon } from '../menu/icons.tsx'
-import { loadIdentity, useIdentity } from '../online/identity.ts'
+import { peekIdentity, useIdentity } from '../online/identity.ts'
 import { TodayGoals } from '../progress/TodayGoals.tsx'
 import { digestedGames, useTrophies } from '../progress/trophy-store.ts'
 import { currentStreak, usePuzzles } from '../puzzles/puzzle-store.ts'
 import { Link, navigate, usePath } from '../router.tsx'
 import { showToast } from '../state/announce.ts'
-import { deleteFromArchive, listArchive, onArchiveChange } from '../state/archive.ts'
+import { listArchive, onArchiveChange } from '../state/archive.ts'
 import type { SavedGame } from '../state/archive.ts'
-import { resumeGame } from '../state/game-store.ts'
+import { discardGame, resumeGame } from '../state/game-store.ts'
 import { Box, Button, IconButton, PageHead } from '../ui/controls.tsx'
 import { Medal } from '../ui/Medal.tsx'
 import { Tabs } from '../ui/Tabs.tsx'
@@ -56,7 +56,7 @@ export const Profile = () => {
     }
   }, [])
   useEffect(() => {
-    if (hasServer && hasSession()) loadIdentity().catch(() => {})
+    if (hasServer) peekIdentity().catch(() => {})
   }, [])
   return (
     <main className="page">
@@ -87,6 +87,11 @@ const Overview = ({ games }: { games: SavedGame[] | null }) => {
   const streak = currentStreak(puzzles)
   return (
     <div className="profile">
+      {hasServer && (
+        <Box className="profile-account">
+          <AccountPanel />
+        </Box>
+      )}
       <div className="profile-main">
         <TodayGoals />
         <Box>
@@ -102,7 +107,6 @@ const Overview = ({ games }: { games: SavedGame[] | null }) => {
         </Box>
       </div>
       <Box className="profile-side">
-        <AccountPanel />
         <dl className="facts">
           <Fact name="Online rating" value={onlineRating ?? '–'} note={onlineRating ? `${me?.ratedGames ?? ''} rated`.trim() : 'Play a quick match'} />
           <Fact name="Puzzle rating" value={puzzles.rated ? puzzles.rating : '–'} note={puzzles.rated ? `${puzzles.solved} solved` : 'Try a rated puzzle'} />
@@ -211,7 +215,7 @@ const Games = ({ games }: { games: SavedGame[] | null }) => {
                   onBlur={() => setAsked(null)}
                   onClick={() => {
                     setAsked(null)
-                    void deleteFromArchive(game.id).then(() => showToast('Game deleted'))
+                    void discardGame(game.id).then(() => showToast('Game deleted'))
                   }}
                 >
                   Delete?

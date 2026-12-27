@@ -146,7 +146,9 @@ create policy "Accounts manage their own data" on public.player_data for all to 
 create function private.limit_player_data() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  if (select count(*) from public.player_data where player = new.player) >= 320 then
+  -- Saving an entry again is always fine. Only new ones take up room.
+  if not exists (select 1 from public.player_data where player = new.player and key = new.key)
+    and (select count(*) from public.player_data where player = new.player) >= 320 then
     raise exception 'This account has no room for more';
   end if;
   return new;

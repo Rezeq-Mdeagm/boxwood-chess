@@ -24,3 +24,24 @@ export const showToast = (text: string): void => {
     if (useToasts.getState().toast?.id === toast.id) useToasts.setState({ toast: null })
   }, 3600)
 }
+
+const NOTE = 'boxwood.note'
+
+/** Leaves a message for right after the next reload. */
+export const leaveNote = (text: string): void => {
+  try {
+    sessionStorage.setItem(NOTE, text)
+  } catch {
+    // It was only a message.
+  }
+}
+
+export const readNote = (): void => {
+  try {
+    const text = sessionStorage.getItem(NOTE)
+    sessionStorage.removeItem(NOTE)
+    if (text) showToast(text)
+  } catch {
+    // It was only a message.
+  }
+}

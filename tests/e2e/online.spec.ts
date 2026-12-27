@@ -196,6 +196,8 @@ test('draw offers, messages, resigning and a rematch with colors swapped', async
   await play(white.page, black.page, 'e2e4 e7e5')
 
   await black.page.getByRole('button', { name: 'Say' }).click()
+  // A window ignores presses right after it opens, so a double tap can't hit what is under the finger. People take longer.
+  await black.page.waitForTimeout(300)
   await black.page.getByRole('button', { name: 'Good luck!' }).click()
   await expect(white.page.locator('.game-top .said')).toHaveText('Good luck!')
 
@@ -390,6 +392,8 @@ test('an account carries games, puzzles and looks to another device', async ({ b
   await expect(first.page.locator('.games li')).toHaveCount(0)
   await first.page.goto('/profile')
 
+  await first.page.getByRole('button', { name: 'Manage account' }).click()
+  await first.page.waitForTimeout(300)
   await first.page.getByRole('button', { name: 'Delete account' }).click()
   await first.page.getByRole('button', { name: /Tap again/ }).click()
   await expect(first.page.locator('#account-title')).toHaveText('Playing as a guest')

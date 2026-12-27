@@ -1,5 +1,7 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import type { Color, GameRow, Refusal } from '../core/index.ts'
+import { removeKey } from '../state/storage.ts'
+import { endAccount } from './account-state.ts'
 
 const URL = import.meta.env['VITE_SUPABASE_URL'] as string | undefined
 const KEY = import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'] as string | undefined
@@ -93,22 +95,35 @@ const letsGuestsIn = async (): Promise<boolean> => {
   }
 }
 
+/** Who this device is signed in as, or null when nobody is. Fails without a connection, because then there is no telling. */
+export const currentPlayer = async (): Promise<Me | null> => {
+  let session: Session | null = null
+  try {
+    session = (await (await supabase()).auth.getSession()).data.session
+  } catch {
+    throw new OnlineError('offline')
+  }
+  if (session) return { id: session.user.id, token: session.access_token }
+  // It is still stored, so it couldn't be renewed right now. That is a bad connection, not the end of the session.
+  if (hasSession()) throw new OnlineError('offline')
+  return null
+}
+
 let entering: Promise<Me> | null = null
 
 /** The player on this device. Creates a guest the first time, with nothing to fill in. */
 export const enter = (): Promise<Me> => {
   entering ??= (async () => {
+    const known = await currentPlayer()
+    if (known) return known
+    // If this device had an account, its session is over. The player hears about it, and can still play as a guest.
+    endAccount()
     const api = await supabase()
-    const existing = await api.auth.getSession()
-    let session = existing.data.session
+    let session = (await letsGuestsIn()) ? (await api.auth.signInAnonymously()).data.session : null
     if (!session) {
-      if (await letsGuestsIn()) session = (await api.auth.signInAnonymously()).data.session
-      if (!session) {
-        // Anonymous sign-in is switched off in this project, so the server function makes the guest.
-        const made = await post<{ email: string; password: string }>('account', null, { action: 'guest' })
-        const signedIn = await api.auth.signInWithPassword(made)
-        session = signedIn.data.session
-      }
+      // Anonymous sign-in is switched off in this project, so the server function makes the guest.
+      const made = await post<{ email: string; password: string }>('account', null, { action: 'guest' })
+      session = (await api.auth.signInWithPassword(made)).data.session
     }
     if (!session) throw new OnlineError('offline')
     return { id: session.user.id, token: session.access_token }
@@ -124,8 +139,13 @@ export const enter = (): Promise<Me> => {
 
 /** Signs out on this device only. */
 export const forgetSession = async (): Promise<void> => {
-  const api = await supabase()
-  await api.auth.signOut({ scope: 'local' }).catch(() => {})
+  try {
+    await (await supabase()).auth.signOut({ scope: 'local' })
+  } catch {
+    // Without a connection the server can't be told.
+  }
+  // The library keeps the session if the server didn't answer. On this device it is over either way.
+  removeKey(SESSION_KEY)
 }
 
 const TIMEOUT = 9000

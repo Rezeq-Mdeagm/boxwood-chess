@@ -4,6 +4,7 @@ import { downloadAll, savedShare } from '../puzzles/library.ts'
 import { Link } from '../router.tsx'
 import { playSound } from '../sound/play.ts'
 import { useSettings } from '../state/settings.ts'
+import { readJson } from '../state/storage.ts'
 import type { Look, Pace } from '../state/settings.ts'
 import { Box, Button, Choices, ConfirmButton, PageHead, Slider, Switch } from '../ui/controls.tsx'
 import { NameField } from '../ui/NameField.tsx'
@@ -139,8 +140,9 @@ const Offline = () => {
 }
 
 const eraseAll = async () => {
-  const { savedAccount, signOut } = await import('../online/account.ts')
-  if (savedAccount()) await signOut().catch(() => {})
+  const { signOut } = await import('../online/account.ts')
+  // The account keeps what it has. Only this device forgets.
+  if (readJson('boxwood.account')) await signOut().then((done) => done || signOut(true)).catch(() => {})
   try {
     for (const key of Object.keys(localStorage)) if (key.startsWith('boxwood.')) localStorage.removeItem(key)
     await new Promise<void>((resolve) => {

@@ -1,6 +1,6 @@
 import type { ClockState, Color, Judged, MoveLabel, Outcome, TimeControl } from '../core/index.ts'
 import type { Digest } from '../progress/digest.ts'
-import { readJson, writeJson } from './storage.ts'
+import { readJson, removeKey, writeJson } from './storage.ts'
 
 export type GameMode = 'computer' | 'local' | 'online' | 'import'
 
@@ -50,6 +50,26 @@ export const readCurrent = (): SavedGame | null => {
 
 export const writeCurrent = (game: SavedGame): boolean => writeJson(CURRENT, game)
 
+export const clearCurrent = (): void => removeKey(CURRENT)
+
+const DELETED = 'boxwood.deleted'
+const KEEP_DELETED = 500
+
+/** Games the player deleted, with the time. An account passes this on, so a game goes from every device and stays gone. */
+export const readDeleted = (): Record<string, number> => cleanDeleted(readJson(DELETED))
+
+export const cleanDeleted = (value: unknown): Record<string, number> =>
+  value && typeof value === 'object' && !Array.isArray(value)
+    ? Object.fromEntries(
+        Object.entries(value)
+          .filter((entry): entry is [string, number] => typeof entry[1] === 'number')
+          .sort(([, a], [, b]) => a - b)
+          .slice(-KEEP_DELETED),
+      )
+    : {}
+
+export const writeDeleted = (deleted: Record<string, number>): boolean => writeJson(DELETED, cleanDeleted(deleted))
+
 let database: Promise<IDBDatabase> | null = null
 
 const open = (): Promise<IDBDatabase> => {
@@ -95,14 +115,19 @@ export const saveToArchive = async (game: SavedGame, quiet = false): Promise<voi
   }
 }
 
-export const listArchive = async (): Promise<SavedGame[]> => {
+/** All saved games, newest first. Null when the storage doesn't answer, which must never be mistaken for "no games". */
+export const readArchive = async (): Promise<SavedGame[] | null> => {
   try {
     const games = await run('readonly', (store) => store.getAll() as IDBRequest<SavedGame[]>)
     return games.sort((a, b) => b.updatedAt - a.updatedAt)
   } catch {
-    const current = readCurrent()
-    return current ? [current] : []
+    return null
   }
+}
+
+export const listArchive = async (): Promise<SavedGame[]> => {
+  const current = readCurrent()
+  return (await readArchive()) ?? (current ? [current] : [])
 }
 
 export const readFromArchive = async (id: string): Promise<SavedGame | null> => {
@@ -115,11 +140,19 @@ export const readFromArchive = async (id: string): Promise<SavedGame | null> => 
   }
 }
 
-export const deleteFromArchive = async (id: string): Promise<void> => {
+/** Takes a game off this device only. */
+export const dropFromArchive = async (id: string): Promise<void> => {
+  if (readCurrent()?.id === id) clearCurrent()
   try {
     await run('readwrite', (store) => store.delete(id))
-    changed.forEach((listener) => listener(id))
   } catch {
     // Nothing was stored.
   }
+  changed.forEach((listener) => listener(id))
+}
+
+/** The player deletes a game, here and on every device with the same account. */
+export const deleteFromArchive = async (id: string): Promise<void> => {
+  writeDeleted({ ...readDeleted(), [id]: Date.now() })
+  await dropFromArchive(id)
 }

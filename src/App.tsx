@@ -4,7 +4,7 @@ import { Room } from './menu/Room.tsx'
 import { startOffline } from './offline.ts'
 import { navigate, usePath } from './router.tsx'
 import { Home } from './screens/Home.tsx'
-import { useAnnouncement, useToasts } from './state/announce.ts'
+import { readNote, useAnnouncement, useToasts } from './state/announce.ts'
 import { useSettings } from './state/settings.ts'
 import { readJson } from './state/storage.ts'
 
@@ -150,13 +150,15 @@ export const App = () => {
   const path = usePath()
   const Screen = ROUTES.find(([pattern]) => pattern.test(path))?.[1] ?? NotFound
 
+  useEffect(readNote, [])
   // Once the first screen has settled, fetch the others and wake the engine, so the next tap is instant.
   useEffect(() => {
     const timer = setTimeout(() => {
       for (const load of Object.values(screens)) load().catch(() => {})
       import('./engine/engine.ts').then((module) => module.warmUpEngine()).catch(() => {})
       if (useSettings.getState().view3d) import('./board3d/Board3D.tsx').catch(() => {})
-      if (readJson('boxwood.account')) import('./online/sync.ts').then((module) => module.startSync()).catch(() => {})
+      const account = readJson<{ ended?: boolean }>('boxwood.account')
+      if (account && !account.ended) import('./online/sync.ts').then((module) => module.startSync()).catch(() => {})
     }, 1200)
     const later = setTimeout(startOffline, 4000)
     return () => {

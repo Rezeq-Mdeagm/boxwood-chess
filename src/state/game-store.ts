@@ -13,7 +13,7 @@ import {
   timeoutOutcome,
 } from '../core/index.ts'
 import type { ClockState, Color, MoveInput, MoveLabel, Outcome, PlayedMove, TimeControl } from '../core/index.ts'
-import { readCurrent, saveToArchive, writeCurrent } from './archive.ts'
+import { deleteFromArchive, dropFromArchive, readCurrent, saveToArchive, writeCurrent } from './archive.ts'
 import type { GameMode, SavedGame } from './archive.ts'
 import { newId } from './storage.ts'
 
@@ -228,6 +228,27 @@ export const resumeGame = (saved: SavedGame): boolean => {
   scheduleFlag()
   emit({ type: 'start' })
   return true
+}
+
+/** A newer copy of the game on the board came from another device. */
+export const refreshGame = (saved: SavedGame): void => {
+  const { live } = useGame.getState()
+  if (live?.id !== saved.id || live.updatedAt >= saved.updatedAt) return
+  const next = fromSaved(saved)
+  if (!next) return
+  useGame.setState({ live: next, viewPly: null })
+  writeCurrent(toSaved(next))
+  scheduleFlag()
+  emit({ type: 'resume' })
+}
+
+/** Deletes a game, also from the board if it is still there. `everywhere` passes that on to the player's other devices. */
+export const discardGame = async (id: string, everywhere = true): Promise<void> => {
+  if (useGame.getState().live?.id === id) {
+    useGame.setState({ live: null, viewPly: null })
+    scheduleFlag()
+  }
+  await (everywhere ? deleteFromArchive(id) : dropFromArchive(id))
 }
 
 export const playMove = (input: MoveInput | string, by: 'human' | 'computer' = 'human', now: number = Date.now()): PlayedMove | null => {

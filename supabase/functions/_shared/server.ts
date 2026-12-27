@@ -40,14 +40,24 @@ const HEADERS = {
 
 export const reply = (body: unknown, status = 200): Response => Response.json(body, { status, headers: HEADERS })
 
+const tokenFrom = (request: Request) => /^Bearer (.+)$/.exec(request.headers.get('Authorization') ?? '')?.[1]
+
 /** Who is asking. Checks the signature of their session. */
 export const playerFrom = async (request: Request): Promise<string> => {
-  const token = /^Bearer (.+)$/.exec(request.headers.get('Authorization') ?? '')?.[1]
+  const token = tokenFrom(request)
   if (!token) throw new Refused('signed-out', 401)
   const { data, error } = await admin.auth.getClaims(token)
   const claims = data?.claims
   if (error || !claims?.sub || claims.role !== 'authenticated') throw new Refused('signed-out', 401)
   return claims.sub
+}
+
+/** The same for changes to the account itself. Also makes sure the session hasn't been ended, which a signature can't tell. */
+export const ownerFrom = async (request: Request): Promise<string> => {
+  const player = await playerFrom(request)
+  const { data, error } = await admin.auth.getUser(tokenFrom(request))
+  if (error || data.user?.id !== player) throw new Refused('signed-out', 401)
+  return player
 }
 
 /** Runs a database function and fails loudly, so an error is never mistaken for an answer. */
