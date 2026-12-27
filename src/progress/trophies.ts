@@ -78,9 +78,9 @@ export const TROPHIES: readonly Trophy[] = [
     id: 'cabinet',
     group: 'puzzles',
     name: 'Medal cabinet',
-    goals: [3, 10, 25, 39],
-    text: (goal) => (goal === 39 ? 'Win a medal in every category' : `Win a medal in ${goal} categories`),
-    value: ({ puzzles, totals }) => Object.entries(puzzles.categories).filter(([id, record]) => progressOf(record.won, totals?.[id] ?? 1000).tier !== 'none').length,
+    goals: [3, 10, 25, 50],
+    text: (goal) => `Win a medal in ${goal} categories`,
+    value: ({ puzzles, totals }) => Object.entries(puzzles.categories).filter(([id, record]) => progressOf(record.won, totals?.[id] ?? 1000, record.medal).tier !== 'none').length,
   },
   { id: 'fine-eye', group: 'puzzles', name: 'A fine eye', goals: [5, 25, 100], text: (goal) => `Find ${goal} brilliant or tricky moves`, value: ({ puzzles }) => puzzles.brilliant + puzzles.tricky },
 

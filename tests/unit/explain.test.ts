@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { Game, PuzzleRun, explainMiss, explainMove, explainReply, factsOf, markMove, parseUci } from '../../src/core/index.ts'
 import type { MoveInput, PlayedMove, Puzzle } from '../../src/core/index.ts'
+import { PACK } from '../../src/puzzles/library.ts'
 
 const after = (fen: string, uci: string): { before: Game; move: PlayedMove } => {
   const before = new Game(fen)
@@ -71,10 +72,11 @@ describe('explaining a move', () => {
 
 describe('explaining real puzzles', () => {
   type Row = [string, string, string, number, number[]]
-  const index = JSON.parse(readFileSync('public/puzzle-files/index.json', 'utf8')) as { themes: string[]; files: { file: string }[] }
+  const folder = `public/puzzle-files/${PACK}`
+  const index = JSON.parse(readFileSync(`${folder}/index.json`, 'utf8')) as { themes: string[]; files: { file: string }[] }
   const puzzles: Puzzle[] = index.files.flatMap(({ file }) =>
-    (JSON.parse(readFileSync(`public/puzzle-files/${file}`, 'utf8')) as Row[])
-      .filter((_, position) => position % 40 === 0)
+    (JSON.parse(readFileSync(`${folder}/${file}`, 'utf8')) as Row[])
+      .filter((_, position) => position % 250 === 0)
       .map(([id, fen, moves, rating, themes]) => ({ id, fen, moves: moves.split(' '), rating, themes: themes.map((theme) => index.themes[theme] as string) })),
   )
 

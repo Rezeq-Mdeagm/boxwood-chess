@@ -9,6 +9,7 @@ import { finishLine, starsFor, useLearn } from '../learn/learn-store.ts'
 import { findStudy } from '../learn/openings.ts'
 import type { OpeningLine, OpeningStudy } from '../learn/openings.ts'
 import { BackIcon, HintIcon, UndoIcon } from '../menu/icons.tsx'
+import { findCategory } from '../puzzles/categories.ts'
 import { describePlayed } from '../review/words.ts'
 import { goBack, navigate, usePath } from '../router.tsx'
 import { moveFeedback, signal } from '../sound/play.ts'
@@ -34,6 +35,9 @@ const played = (line: string, until = Infinity): Game => {
 /** "Italian Game: Two Knights Defense" is just "Two Knights Defense" on the page of the Italian Game. */
 const shortName = (name: string, study: OpeningStudy): string =>
   name === study.name ? 'Main line' : name.startsWith(`${study.name}: `) ? name.slice(study.name.length + 2) : name.startsWith(study.name) ? name.slice(study.name.length).trim() : name
+
+/** The puzzles that come from games with this opening: "ruy-lopez" here is "ruyLopez" there. Not every opening has them. */
+const puzzlesOf = ({ id }: OpeningStudy) => findCategory(id === 'declined' ? 'queensGambit' : id.replace(/-(\w)/g, (_dash, letter: string) => letter.toUpperCase()))
 
 /** The names of all lines of an opening, once the list is there. */
 const useNames = (study: OpeningStudy): Record<string, string> => {
@@ -75,6 +79,7 @@ const Overview = ({ study }: { study: OpeningStudy }) => {
   const stars = useLearn((state) => state.lines)
   const next = study.lines.find((line) => !stars[`${study.id}/${line.id}`]) ?? study.lines.find((line) => (stars[`${study.id}/${line.id}`] ?? 0) < 3) ?? study.lines[0]
   const fen = useMemo(() => played(study.lines[0]?.moves ?? '', study.show).fen, [study])
+  const puzzles = puzzlesOf(study)
   return (
     <main className="page" data-narrow="">
       <PageHead title={study.name} back="/learn/openings" />
@@ -108,6 +113,15 @@ const Overview = ({ study }: { study: OpeningStudy }) => {
           ))}
         </ul>
       </Box>
+      {puzzles && (
+        <Box className="stack">
+          <h2>Puzzles from this opening</h2>
+          <p>They come from real games that began like this. You see what goes wrong most often, and how to use it.</p>
+          <Button wide onClick={() => navigate(`/puzzles/theme/${puzzles.id}`)}>
+            Solve puzzles
+          </Button>
+        </Box>
+      )}
     </main>
   )
 }

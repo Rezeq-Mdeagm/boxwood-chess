@@ -1,6 +1,6 @@
 # Boxwood
 
-A chess game for phones and computers. Learn chess from zero, play the computer at eight levels with or without a coach, find an opponent online, invite a friend by link, play face to face on one device, and solve 20,000 rated puzzles. Add friends, challenge them, see who is ahead between the two of you, and climb the leaderboard. Review your games, win trophies, set up positions, share games as pictures or animations, restyle the board and pieces in 2D or 3D, and install it as an app that works offline.
+A chess game for phones and computers. Learn chess from zero, play the computer at eight levels with or without a coach, find an opponent online, invite a friend by link, play face to face on one device, and solve 133,000 rated puzzles of 81 kinds. Add friends, challenge them, see who is ahead between the two of you, and climb the leaderboard. Review your games, win trophies, set up positions, share games as pictures or animations, restyle the board and pieces in 2D or 3D, and install it as an app that works offline.
 
 Built with React, TypeScript, Vite, chess.js, Stockfish 19, Three.js with React Three Fiber, Zustand and Supabase.
 
@@ -58,7 +58,7 @@ Everything here is already built. These commands make it again:
 
 | Command | What it does |
 | --- | --- |
-| `npm run puzzles` | Downloads the Lichess puzzle database (about 300 MB) and writes the pack to `public/puzzle-files`. Add `-- FILE` to use a copy you have |
+| `npm run puzzles` | Downloads the Lichess puzzle database (about 300 MB) and writes the pack to its folder in `public/puzzle-files`. Add `-- FILE` to use a copy you have |
 | `npm run openings` | Fetches the Lichess opening names |
 | `npm run models` | Builds the six 3D pieces from their outlines |
 | `npm run pieces` | Photographs the 3D pieces for the 2D board. Needs Chromium |
@@ -145,7 +145,13 @@ Stockfish runs unmodified from `public/engine`.
 
 **Puzzles**
 
-- The daily puzzle changes at midnight UTC, so everyone gets the same one. The 500 daily puzzles are kept out of the other modes.
+- The pack holds 133,000 puzzles, picked from the 6 million of the Lichess collection. Only puzzles that people like and that have been played often get in, spread over all levels from 400 to 3000. Each one is played through with the rules before it is saved.
+- Every one of the 81 kinds has more than a thousand puzzles, and most have two or three thousand. The rarest ones chose first when the pack was put together.
+- Most easy puzzles in the collection are checkmates. Rated puzzles, the rush and the streak take at most a third of them, so they stay varied.
+- A named mate is shown by its most typical position, and an opening by its first moves. The mates come from the ends of real puzzles, with only the pieces that matter, and a test checks that each one is a checkmate.
+- Medals ask for the same in every category now. A medal that was won when a category had only a few puzzles stays won.
+- The daily puzzle changes at midnight UTC, so everyone gets the same one. The 1,500 daily puzzles are kept out of the other modes.
+- A changed pack needs a new number in `src/puzzles/library.ts`, because devices keep the files. Whoever had saved all puzzles for offline use gets the new ones by itself. The files of the first pack are still there for apps that haven't updated yet.
 - A puzzle counts as seen once it is opened. The app starts over only when none are left.
 - There are 39 categories in five groups. Each keeps its own count and success rate, and gives a bronze, silver, gold and crystal medal after 5, 20, 50 and 120 clean solves. Small categories ask for less.
 - Only the first try at a new puzzle counts. A puzzle that goes wrong waits under "Your mistakes" until it is solved without help.

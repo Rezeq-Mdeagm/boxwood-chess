@@ -1,9 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { Game, PuzzleRun, turnFromFen } from '../../src/core/index.ts'
-import type { Puzzle } from '../../src/core/index.ts'
-import { CATEGORIES, medalSteps, progressOf } from '../../src/puzzles/categories.ts'
-import { choose, countKinds, filesNear } from '../../src/puzzles/library.ts'
+import { Game, PuzzleRun, positionKey, turnFromFen } from '../../src/core/index.ts'
+import type { OpeningBook, Puzzle } from '../../src/core/index.ts'
+import { CATEGORIES, GROUPS, medalOnce, medalSteps, progressOf } from '../../src/puzzles/categories.ts'
+import { PACK, choose, countKinds, dailyPlace, filesNear } from '../../src/puzzles/library.ts'
 import type { PuzzleIndex } from '../../src/puzzles/library.ts'
 import {
   cleanPuzzleStats,
@@ -17,10 +17,12 @@ import {
   usePuzzles,
   weakestCategory,
 } from '../../src/puzzles/puzzle-store.ts'
-import { THEMES, explain } from '../../src/puzzles/themes.ts'
+import { PLAYED_FROM, THEMES, explain, openingOf } from '../../src/puzzles/themes.ts'
+import { mergePuzzles } from '../../src/online/sync.ts'
+import { cornerOf } from '../../src/ui/CornerBoard.tsx'
 
 type Row = [string, string, string, number, number[]]
-const read = <T>(name: string): T => JSON.parse(readFileSync(`public/puzzle-files/${name}`, 'utf8')) as T
+const read = <T>(name: string): T => JSON.parse(readFileSync(`public/puzzle-files/${PACK}/${name}`, 'utf8')) as T
 const index = read<PuzzleIndex>('index.json')
 const load = (name: string): Puzzle[] =>
   read<Row[]>(name).map(([id, fen, moves, rating, themes]) => ({
@@ -30,45 +32,67 @@ const load = (name: string): Puzzle[] =>
     rating,
     themes: themes.map((theme) => index.themes[theme] as string),
   }))
-const everything = () => [...index.files.map((file) => file.file), 'daily.json'].flatMap(load)
+const files = new Map(index.files.map((file) => [file.file, load(file.file)]))
+const pack = [...files.values()].flat()
+const daily = load('daily.json')
+/** Playing through every puzzle takes minutes, and the script that builds the pack has done it. A part of each file will do. */
+const some = [...pack.filter((_, position) => position % 9 === 0), ...daily.filter((_, position) => position % 5 === 0)]
 
 describe('the puzzle pack', () => {
-  it('holds about 20,000 puzzles in files of 500, spread evenly from 400 to 2800', () => {
-    expect(index.total).toBeGreaterThanOrEqual(19_500)
-    expect(index.files.every((file) => file.count === 500)).toBe(true)
+  it('holds more than 130,000 puzzles in files of 500, with plenty at every level', () => {
+    expect(index.total).toBeGreaterThan(130_000)
+    expect(pack).toHaveLength(index.total)
+    expect(daily).toHaveLength(index.daily)
+    expect([...files.values()].every((puzzles) => puzzles.length === 500)).toBe(true)
     const bands = new Map<number, number>()
-    for (const file of index.files) for (const puzzle of load(file.file)) {
-      expect(puzzle.rating).toBeGreaterThanOrEqual(400)
-      expect(puzzle.rating).toBeLessThan(2800)
-      const band = Math.floor(puzzle.rating / 100)
-      bands.set(band, (bands.get(band) ?? 0) + 1)
+    for (const puzzle of pack) bands.set(Math.floor(puzzle.rating / 100), (bands.get(Math.floor(puzzle.rating / 100)) ?? 0) + 1)
+    expect([...bands.keys()].sort((a, b) => a - b)).toEqual(Array.from({ length: 26 }, (_, position) => position + 4))
+    expect(Math.min(...bands.values())).toBeGreaterThan(1400)
+    for (const { from, to, file } of index.files) {
+      const ratings = (files.get(file) as Puzzle[]).map((puzzle) => puzzle.rating)
+      expect([Math.min(...ratings), Math.max(...ratings)]).toEqual([from, to])
     }
-    expect(bands.size).toBe(24)
-    expect(Math.min(...bands.values())).toBeGreaterThan(750)
-    expect(Math.max(...bands.values())).toBeLessThan(900)
   })
 
   it('has no puzzle twice, and keeps the daily ones apart', () => {
-    const ids = everything().map((puzzle) => puzzle.id)
+    const ids = [...pack, ...daily].map((puzzle) => puzzle.id)
     expect(new Set(ids).size).toBe(ids.length)
   })
 
-  it('has puzzles in every category a player can choose, counts them right, and explains every tag it uses', () => {
+  it('has more than a thousand puzzles in every category, counts them right, and has words for every tag', () => {
     const totals = countKinds(index)
-    const pack = index.files.flatMap((file) => load(file.file))
     expect(new Set(CATEGORIES.map((category) => category.id)).size).toBe(CATEGORIES.length)
+    const counted = new Map<string, number>()
+    const levels = new Map<string, Set<number>>()
+    for (const { themes, rating } of pack) {
+      for (const theme of themes) {
+        counted.set(theme, (counted.get(theme) ?? 0) + 1)
+        levels.set(theme, (levels.get(theme) ?? new Set()).add(Math.floor(rating / 200)))
+      }
+    }
     for (const { id } of CATEGORIES) {
-      expect(totals[id], id).toBeGreaterThanOrEqual(9)
-      expect(totals[id], id).toBe(pack.filter((puzzle) => puzzle.themes.includes(id)).length)
+      expect(totals[id], id).toBeGreaterThan(1000)
+      expect(totals[id], id).toBe(counted.get(id))
+      // Not all of them for beginners, or all for experts.
+      expect(levels.get(id)?.size, id).toBeGreaterThanOrEqual(6)
     }
-    for (const id of ['mateIn1', 'mateIn2', 'mateIn3', 'fork', 'pin', 'skewer', 'discoveredAttack', 'sacrifice', 'endgame']) {
-      expect(totals[id], id).toBeGreaterThan(1500)
-    }
-    for (const theme of index.themes) expect(THEMES[theme], theme).toBeDefined()
+    for (const theme of index.themes) expect(THEMES[theme] ?? PLAYED_FROM[theme], theme).toBeDefined()
+  })
+
+  it('stays varied at every level, with no more mates than other puzzles', () => {
+    for (const puzzles of files.values()) expect(puzzles.filter((puzzle) => puzzle.themes.some((theme) => theme.startsWith('mateIn'))).length).toBeLessThan(290)
+  })
+
+  it('leaves past daily puzzles where they were when the list grows', () => {
+    const before = JSON.parse(readFileSync('public/puzzle-files/daily.json', 'utf8')) as Row[]
+    for (const day of [20_500, 20_813, 20_814, 20_999]) expect(daily[dailyPlace(day, daily.length)]?.id).toBe(before[day % before.length]?.[0])
+    expect(dailyPlace(21_000, 1500)).toBe(500)
+    expect(dailyPlace(22_000, 1500)).toBe(0)
+    expect(dailyPlace(20_499, 1500)).toBe(1499)
   })
 
   it('every puzzle plays through to the end, from the solving side, with the setup move first', () => {
-    for (const puzzle of everything()) {
+    for (const puzzle of some) {
       const run = new PuzzleRun(puzzle)
       // The side to move in the file is the opponent. The player gets the other one.
       expect(run.solver, puzzle.id).not.toBe(turnFromFen(puzzle.fen))
@@ -87,7 +111,7 @@ describe('the puzzle pack', () => {
 
   it('accepts every checkmating move, even when the file lists another one', () => {
     let others = 0
-    for (const puzzle of everything().filter((entry) => entry.themes.some((theme) => theme.startsWith('mateIn')))) {
+    for (const puzzle of some.filter((entry) => entry.themes.some((theme) => theme.startsWith('mateIn')))) {
       // Go to the last move of the puzzle, then try every mate in that position.
       const last = puzzle.moves.length - 1
       const before = Game.fromUci(puzzle.moves.slice(0, last), puzzle.fen)
@@ -174,7 +198,7 @@ describe('choosing puzzles', () => {
 })
 
 it('ships the pack with the app', () => {
-  expect(existsSync('public/puzzle-files/index.json')).toBe(true)
+  expect(existsSync(`public/puzzle-files/${PACK}/index.json`)).toBe(true)
 })
 
 describe('keeping track of every category', () => {
@@ -187,7 +211,7 @@ describe('keeping track of every category', () => {
     recordPuzzle(puzzle('b', ['fork']), false, { today: 100 })
     recordPuzzle(puzzle('c', ['fork']), true, { today: 101 })
     const { categories, days, solved, failed } = usePuzzles.getState()
-    expect(categories['fork']).toEqual({ won: 2, tried: 3, run: 1, best: 1 })
+    expect(categories['fork']).toEqual({ won: 2, tried: 3, run: 1, best: 1, medal: 0 })
     expect(categories['endgame']).toMatchObject({ won: 1, tried: 1 })
     // Tags that aren't categories, such as "crushing", leave no trace.
     expect(categories['crushing']).toBeUndefined()
@@ -209,7 +233,7 @@ describe('keeping track of every category', () => {
   })
 
   it('suggests the category that is going worst, once there is enough to go on', () => {
-    const record = (won: number, tried: number) => ({ won, tried, run: 0, best: 0 })
+    const record = (won: number, tried: number) => ({ won, tried, run: 0, best: 0, medal: 0 })
     expect(weakestCategory({ categories: { fork: record(0, 4), pin: record(9, 10) } })).toBeNull()
     expect(weakestCategory({ categories: { fork: record(3, 6), pin: record(2, 8), skewer: record(9, 10) } })).toBe('pin')
   })
@@ -221,10 +245,25 @@ describe('keeping track of every category', () => {
       expect(steps.every((step, index) => index === 0 || step > (steps[index - 1] as number)), `${total}`).toBe(true)
       expect(steps.at(-1)).toBeLessThanOrEqual(total)
     }
-    expect(progressOf(0, 3000)).toEqual({ tier: 'none', next: 'bronze', goal: 5, share: 0 })
-    expect(progressOf(5, 3000)).toEqual({ tier: 'bronze', next: 'silver', goal: 20, share: 0 })
+    expect(progressOf(0, 3000)).toEqual({ tier: 'none', medal: 0, next: 'bronze', goal: 5, share: 0 })
+    expect(progressOf(5, 3000)).toEqual({ tier: 'bronze', medal: 1, next: 'silver', goal: 20, share: 0 })
     expect(progressOf(35, 3000)).toMatchObject({ tier: 'silver', next: 'gold', share: 0.5 })
     expect(progressOf(400, 3000)).toMatchObject({ tier: 'crystal', next: null, share: 1 })
+  })
+
+  it('never takes a medal back, although a bigger pack asks for more', () => {
+    reset()
+    // Gold for seven of nine, in the first pack.
+    expect(medalOnce('zugzwang', 7)).toBe(3)
+    const saved = cleanPuzzleStats({ categories: { zugzwang: { won: 7, tried: 9, run: 0, best: 4 }, fork: { won: 7, tried: 9, run: 0, best: 4 } } })
+    expect([saved.categories['zugzwang']?.medal, saved.categories['fork']?.medal]).toEqual([3, 1])
+    expect(progressOf(7, 3128, 3)).toMatchObject({ tier: 'gold', next: 'crystal', goal: 120, share: 0 })
+    // Another device with fewer solves doesn't take it away either.
+    const other = cleanPuzzleStats({ categories: { zugzwang: { won: 8, tried: 30, run: 0, best: 2, medal: 1 } } })
+    expect(mergePuzzles(saved, other).categories['zugzwang']).toEqual({ won: 8, tried: 30, run: 0, best: 4, medal: 3 })
+    // A new one is announced once.
+    setPuzzleStats(cleanPuzzleStats({ categories: { fork: { won: 4, tried: 4, run: 4, best: 4 } } }))
+    expect(usePuzzles.getState().categories['fork']?.medal).toBe(0)
   })
 
   it('fills in earlier days without touching the streak', () => {
@@ -260,5 +299,43 @@ describe('keeping track of every category', () => {
     expect(Object.keys(clean.categories)).toEqual(['fork'])
     expect(clean.mistakes.map((entry) => entry.id)).toEqual(['b'])
     expect(cleanPuzzleStats(null)).toMatchObject({ rating: 1200, categories: {}, mistakes: [] })
+  })
+})
+
+describe('the pictures of the categories', () => {
+  it('shows a real checkmate for every named mate', () => {
+    const pictures = CATEGORIES.flatMap(({ id, mate }) => (mate ? [[id, mate] as const] : []))
+    expect(pictures).toHaveLength(GROUPS.find((group) => group.id === 'patterns')?.items.length ?? 0)
+    for (const [id, pieces] of pictures) {
+      const { placed, size, left, top } = cornerOf(pieces)
+      expect(size, id).toBeLessThanOrEqual(4)
+      const board = Array.from({ length: 8 }, () => Array.from({ length: 8 }, () => ''))
+      for (const { piece, x, y } of placed) {
+        expect(x >= left && x < left + size && y <= top && y > top - size, id).toBe(true)
+        const [color, kind = ''] = piece
+        ;(board[7 - y] as string[])[x] = color === 'w' ? kind.toUpperCase() : kind
+      }
+      // The white king isn't in most of the pictures. Here it stands far away.
+      if (!pieces.includes('K')) (board[7] as string[])[0] = 'K'
+      const fen = `${board.map((row) => row.map((square) => square || '1').join('').replace(/1+/g, (gap) => String(gap.length))).join('/')} b - - 0 1`
+      expect(Game.fromFen(fen).outcome()?.reason, `${id} ${fen}`).toBe('checkmate')
+    }
+  })
+
+  it('shows every opening after its first moves, under its own name', () => {
+    const book = JSON.parse(readFileSync('public/openings.json', 'utf8')) as OpeningBook
+    const items = CATEGORIES.flatMap(({ id, opening }) => (opening ? [[id, opening.fen] as const] : []))
+    expect(items.map(([id]) => id).sort()).toEqual(Object.keys(PLAYED_FROM).sort())
+    for (const [id, fen] of items) {
+      // The name doesn't depend on whose move it is in the list, so both are tried.
+      const names = ['w', 'b'].flatMap((turn) => {
+        const entry = book[positionKey(`${fen} ${turn} KQkq - 0 1`)]
+        return entry ? [entry[1]] : []
+      })
+      const name = (PLAYED_FROM[id] as string).replace('Four Knights Game', 'Four Knights').replace("Petrov's Defense", 'Petrov|Russian Game').replace('London System', 'London')
+      expect(names.some((entry) => new RegExp(name).test(entry)), `${id}: ${names.join(', ')}`).toBe(true)
+    }
+    expect(openingOf(['pin', 'sicilian'])).toBe('Sicilian Defense')
+    expect(openingOf(['pin'])).toBeNull()
   })
 })

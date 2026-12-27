@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { MoveMark } from '../board/MoveMark.tsx'
+import { MoveMark, Pin } from '../board/MoveMark.tsx'
 import { Game, opposite, turnFromFen } from '../core/index.ts'
 import type { Color } from '../core/index.ts'
 import { BoardIcon, ClockIcon, ReviewIcon, StreakIcon, UndoIcon } from '../menu/icons.tsx'
-import { GROUPS, TIER_NAMES, findCategory, progressOf } from '../puzzles/categories.ts'
+import { CATEGORIES, GROUPS, TIER_NAMES, findCategory, progressOf } from '../puzzles/categories.ts'
 import type { Category, CategoryGroup } from '../puzzles/categories.ts'
-import { CategoryIcon } from '../puzzles/category-icons.tsx'
-import { dayNumber, loadDaily } from '../puzzles/library.ts'
+import { CategoryIcon, CategoryPicture } from '../puzzles/category-icons.tsx'
+import { dayNumber, loadDaily, packSize } from '../puzzles/library.ts'
 import { currentStreak, setPuzzleStats, successRate, usePuzzles, weakestCategory } from '../puzzles/puzzle-store.ts'
 import type { Push } from '../puzzles/puzzle-store.ts'
 import { openMistakes } from '../review/own-mistakes.ts'
@@ -203,15 +203,20 @@ const Skills = () => {
   const totals = useTotals()
   const weak = weakestCategory(stats)
   const medals = (group: CategoryGroup) =>
-    group.items.filter((item) => progressOf(stats.categories[item.id]?.won ?? 0, totals?.[item.id] ?? 1000).tier !== 'none').length
+    group.items.filter((item) => progressOf(stats.categories[item.id]?.won ?? 0, totals?.[item.id] ?? 1000, stats.categories[item.id]?.medal).medal > 0).length
   const pick = (group: CategoryGroup) => {
     setOpen(group)
     writeJson(TAB, group.id)
   }
   return (
     <Box className="skills">
-      <h2>Practice</h2>
-      <Choices legend="Difficulty" hideLegend options={PUSHES} value={stats.push} onChange={(push) => setPuzzleStats({ push })} />
+      <div>
+        <h2>Practice</h2>
+        <p className="muted">
+          {totals ? `${packSize().toLocaleString('en-US')} puzzles` : 'Puzzles'} of {CATEGORIES.length} kinds. Pick what you want to get better at.
+        </p>
+      </div>
+      <Choices legend="Difficulty" hideLegend options={PUSHES} value={stats.push} onChange={(push) => setPuzzleStats({ push })} minWidth={80} />
       {weak && (
         <Link className="btn weak" to={`/puzzles/theme/${weak}`}>
           <CategoryIcon id={weak} />
@@ -221,7 +226,7 @@ const Skills = () => {
           </span>
         </Link>
       )}
-      <div className="group-tabs" role="tablist" aria-label="Kinds of puzzles">
+      <div className="group-tabs kinds" role="tablist" aria-label="Kinds of puzzles">
         {GROUPS.map((group, index) => (
           <button
             key={group.id}
@@ -240,7 +245,7 @@ const Skills = () => {
               document.getElementById(`group-${next.id}`)?.focus()
             }}
           >
-            <MoveMark kind={group.mark} />
+            <Pin {...group.pin} />
             {group.name}
           </button>
         ))}
@@ -250,7 +255,7 @@ const Skills = () => {
           <p>
             <strong>{open.note}</strong>
             <span className="muted small">
-              {medals(open)} of {open.items.length} with a medal
+              {medals(open)} of {open.items.length} medals won
             </span>
           </p>
           <Link className="btn" to={`/puzzles/mixed/${open.id}`}>
@@ -270,27 +275,29 @@ const Skills = () => {
 const CategoryTile = ({ category, total }: { category: Category; total: number | null }) => {
   const record = usePuzzles((state) => state.categories[category.id])
   const won = record?.won ?? 0
-  const { tier, next, goal, share } = progressOf(won, total ?? 1000)
+  const { tier, next, goal, share } = progressOf(won, total ?? 1000, record?.medal)
   return (
     <Link className="tile category" to={`/puzzles/theme/${category.id}`} data-tier={tier}>
-      <span className="category-coin">
-        <CategoryIcon id={category.id} />
-      </span>
+      <CategoryPicture category={category} />
       <strong>{category.name}</strong>
+      <span className="category-count">{total === null ? ' ' : `${total.toLocaleString('en-US')} puzzles`}</span>
       <TierBar share={share} tier={next ?? tier} />
       <span className="category-facts">
-        <span>
-          {won}
-          {next ? `/${goal}` : ''}
-          <span className="visually-hidden"> solved{next ? `, ${TIER_NAMES[next].toLowerCase()} medal next` : ''}</span>
-        </span>
         {record?.tried ? (
-          <span>
-            {percent(successRate(record))}
-            <span className="visually-hidden"> at the first try</span>
-          </span>
+          <>
+            <span>
+              {next ? `${won}/${goal}` : won}
+              <span className="visually-hidden"> solved{next ? `, ${TIER_NAMES[next].toLowerCase()} medal next` : ''}</span>
+            </span>
+            <span>
+              {percent(successRate(record))}
+              <span className="visually-hidden"> at the first try</span>
+            </span>
+          </>
         ) : (
-          <span>new</span>
+          <span>
+            {goal} for {next}
+          </span>
         )}
       </span>
       {tier !== 'none' && <span className="visually-hidden">, {TIER_NAMES[tier].toLowerCase()} medal</span>}

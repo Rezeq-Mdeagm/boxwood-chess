@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import { PIECE_NAMES, PuzzleRun } from '../../src/core/index.ts'
 import type { MoveInput } from '../../src/core/index.ts'
 import { dragMove, expectPiece, square, tapMove, watchConsole } from './helpers.ts'
+import { CATEGORIES, GROUPS } from '../../src/puzzles/categories.ts'
 import { current, play, solve, wrongMove } from './puzzle-helpers.ts'
 
 test('the daily puzzle is the same for everyone, and solving it starts a streak', async ({ page, browser }) => {
@@ -187,11 +188,37 @@ test('you can step back and forward through a puzzle, and every move is explaine
   }
 })
 
+test('every kind of puzzle has plenty of puzzles, and says how many', async ({ page }, info) => {
+  test.skip(info.project.name === 'phone', 'once is enough')
+  test.setTimeout(300_000)
+  await page.goto('/puzzles')
+  await expect(page.locator('.skills')).toContainText(/133,000 puzzles of 81 kinds/)
+  for (const group of GROUPS) {
+    await page.getByRole('tab', { name: group.name }).click()
+    const counts = page.locator('.category-count')
+    await expect(counts).toHaveCount(group.items.length)
+    for (const count of await counts.allInnerTexts()) expect(Number(count.replace(/\D/g, '')), `${group.name}: ${count}`).toBeGreaterThan(1000)
+  }
+  for (const { id } of CATEGORIES) {
+    await page.goto(`/puzzles/theme/${id}`)
+    expect((await current(page)).themes, id).toContain(id)
+  }
+})
+
+test('puzzles from an opening are one tap away from learning it', async ({ page }) => {
+  await page.goto('/learn/opening/caro-kann')
+  await page.getByRole('button', { name: 'Solve puzzles' }).click()
+  await expect(page).toHaveURL(/\/puzzles\/theme\/caroKann$/)
+  const puzzle = await current(page)
+  await solve(page, puzzle)
+  await expect(page.locator('.puzzle-ideas')).toContainText('The game began with the Caro-Kann Defense.')
+})
+
 test('a category shows how it is going, and gives a medal after five clean solves', async ({ page }) => {
   await page.goto('/puzzles')
   await page.getByRole('tab', { name: 'Tactics' }).click()
   const tile = page.getByRole('link', { name: /^Pins/ })
-  await expect(tile).toContainText('0/5')
+  await expect(tile).toContainText('5 for bronze')
   await tile.click()
   let last: string | undefined
   for (let index = 0; index < 5; index += 1) {

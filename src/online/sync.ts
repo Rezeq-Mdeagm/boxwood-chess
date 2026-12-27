@@ -139,7 +139,7 @@ export const mergePuzzles = (a: PuzzleStats, b: PuzzleStats): PuzzleStats => {
     rushLongBest: Math.max(a.rushLongBest, b.rushLongBest),
     rushRuns: newest(a.rushRuns, b.rushRuns, 50),
     streakBest: Math.max(a.streakBest, b.streakBest),
-    categories: joinBy(a.categories, b.categories, (x, y) => (x.tried >= y.tried ? { ...x, best: Math.max(x.best, y.best) } : { ...y, best: Math.max(x.best, y.best) })),
+    categories: joinBy(a.categories, b.categories, (x, y) => ({ ...(x.tried >= y.tried ? x : y), best: Math.max(x.best, y.best), medal: Math.max(x.medal, y.medal) })),
     mistakes: newest(a.mistakes, b.mistakes, KEEP_MISTAKES),
     days: joinBy(a.days, b.days, (x, y) => (x[1] >= y[1] ? x : y)),
     dailyDone: [...new Set([...a.dailyDone, ...b.dailyDone])].sort((x, y) => x - y).slice(-370),

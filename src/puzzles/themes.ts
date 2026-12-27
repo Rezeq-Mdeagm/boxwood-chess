@@ -62,7 +62,33 @@ export const THEMES: Record<string, { name: string; text: string }> = {
   swallowstailMate: { name: "Swallow's tail mate", text: "A queen gave mate up close, with the king's own pieces behind it on both sides." },
   triangleMate: { name: 'Triangle mate', text: 'The queen and rook formed a triangle with the king and left it no way out.' },
   vukovicMate: { name: 'Vukovic mate', text: 'A rook and knight worked together, with the rook protected, to give mate at the edge.' },
+  opening: { name: 'Early in the game', text: 'It happened in the first moves, while most pieces were still at home.' },
   collinearMove: { name: 'Sliding along the line', text: 'The attacked piece stayed on the same line and kept its threat alive.' },
+}
+
+/** Openings that puzzles are sorted by. The tag tells which opening the game began with. */
+export const PLAYED_FROM: Record<string, string> = {
+  italian: 'Italian Game',
+  ruyLopez: 'Ruy Lopez',
+  scotch: 'Scotch Game',
+  vienna: 'Vienna Game',
+  kingsGambit: "King's Gambit",
+  fourKnights: 'Four Knights Game',
+  petrov: "Petrov's Defense",
+  philidor: 'Philidor Defense',
+  sicilian: 'Sicilian Defense',
+  french: 'French Defense',
+  caroKann: 'Caro-Kann Defense',
+  scandinavian: 'Scandinavian Defense',
+  pirc: 'Pirc Defense',
+  queensGambit: "Queen's Gambit",
+  london: 'London System',
+  slav: 'Slav Defense',
+  kingsIndian: "King's Indian Defense",
+  nimzoIndian: 'Nimzo-Indian Defense',
+  benoni: 'Benoni Defense',
+  dutch: 'Dutch Defense',
+  english: 'English Opening',
 }
 
 /** Tags from the most telling to the least, so the explanation starts with the idea and not the setting. */
@@ -73,7 +99,7 @@ const ORDER = [
   'interference', 'intermezzo', 'xRayAttack', 'skewer', 'fork', 'pin', 'deflection', 'attraction', 'clearance', 'sacrifice', 'quietMove',
   'mateIn1', 'mateIn2', 'mateIn3', 'mateIn4', 'mateIn5', 'capturingDefender', 'trappedPiece', 'defensiveMove', 'hangingPiece', 'promotion',
   'advancedPawn', 'attackingF2F7', 'exposedKing', 'kingsideAttack', 'queensideAttack', 'collinearMove', 'pawnEndgame', 'rookEndgame',
-  'bishopEndgame', 'knightEndgame', 'queenEndgame', 'queenRookEndgame', 'endgame', 'crushing', 'advantage', 'equality',
+  'bishopEndgame', 'knightEndgame', 'queenEndgame', 'queenRookEndgame', 'endgame', 'opening', 'crushing', 'advantage', 'equality',
 ]
 
 const rank = (theme: string) => {
@@ -89,3 +115,9 @@ export const explain = (themes: readonly string[]): { name: string; text: string
     .map((theme) => THEMES[theme] as { name: string; text: string })
 
 export const themeName = (theme: string): string => THEMES[theme]?.name ?? theme
+
+/** The opening of the game a puzzle comes from, if it is one of those in the list. */
+export const openingOf = (themes: readonly string[]): string | null => {
+  const tag = themes.find((theme) => PLAYED_FROM[theme])
+  return tag ? (PLAYED_FROM[tag] as string) : null
+}

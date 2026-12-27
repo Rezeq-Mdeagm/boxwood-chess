@@ -203,6 +203,8 @@ export const App = () => {
     }, 1200)
     const later = setTimeout(() => {
       startOffline()
+      // After an update there may be puzzles of an older pack left.
+      import('./puzzles/library.ts').then((library) => library.renewSaved()).catch(() => {})
       // The app may have been closed before the last game was reviewed.
       import('./review/queue.ts').then((queue) => queue.reviewLatest(86_400_000)).catch(() => {})
     }, 4000)

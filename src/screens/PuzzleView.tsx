@@ -7,7 +7,7 @@ import { PlayBoard } from '../board/PlayBoard.tsx'
 import { colorName, explainMove, explainReply, opposite, readTypedMove } from '../core/index.ts'
 import type { Puzzle, PuzzleRun } from '../core/index.ts'
 import { BackIcon, FlipIcon, HintIcon } from '../menu/icons.tsx'
-import { explain } from '../puzzles/themes.ts'
+import { explain, openingOf } from '../puzzles/themes.ts'
 import { usePuzzle } from '../puzzles/use-puzzle.ts'
 import type { PuzzleEvents } from '../puzzles/use-puzzle.ts'
 import { goBack, navigate } from '../router.tsx'
@@ -206,6 +206,7 @@ const MoveWords = ({ run, ply, marks }: { run: PuzzleRun; ply: number; marks: re
 const Ideas = ({ puzzle }: { puzzle: Puzzle }) => {
   const ideas = explain(puzzle.themes)
   const [main] = ideas
+  const opening = openingOf(puzzle.themes)
   return (
     <div className="puzzle-ideas">
       {main && (
@@ -216,6 +217,7 @@ const Ideas = ({ puzzle }: { puzzle: Puzzle }) => {
       <p className="muted small">
         Rated {puzzle.rating}
         {ideas.length > 1 && `. Also: ${ideas.slice(1, 4).map((idea) => idea.name.toLowerCase()).join(', ')}`}
+        {opening && `. The game began with the ${opening}.`}
       </p>
     </div>
   )

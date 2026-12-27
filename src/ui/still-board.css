@@ -2,7 +2,13 @@
   position: relative;
   display: block;
   aspect-ratio: 1;
-  background: conic-gradient(var(--sq-dark) 25%, var(--sq-light) 0 50%, var(--sq-dark) 0 75%, var(--sq-light) 0) 0 0 / 25% 25%;
+  background: conic-gradient(var(--sq-dark) 25%, var(--sq-light) 0 50%, var(--sq-dark) 0 75%, var(--sq-light) 0) 0 0 / var(--tiles, 25%) var(--tiles, 25%);
+  overflow: hidden;
+}
+
+/* The first square is a dark one. */
+.still[data-dark] {
+  background: conic-gradient(var(--sq-light) 25%, var(--sq-dark) 0 50%, var(--sq-light) 0 75%, var(--sq-dark) 0) 0 0 / var(--tiles, 25%) var(--tiles, 25%);
 }
 
 .still .pc-still {

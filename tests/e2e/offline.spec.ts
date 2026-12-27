@@ -11,7 +11,7 @@ test('computer games and saved puzzles work without internet', async ({ page, co
   })
   await page.goto('/settings')
   await page.getByRole('button', { name: /Save all puzzles/ }).click()
-  await expect(page.getByText('All 20,500 puzzles are saved on this device.')).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByText('All 134,500 puzzles are saved on this device.')).toBeVisible({ timeout: 60_000 })
 
   await context.setOffline(true)
   const problems = watchConsole(page)
@@ -37,6 +37,25 @@ test('computer games and saved puzzles work without internet', async ({ page, co
   })
   expect(drawn).toBe(256)
   expect(problems).toEqual([])
+})
+
+test('an update swaps saved puzzles for the new ones', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto('/credits')
+  // As if all of the first pack had been saved here.
+  await page.evaluate(async () => {
+    const cache = await caches.open('boxwood-puzzles')
+    for (let number = 1; number <= 42; number += 1) await cache.put(`/puzzle-files/${String(number).padStart(2, '0')}.json`, new Response('[]'))
+  })
+  await page.reload()
+  const saved = () =>
+    page.evaluate(async () => {
+      const names = (await (await caches.open('boxwood-puzzles')).keys()).map((request) => new URL(request.url).pathname)
+      return { old: names.filter((name) => !name.startsWith('/puzzle-files/2/')).length, now: names.length }
+    })
+  await expect.poll(saved, { timeout: 60_000 }).toEqual({ old: 0, now: 268 })
+  await page.goto('/settings')
+  await expect(page.getByText('All 134,500 puzzles are saved on this device.')).toBeVisible()
 })
 
 test('can be installed as an app', async ({ page }) => {

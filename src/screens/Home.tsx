@@ -14,7 +14,7 @@ const MODES = [
   { to: '/computer', title: 'Play the computer', note: 'Eight opponents to choose from', art: 'computer', width: 230, height: 296 },
   { to: '/people', title: 'Play people', note: 'Quick match or invite friends', art: 'people', width: 330, height: 385 },
   { to: '/face-to-face', title: 'Face to face', note: 'Two players, one device', art: 'facing', width: 300, height: 263 },
-  { to: '/puzzles', title: 'Puzzles', note: "Today's puzzle and 20,000 more", art: 'puzzles', width: 170, height: 369 },
+  { to: '/puzzles', title: 'Puzzles', note: 'More than 130,000 to solve', art: 'puzzles', width: 170, height: 369 },
   { to: '/learn', title: 'Learn', note: 'Lessons, openings and endings', art: 'learn', width: 290, height: 281 },
 ] as const
 

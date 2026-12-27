@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NextIcon } from '../menu/icons.tsx'
-import { downloadAll, savedShare } from '../puzzles/library.ts'
+import { downloadAll, loadIndex, savedShare } from '../puzzles/library.ts'
+import type { PuzzleIndex } from '../puzzles/library.ts'
 import { Link } from '../router.tsx'
 import { playSound } from '../sound/play.ts'
 import { useSettings } from '../state/settings.ts'
@@ -98,10 +99,12 @@ export const Settings = () => {
 
 const Offline = () => {
   const [share, setShare] = useState<number | null>(null)
+  const [pack, setPack] = useState<PuzzleIndex | null>(null)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
   useEffect(() => {
     void savedShare().then(setShare)
+    loadIndex().then(setPack, () => {})
   }, [])
   const download = async () => {
     setBusy(true)
@@ -113,7 +116,7 @@ const Offline = () => {
     }
     setBusy(false)
   }
-  if (share === null) return null
+  if (share === null || !pack) return null
   return (
     <Box role="group" aria-labelledby="set-offline">
       <h2 id="set-offline">Without internet</h2>
@@ -127,10 +130,10 @@ const Offline = () => {
         </label>
       ) : share >= 1 ? (
         <p>
-          <strong>All 20,500 puzzles are saved on this device.</strong>
+          <strong>All {(pack.total + pack.daily).toLocaleString('en-US')} puzzles are saved on this device.</strong>
         </p>
       ) : (
-        <Button onClick={() => void download()}>Save all puzzles (3 MB)</Button>
+        <Button onClick={() => void download()}>Save all puzzles ({Math.ceil(pack.bytes / 1e6)} MB)</Button>
       )}
       {problem && (
         <p role="alert" className="form-problem">

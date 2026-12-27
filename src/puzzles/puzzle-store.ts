@@ -3,7 +3,7 @@ import { PUZZLE_START_RATING, nextRating } from '../core/index.ts'
 import type { Puzzle } from '../core/index.ts'
 import { noticeProgress } from '../progress/notice.ts'
 import { readJson, writeJson } from '../state/storage.ts'
-import { findCategory, progressOf } from './categories.ts'
+import { findCategory, medalOnce, progressOf } from './categories.ts'
 import type { Tier } from './categories.ts'
 import { dayNumber, kindTotals } from './library.ts'
 
@@ -14,6 +14,8 @@ export interface CategoryRecord {
   /** Solved in a row, now and at best. */
   run: number
   best: number
+  /** The best medal so far, from 0 for none to 4. */
+  medal: number
 }
 
 /** A puzzle that went wrong, kept whole so it can come back without a download. */
@@ -90,8 +92,10 @@ const isMistake = (value: unknown): value is SavedMistake => {
 const cleanCategories = (value: unknown): Record<string, CategoryRecord> => {
   const clean: Record<string, CategoryRecord> = {}
   for (const [id, record] of Object.entries((value ?? {}) as Record<string, Partial<CategoryRecord> | null>)) {
-    const { won, tried, run, best } = record ?? {}
-    if (findCategory(id) && [won, tried, run, best].every((count) => typeof count === 'number' && count >= 0)) clean[id] = { won, tried, run, best } as CategoryRecord
+    const { won, tried, run, best, medal } = record ?? {}
+    if (!findCategory(id) || ![won, tried, run, best].every((count) => typeof count === 'number' && count >= 0)) continue
+    // Versions before this one worked the medal out each time.
+    clean[id] = { won, tried, run, best, medal: typeof medal === 'number' ? Math.min(4, Math.max(0, Math.round(medal))) : medalOnce(id, won as number) } as CategoryRecord
   }
   return clean
 }
@@ -174,13 +178,12 @@ export const recordPuzzle = (puzzle: Puzzle, clean: boolean, { again = false, to
     const categories = { ...state.categories }
     for (const id of puzzle.themes) {
       if (!findCategory(id)) continue
-      const { won, tried, run, best } = categories[id] ?? { won: 0, tried: 0, run: 0, best: 0 }
+      const { won, tried, run, best, medal } = categories[id] ?? { won: 0, tried: 0, run: 0, best: 0, medal: 0 }
       const next = clean ? run + 1 : 0
-      categories[id] = { won: won + (clean ? 1 : 0), tried: tried + 1, run: next, best: Math.max(best, next) }
       const total = totals?.[id]
-      if (!clean || !total) continue
-      const { tier } = progressOf(won + 1, total)
-      if (tier !== progressOf(won, total).tier) medals.push({ category: id, tier })
+      const now = clean && total ? progressOf(won + 1, total, medal) : null
+      categories[id] = { won: won + (clean ? 1 : 0), tried: tried + 1, run: next, best: Math.max(best, next), medal: now?.medal ?? medal }
+      if (now && total && now.medal > progressOf(won, total, medal).medal) medals.push({ category: id, tier: now.tier })
     }
     const [won, tried] = state.days[today] ?? [0, 0]
     const days = Object.entries({ ...state.days, [today]: [won + (clean ? 1 : 0), tried + 1] as [number, number] }).slice(-KEEP_DAYS)

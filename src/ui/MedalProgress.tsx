@@ -32,10 +32,10 @@ export const TierBar = ({ share, tier }: { share: number; tier: Tier }) => (
 /** How far a category is from its next medal, after a puzzle in it. */
 export const MedalProgress = ({ category }: { category: string }) => {
   const totals = useTotals()
-  const won = usePuzzles((state) => state.categories[category]?.won ?? 0)
+  const { won, medal } = usePuzzles((state) => state.categories[category]) ?? { won: 0, medal: 0 }
   const total = totals?.[category]
   if (!total) return null
-  const { tier, next, goal, share } = progressOf(won, total)
+  const { tier, next, goal, share } = progressOf(won, total, medal)
   return (
     <span className="medal-progress">
       <TierBar share={share} tier={next ?? tier} />

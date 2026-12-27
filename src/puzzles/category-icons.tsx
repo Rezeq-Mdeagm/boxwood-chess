@@ -1,4 +1,9 @@
 import type { ReactNode } from 'react'
+import { MARKS } from '../board/marks.ts'
+import { CornerBoard } from '../ui/CornerBoard.tsx'
+import { StillBoard } from '../ui/StillBoard.tsx'
+import { findCategory } from './categories.ts'
+import type { Category } from './categories.ts'
 
 // Every kind of puzzle has a small inlaid picture. Most are built from the same six solid pieces.
 
@@ -9,6 +14,9 @@ const KNIGHT = 'M8.2 2.2l2.1 1.9c5.5.1 9 3.9 9 10.1 0 1.7-.2 3.2-.6 4.5h.4c.9 0 
 const QUEEN = 'M4.2 4.4a1.5 1.5 0 0 1 1 2.6l2.3 3.6L9 5.3a1.6 1.6 0 1 1 1.6-.1L12 9.6l1.4-4.4a1.6 1.6 0 1 1 1.6.1l1.5 5.3L18.8 7a1.5 1.5 0 1 1 1.5.4l-2.1 9.1H5.8L3.7 7.4a1.5 1.5 0 0 1 .5-3zM5.6 18h12.8c.6 0 1.1.5 1.1 1.1v3.1h-15v-3.1c0-.6.5-1.1 1.1-1.1z'
 const KING = 'M10.8 1.5h2.4v2h2v2.4h-2v1.5c3.3.3 5.8 1.7 5.8 3.9 0 2.3-1.7 3.5-2.7 5.5h.8V19h-1c.3.8.9 1.3 2 1.7.6.2.9.6.9 1.2v.4H5v-.4c0-.6.3-1 .9-1.2 1.1-.4 1.7-.9 2-1.7h-1v-2.2h.8c-1-2-2.7-3.2-2.7-5.5 0-2.2 2.5-3.6 5.8-3.9V5.9h-2V3.5h2z'
 const SHIELD = 'M12 1.7l8.3 2.9v6.2c0 5.3-3.4 9.3-8.3 11.5-4.9-2.2-8.3-6.2-8.3-11.5V4.6z'
+
+/** A board whose right half is filled, with an arrow cut into it. */
+const HALF = 'M4 2h16a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm.4 2.4v15.2h7.6V4.4zM17 6l3.8 4.6h-2.3v7.6h-3v-7.6h-2.3z'
 
 const Piece = ({ d, x = 0, y = 0, size = 1 }: { d: string; x?: number; y?: number; size?: number }) => (
   <path d={d} fillRule="evenodd" transform={`translate(${x} ${y}) scale(${size})`} />
@@ -98,6 +106,33 @@ const PICTURES: Record<string, ReactNode> = {
       d="M12 4.8c5 0 9 3.2 10.7 6.5.2.4.2 1 0 1.4C21 16 17 19.2 12 19.2S3 16 1.3 12.7a1.5 1.5 0 0 1 0-1.4C3 8 7 4.8 12 4.8zm0 2.7a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zm0 2.3a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4z"
     />
   ),
+  // ---- Attack ----
+  // The half of the board where it happens.
+  kingsideAttack: <path fillRule="evenodd" d={HALF} />,
+  queensideAttack: <path fillRule="evenodd" d={HALF} transform="translate(24 0) scale(-1 1)" />,
+  attackingF2F7: (
+    <>
+      <circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" strokeWidth="2.2" />
+      <path d="M10.9 0h2.2v4.5h-2.2zM10.9 19.5h2.2V24h-2.2zM0 10.9h4.5v2.2H0zM19.5 10.9H24v2.2h-4.5z" />
+      <Piece d={PAWN} x={6} y={6} size={0.5} />
+    </>
+  ),
+  // One piece steps aside, and the line to the king is open.
+  discoveredCheck: (
+    <>
+      <Piece d={KING} x={10.8} y={-0.8} size={0.56} />
+      <path d="M2.3 19.3l8-8 2.4 2.4-8 8a1.7 1.7 0 0 1-2.4-2.4z" />
+      <circle cx="17.6" cy="18.6" r="3.7" />
+    </>
+  ),
+  castling: (
+    <>
+      <path d="M2.4 2.7h14V.4l5.2 4-5.2 4V6h-14z" />
+      <Piece d={KING} x={-1.6} y={8.6} size={0.62} />
+      <Piece d={ROOK} x={10.8} y={9.6} size={0.56} />
+    </>
+  ),
+  opening: <path d={MARKS.book.path} />,
   // ---- Brilliant ----
   sacrifice: (
     <g transform="rotate(-68 12 13)">
@@ -189,9 +224,19 @@ export const CategoryIcon = ({ id, size = 24 }: { id: string; size?: number }) =
   return (
     <span className="category-icon" aria-hidden="true">
       <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" overflow="visible">
-        {PICTURES[number ? 'mate' : id] ?? PICTURES['mate']}
+        {PICTURES[number ? 'mate' : id] ?? PICTURES[findCategory(id)?.opening ? 'opening' : 'mate']}
       </svg>
       {number && <b>{number}</b>}
     </span>
   )
 }
+
+/** What stands on a category's tile: a small board where there is something to recognize, or a picture on a coin. The rim shows the medal. */
+export const CategoryPicture = ({ category: { id, mate, opening } }: { category: Category }) =>
+  mate || opening ? (
+    <span className="category-board">{mate ? <CornerBoard pieces={mate} /> : opening && <StillBoard fen={opening.fen} orientation={opening.side} />}</span>
+  ) : (
+    <span className="category-coin">
+      <CategoryIcon id={id} />
+    </span>
+  )

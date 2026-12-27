@@ -51,5 +51,12 @@ for (const look of ['light', 'dark'] as const) {
       await check(page, path)
       await checkSizes(page, path)
     }
+    await page.goto('/puzzles')
+    for (const name of ['Patterns', 'Attack', 'Openings']) {
+      await page.getByRole('tab', { name }).click()
+      await page.waitForTimeout(300)
+      await check(page, `/puzzles, ${name}`)
+      await checkSizes(page, `/puzzles, ${name}`)
+    }
   })
 }

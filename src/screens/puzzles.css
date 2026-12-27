@@ -391,6 +391,26 @@
   font: 700 0.875rem/1.1 var(--display);
 }
 
+.category-count {
+  color: var(--wood-ink);
+  font: 600 0.75rem/1.1 var(--ui);
+  white-space: nowrap;
+}
+
+/* A real position where there is something to recognize. Its rim shows the medal, like the rim of a coin. */
+.category-board {
+  display: block;
+  width: 66px;
+  padding: 4px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, var(--tier-light), var(--tier) 48%, color-mix(in oklab, var(--tier) 55%, #1a0b03));
+  box-shadow: 0 2px 5px rgb(0 0 0 / 0.55);
+}
+
+.category-board .still {
+  border-radius: 2px;
+}
+
 /* The rim of the coin shows the medal. */
 .category-coin {
   display: grid;
@@ -432,13 +452,36 @@
   margin: 0 2px;
 }
 
+/* Eight kinds in two rows. */
+.group-tabs.kinds {
+  grid-template-columns: repeat(4, 1fr);
+}
+
 .category-facts {
   display: flex;
   justify-content: space-between;
   justify-self: stretch;
-  padding: 0 3px;
+  gap: 2px;
+  padding: 0 2px;
   color: var(--wood-ink-2);
   font: 600 0.75rem/1.1 var(--ui);
+  white-space: nowrap;
+}
+
+.category-facts > :only-child {
+  margin-inline: auto;
+}
+
+@media (max-width: 379px) {
+  .category strong {
+    font-size: 0.8125rem;
+  }
+
+  .category-count,
+  .category-facts {
+    font-size: 0.7188rem;
+    letter-spacing: -0.01em;
+  }
 }
 
 /* ---- The record ---- */

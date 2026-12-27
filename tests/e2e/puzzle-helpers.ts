@@ -2,14 +2,16 @@ import { readFileSync } from 'node:fs'
 import { expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { PIECE_NAMES, PuzzleRun } from '../../src/core/index.ts'
+import { PACK } from '../../src/puzzles/library.ts'
 import type { MoveInput, Puzzle } from '../../src/core/index.ts'
 import { tapMove } from './helpers.ts'
 
 type Row = [string, string, string, number, number[]]
-const index = JSON.parse(readFileSync('public/puzzle-files/index.json', 'utf8')) as { themes: string[]; files: { file: string }[] }
+const folder = `public/puzzle-files/${PACK}`
+const index = JSON.parse(readFileSync(`${folder}/index.json`, 'utf8')) as { themes: string[]; files: { file: string }[] }
 export const library = new Map<string, Puzzle>()
 for (const name of [...index.files.map((file) => file.file), 'daily.json']) {
-  for (const [id, fen, moves, rating, themes] of JSON.parse(readFileSync(`public/puzzle-files/${name}`, 'utf8')) as Row[]) {
+  for (const [id, fen, moves, rating, themes] of JSON.parse(readFileSync(`${folder}/${name}`, 'utf8')) as Row[]) {
     library.set(id, { id, fen, moves: moves.split(' '), rating, themes: themes.map((theme) => index.themes[theme] as string) })
   }
 }
