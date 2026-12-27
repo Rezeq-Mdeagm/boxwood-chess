@@ -155,7 +155,13 @@
 }
 
 .kinds thead > tr > :nth-child(2) {
-  width: 42%;
+  width: 50%;
+}
+
+@media (max-width: 380px) {
+  .kinds thead > tr > :nth-child(2) {
+    width: 57%;
+  }
 }
 
 .kinds thead th {
@@ -175,7 +181,7 @@
 }
 
 .kinds tbody th {
-  font: 700 clamp(0.8125rem, 3.7vw, 0.9688rem) / 1.2 var(--display);
+  font: 700 clamp(0.7813rem, 3.6vw, 0.9688rem) / 1.2 var(--display);
 }
 
 /* The pins stand in one line, below each other. */
