@@ -16,6 +16,15 @@
   grid-column: span 2;
 }
 
+/* Without "No clock" there are six, in two even rows. */
+.time-picker[data-timed] .choices {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.time-picker[data-timed] .choice:last-child {
+  grid-column: auto;
+}
+
 .time-custom {
   display: grid;
   grid-template-columns: 1fr 1fr;

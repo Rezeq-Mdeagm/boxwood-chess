@@ -53,7 +53,7 @@ export const watchConsole = (page: Page): string[] => {
 }
 
 export const startLocal = async (page: Page, clock = 'No clock') => {
-  await page.goto('/people')
+  await page.goto('/face-to-face')
   await page.getByText(clock, { exact: true }).click()
   await page.getByRole('button', { name: 'Start game' }).click()
   await expect(page.locator('.board-grid')).toBeVisible()

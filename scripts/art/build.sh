@@ -20,6 +20,8 @@ font.save(os.path.join(os.environ["ART_WORK"], "Besley-900.ttf"))
 PY
 "$PYTHON" scripts/art/parts.py all --out "$OUT/parts"
 "$PYTHON" scripts/art/figures.py all --out "$OUT/figures" --scale 1.2
+# This pair is also shown large, on a page of its own.
+"$PYTHON" scripts/art/figures.py facing --out "$OUT/figures" --scale 2
 "$PYTHON" scripts/art/faces.py all --out "$OUT/faces"
 for time in night day; do
   "$PYTHON" scripts/art/scene.py --view tall --time "$time" --scale 1 --samples 110 --out "$OUT/tall-$time.png"

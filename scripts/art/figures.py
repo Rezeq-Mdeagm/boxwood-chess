@@ -111,6 +111,18 @@ def mode_people():
     kit.render(f"{options.out}/people.png")
 
 
+def mode_facing():
+    """For two players at one device: a light and a dark knight, nose to nose."""
+    width, height = 560, 420
+    stage(width, height)
+    light = kit.wood("light", "#ecc386", "#a0672c", "Z", seed=0.6, rough=0.3, coat=0.5)
+    dark = kit.wood("dark", "#4a2b1c", "#170a06", "Z", seed=2.3, rough=0.24, coat=0.7)
+    kit.piece("n", light, (-0.375, -0.03, 0), math.pi + 0.2, eye=kit.plain("eye", "#120b08", 0.12, coat=1))
+    kit.piece("n", dark, (0.375, 0.03, 0), -0.2, eye=kit.plain("eye2", "#f0d9a8", 0.2, coat=1))
+    look(width, height, 1.52, low=-0.12)
+    kit.render(f"{options.out}/facing.png")
+
+
 def mode_puzzles():
     width, height = 360, 420
     stage(width, height, glass=True)
@@ -222,6 +234,7 @@ FIGURES = {
     "level-8": lambda: opponent("k", crystal, 0.3, 1.02, foot=obsidian, glass=True, key=1.15),
     "computer": mode_computer,
     "people": mode_people,
+    "facing": mode_facing,
     "puzzles": mode_puzzles,
     "learn": mode_learn,
     "trophy": trophy,

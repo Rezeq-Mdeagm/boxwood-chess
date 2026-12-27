@@ -10,8 +10,8 @@ import { countSpecial, recordPuzzle } from './puzzle-store.ts'
 export type PuzzlePhase = 'setup' | 'play' | 'reply' | 'wrong' | 'retry' | 'showing' | 'solved' | 'shown'
 
 const SETUP_MS = 420
-/** The answer comes well inside the 300 ms the design asks for. */
-const REPLY_MS = 230
+/** The answer comes well inside the 300 ms the design asks for, also on a slow phone, but after the slide of your own piece. */
+const REPLY_MS = 200
 const WRONG_MS = 420
 const SHOW_MS = 620
 

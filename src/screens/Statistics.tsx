@@ -216,7 +216,7 @@ const Ratings = ({ games }: { games: SavedGame[] | null }) => {
         {now !== undefined ? (
           <>
             <RatingCard title="Online rating" now={now} points={online} best={Math.max(now, ...online.map((point) => point.rating))} count={`${Math.max(me?.ratedGames ?? 0, online.length)} rated games`} unit="game" />
-            <Button onClick={() => navigate('/friends/leaders')}>See the leaderboard</Button>
+            <Button onClick={() => navigate('/leaders')}>See the leaderboard</Button>
           </>
         ) : (
           <>

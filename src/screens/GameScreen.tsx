@@ -48,7 +48,8 @@ import {
   viewMove,
 } from '../state/game-store.ts'
 import type { LiveGame } from '../state/game-store.ts'
-import { useSettings } from '../state/settings.ts'
+import { seatOf, useSettings } from '../state/settings.ts'
+import type { Seat } from '../state/settings.ts'
 import { useTheme } from '../state/theme-store.ts'
 import { BoardTools } from '../ui/BoardTools.tsx'
 import { Button, ConfirmButton, IconButton, Sheet } from '../ui/controls.tsx'
@@ -61,6 +62,7 @@ import { Picture } from '../ui/Picture.tsx'
 import { PlayerBar } from '../ui/PlayerBar.tsx'
 import { usePhoto } from '../social/photo.ts'
 import { ResultPanel } from '../ui/ResultPanel.tsx'
+import { Seats } from '../ui/Seats.tsx'
 import { TypeMove } from '../ui/TypeMove.tsx'
 import { copyText, downloadText } from '../ui/share.ts'
 import { useBoardKeys } from '../ui/use-board-keys.ts'
@@ -84,7 +86,7 @@ export const GameScreen = () => {
 const Playing = ({ live }: { live: LiveGame }) => {
   const { viewPly, orientation } = useGame()
   const theme = useTheme((state) => state.theme)
-  const turnBoard = useSettings((state) => state.turnBoard)
+  const across = useSettings(seatOf) === 'across' && live.mode === 'local'
   const avatar = useSettings((state) => state.avatar)
   const photo = usePhoto((state) => state.photo)
   // The coach needs the engine for itself, and says more than a bar does.
@@ -186,13 +188,13 @@ const Playing = ({ live }: { live: LiveGame }) => {
     />
   )
   const ending = live.ending ? findEnding(live.ending) : null
-  const modeName = ending ? ending.title : computer ? computerName(live.level ?? 1) : 'Two players'
+  const modeName = ending ? ending.title : computer ? computerName(live.level ?? 1) : 'Face to face'
   const top: Color = orientation === 'w' ? 'b' : 'w'
   const canUndo = undoDepth(live) > 0
   const first = turnFromFen(game.startFen)
 
   return (
-    <main className="game" data-eval={showEval || undefined} data-coach={(live.coach && playing) || undefined}>
+    <main className="game" data-across={across || undefined} data-eval={showEval || undefined} data-coach={(live.coach && playing) || undefined}>
       <header className="game-head">
         <IconButton label="Back" onClick={() => goBack('/')}>
           <BackIcon />
@@ -224,6 +226,7 @@ const Playing = ({ live }: { live: LiveGame }) => {
           ref={board}
           fen={fen}
           orientation={orientation}
+          turned={across ? top : null}
           destinations={destinations}
           movable={myTurn ? 'turn' : null}
           lastMove={lastMove}
@@ -341,7 +344,6 @@ const Playing = ({ live }: { live: LiveGame }) => {
       <GameMenu
         live={live}
         open={menuOpen}
-        turnBoard={turnBoard}
         onClose={() => setMenuOpen(false)}
         onType={() => {
           setMenuOpen(false)
@@ -365,6 +367,9 @@ const Playing = ({ live }: { live: LiveGame }) => {
 }
 
 const lowTime = () => signal('low-time')
+
+/** The board follows a new way to sit at once: to whoever is next, or back to White. */
+const turnTo = (live: LiveGame) => (seat: Seat) => useGame.setState({ orientation: seat === 'pass' ? live.game.turn : 'w' })
 
 const playTyped = (text: string): string | null => {
   const { live } = useGame.getState()
@@ -414,14 +419,12 @@ const rematch = (live: LiveGame, nextLevel: number | null) => {
 const GameMenu = ({
   live,
   open,
-  turnBoard,
   onClose,
   onType,
   onShare,
 }: {
   live: LiveGame
   open: boolean
-  turnBoard: boolean
   onClose: () => void
   onType: () => void
   onShare: () => void
@@ -463,10 +466,9 @@ const GameMenu = ({
               Type moves
             </Button>
             {!computer && (
-              <Button kind="quiet" onClick={() => useSettings.getState().set({ turnBoard: !turnBoard })}>
-                <FlipIcon />
-                {turnBoard ? 'Stop turning the board' : 'Turn the board after each move'}
-              </Button>
+              <div className="menu-seats">
+                <Seats onChange={turnTo(live)} />
+              </div>
             )}
           </>
         )}
@@ -506,7 +508,7 @@ const GameMenu = ({
           Save game to a file
         </Button>
         <hr />
-        <Button kind="quiet" onClick={act(() => navigate(live.ending ? '/learn/endings' : computer ? '/computer' : '/people'))}>
+        <Button kind="quiet" onClick={act(() => navigate(live.ending ? '/learn/endings' : computer ? '/computer' : '/face-to-face'))}>
           <Plus aria-hidden="true" />
           {live.ending ? 'Another ending' : 'New game'}
         </Button>

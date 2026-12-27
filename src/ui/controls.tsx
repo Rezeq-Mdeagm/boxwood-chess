@@ -4,7 +4,7 @@ import { BackIcon, CloseIcon } from '../menu/icons.tsx'
 import { goBack } from '../router.tsx'
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  kind?: 'primary' | 'quiet' | 'danger'
+  kind?: 'primary' | 'quiet' | 'danger' | undefined
   size?: 'large'
   wide?: boolean
 }

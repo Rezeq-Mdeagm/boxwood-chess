@@ -7,12 +7,15 @@ import type { Color, PromotionPiece } from '../core/index.ts'
 export const PromotionPicker = ({
   color,
   from,
+  turned = false,
   style,
   onPick,
   onCancel,
 }: {
   color: Color
   from: 'top' | 'bottom' | 'middle'
+  /** The player who picks sits across the table. */
+  turned?: boolean
   style?: CSSProperties
   onPick: (piece: PromotionPiece) => void
   onCancel: () => void
@@ -53,6 +56,7 @@ export const PromotionPicker = ({
         role="dialog"
         aria-label={`Promote the ${colorName(color).toLowerCase()} pawn to`}
         data-from={from}
+        data-turned={turned || undefined}
         style={style}
         onKeyDown={onKeyDown}
       >

@@ -25,6 +25,8 @@ export interface BoardHandle {
 export interface BoardProps {
   fen: string
   orientation: Color
+  /** The side whose pieces stand upside down, for a player who sits across the table. */
+  turned?: Color | null
   /** Legal destinations for the side to move. Leave it out for a board that only shows a position. */
   destinations?: Destinations
   /** Sides whose pieces this player may move now. */

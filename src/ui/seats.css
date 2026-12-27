@@ -1,0 +1,25 @@
+.seats {
+  display: grid;
+  gap: 9px;
+}
+
+.seats .choices {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.seat {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 5px;
+  min-height: 84px;
+  padding: 7px 0 4px;
+}
+
+.seat svg {
+  filter: drop-shadow(0 1px 1px rgb(20 8 0 / 0.6));
+}
+
+.choice:has(input:checked) .seat svg {
+  filter: none;
+}

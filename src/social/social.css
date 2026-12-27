@@ -210,6 +210,17 @@
   }
 }
 
+/* While the bar is there, a page keeps room for it at its end, and its start button stays above it. */
+:root:has(.social-bar:not([data-top])) {
+  --bar-room: 84px;
+}
+
+@media (max-height: 520px) {
+  :root:has(.social-bar:not([data-top])) .setup-go {
+    position: static;
+  }
+}
+
 /* Over the title of a page with a board, so the board stays free. */
 .social-bar[data-top] {
   top: calc(4px + env(safe-area-inset-top));
@@ -245,6 +256,10 @@
   .friends > * {
     gap: 22px;
   }
+}
+
+.friends-compare {
+  margin-top: 14px;
 }
 
 .invite {

@@ -55,6 +55,25 @@
   }
 }
 
+/* Two figures at once need the whole width. */
+.stage[data-scene='pair'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* On a phone the choices below should be in view too. */
+@media (max-width: 859px) {
+  .stage[data-scene='pair'] {
+    height: clamp(158px, 26dvh, 300px);
+  }
+}
+
+.stage[data-scene='pair'] .stage-figure {
+  max-width: 100%;
+  margin-inline: 0;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+
 .stage-figure[data-from='right'] {
   --from: 70px;
 }
@@ -98,11 +117,30 @@
   font: 700 0.9375rem/1.1 var(--display);
 }
 
+@media (max-width: 389px) {
+  .stage[data-scene='pair'] + .stage-plate {
+    gap: 0 8px;
+    padding-inline: 18px;
+  }
+
+  .stage[data-scene='pair'] + .stage-plate strong {
+    font-size: 1.25rem;
+  }
+
+  .stage[data-scene='pair'] + .stage-plate span {
+    font-size: 0.875rem;
+  }
+}
+
 .stage-words {
   display: grid;
   gap: 3px;
   min-height: 4.6em;
   text-align: center;
+}
+
+.stage[data-scene='pair'] ~ .stage-words {
+  min-height: 0;
 }
 
 /* ---- The roster ---- */
@@ -167,7 +205,7 @@
 .setup-go {
   position: sticky;
   z-index: 2;
-  bottom: calc(10px + env(safe-area-inset-bottom));
+  bottom: calc(10px + var(--bar-room, 0px) + env(safe-area-inset-bottom));
 }
 
 @media (min-width: 860px) {
@@ -200,7 +238,7 @@
   }
 
   .setup-go {
-    bottom: 20px;
+    bottom: calc(20px + var(--bar-room, 0px));
   }
 }
 

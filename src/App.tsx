@@ -9,35 +9,38 @@ import { readNote, useAnnouncement, useToasts } from './state/announce.ts'
 import { useSettings } from './state/settings.ts'
 import { readJson } from './state/storage.ts'
 
+/** Those that people open first come first, because they are fetched in this order. */
 const screens = {
+  computer: () => import('./screens/Computer.tsx').then((module) => ({ default: module.Computer })),
+  game: () => import('./screens/GameScreen.tsx').then((module) => ({ default: module.GameScreen })),
+  people: () => import('./screens/People.tsx').then((module) => ({ default: module.People })),
+  face: () => import('./screens/FaceToFace.tsx').then((module) => ({ default: module.FaceToFace })),
   puzzles: () => import('./screens/Puzzles.tsx').then((module) => ({ default: module.Puzzles })),
+  learn: () => import('./screens/Learn.tsx').then((module) => ({ default: module.Learn })),
+  friends: () => import('./screens/Friends.tsx').then((module) => ({ default: module.Friends })),
+  leaders: () => import('./screens/Leaderboard.tsx').then((module) => ({ default: module.Leaderboard })),
+  profile: () => import('./screens/Profile.tsx').then((module) => ({ default: module.Profile })),
+  look: () => import('./screens/BoardLook.tsx').then((module) => ({ default: module.BoardLook })),
+  settings: () => import('./screens/Settings.tsx').then((module) => ({ default: module.Settings })),
   daily: () => import('./screens/PuzzleModes.tsx').then((module) => ({ default: module.DailyPuzzle })),
   rated: () => import('./screens/PuzzleModes.tsx').then((module) => ({ default: module.RatedPuzzles })),
   theme: () => import('./screens/PuzzleModes.tsx').then((module) => ({ default: module.ThemePuzzles })),
+  lesson: () => import('./screens/Lesson.tsx').then((module) => ({ default: module.LessonScreen })),
+  match: () => import('./screens/Match.tsx').then((module) => ({ default: module.Match })),
+  play: () => import('./screens/PlayLink.tsx').then((module) => ({ default: module.PlayLink })),
+  player: () => import('./screens/Player.tsx').then((module) => ({ default: module.Player })),
+  review: () => import('./screens/Review.tsx').then((module) => ({ default: module.Review })),
   mixed: () => import('./screens/PuzzleModes.tsx').then((module) => ({ default: module.MixedPuzzles })),
   mistakes: () => import('./screens/PuzzleModes.tsx').then((module) => ({ default: module.MistakePuzzles })),
   rush: () => import('./screens/PuzzleModes.tsx').then((module) => ({ default: module.PuzzleRush })),
   streak: () => import('./screens/PuzzleModes.tsx').then((module) => ({ default: module.PuzzleStreak })),
   explore: () => import('./screens/Explore.tsx').then((module) => ({ default: module.Explore })),
-  look: () => import('./screens/BoardLook.tsx').then((module) => ({ default: module.BoardLook })),
-  computer: () => import('./screens/Computer.tsx').then((module) => ({ default: module.Computer })),
-  people: () => import('./screens/People.tsx').then((module) => ({ default: module.People })),
-  match: () => import('./screens/Match.tsx').then((module) => ({ default: module.Match })),
-  play: () => import('./screens/PlayLink.tsx').then((module) => ({ default: module.PlayLink })),
-  friends: () => import('./screens/Friends.tsx').then((module) => ({ default: module.Friends })),
-  player: () => import('./screens/Player.tsx').then((module) => ({ default: module.Player })),
-  profile: () => import('./screens/Profile.tsx').then((module) => ({ default: module.Profile })),
-  settings: () => import('./screens/Settings.tsx').then((module) => ({ default: module.Settings })),
   import: () => import('./screens/Import.tsx').then((module) => ({ default: module.Import })),
   credits: () => import('./screens/Credits.tsx').then((module) => ({ default: module.Credits })),
-  review: () => import('./screens/Review.tsx').then((module) => ({ default: module.Review })),
-  learn: () => import('./screens/Learn.tsx').then((module) => ({ default: module.Learn })),
-  lesson: () => import('./screens/Lesson.tsx').then((module) => ({ default: module.LessonScreen })),
   opening: () => import('./screens/Opening.tsx').then((module) => ({ default: module.OpeningScreen })),
   finder: () => import('./screens/FindSquare.tsx').then((module) => ({ default: module.FindSquare })),
   own: () => import('./screens/OwnMistakes.tsx').then((module) => ({ default: module.OwnMistakes })),
   setup: () => import('./screens/Setup.tsx').then((module) => ({ default: module.Setup })),
-  game: () => import('./screens/GameScreen.tsx').then((module) => ({ default: module.GameScreen })),
 }
 
 const Puzzles = lazy(screens.puzzles)
@@ -52,9 +55,11 @@ const Explore = lazy(screens.explore)
 const BoardLook = lazy(screens.look)
 const Computer = lazy(screens.computer)
 const People = lazy(screens.people)
+const FaceToFace = lazy(screens.face)
 const Match = lazy(screens.match)
 const PlayLink = lazy(screens.play)
 const Friends = lazy(screens.friends)
+const Leaderboard = lazy(screens.leaders)
 const Player = lazy(screens.player)
 const Profile = lazy(screens.profile)
 const Settings = lazy(screens.settings)
@@ -82,10 +87,13 @@ const ROUTES: readonly [RegExp, ComponentType][] = [
   [/^\/board$/, BoardLook],
   [/^\/computer$/, Computer],
   [/^\/people$/, People],
+  [/^\/face-to-face$/, FaceToFace],
   [/^\/match$/, Match],
   [/^\/play\/\w+$/, PlayLink],
   [/^\/game$/, GameScreen],
-  [/^\/friends(\/(find|leaders))?$/, Friends],
+  [/^\/friends(\/find)?$/, Friends],
+  // The leaderboard used to be a part of the friends page. That address still works.
+  [/^\/(friends\/)?leaders$/, Leaderboard],
   [/^\/player\/\w{3,20}(\/(results|moves|rating|puzzles))?$/, Player],
   [/^\/puzzles$/, Puzzles],
   [/^\/puzzles\/daily$/, DailyPuzzle],
@@ -108,6 +116,18 @@ const ROUTES: readonly [RegExp, ComponentType][] = [
   [/^\/import$/, Import],
   [/^\/credits$/, Credits],
 ]
+
+/** Fetches the other pages a few at a time, in moments when nothing else goes on, so that no tap has to wait for it. */
+const fetchScreens = async () => {
+  const all = Object.values(screens)
+  for (let index = 0; index < all.length; index += 4) {
+    await Promise.all(all.slice(index, index + 4).map((load) => load().catch(() => {})))
+    await new Promise<void>((resolve) => {
+      if (typeof requestIdleCallback === 'function') requestIdleCallback(() => resolve(), { timeout: 400 })
+      else setTimeout(resolve, 40)
+    })
+  }
+}
 
 const NotFound = () => {
   useEffect(() => navigate('/', { replace: true }), [])
@@ -168,14 +188,14 @@ export const App = () => {
   const signedIn = useAccount((state) => state.username !== null && !state.ended)
   // Pages about other players need this at once. Everywhere else it waits until the first screen has settled.
   const [settled, setSettled] = useState(false)
-  const social = signedIn && (settled || /^\/(friends|player)/.test(path))
+  const social = signedIn && (settled || /^\/(friends|leaders|people|player)\b/.test(path))
 
   useEffect(readNote, [])
   // Once the first screen has settled, fetch the others and wake the engine, so the next tap is instant.
   useEffect(() => {
     const timer = setTimeout(() => {
       setSettled(true)
-      for (const load of Object.values(screens)) load().catch(() => {})
+      void fetchScreens()
       import('./engine/engine.ts').then((module) => module.warmUpEngine()).catch(() => {})
       if (useSettings.getState().view3d) import('./board3d/Board3D.tsx').catch(() => {})
       const account = readJson<{ ended?: boolean }>('boxwood.account')

@@ -508,6 +508,10 @@
   flex-direction: column-reverse;
 }
 
+.promotion-list[data-turned] .pc-still {
+  transform: rotate(180deg);
+}
+
 .promotion-list button {
   aspect-ratio: 1;
   padding: 0;

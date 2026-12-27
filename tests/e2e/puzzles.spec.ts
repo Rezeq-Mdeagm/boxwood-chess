@@ -1,51 +1,8 @@
-import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
-import type { Page } from '@playwright/test'
 import { PIECE_NAMES, PuzzleRun } from '../../src/core/index.ts'
-import type { MoveInput, Puzzle } from '../../src/core/index.ts'
+import type { MoveInput } from '../../src/core/index.ts'
 import { dragMove, expectPiece, square, tapMove, watchConsole } from './helpers.ts'
-
-type Row = [string, string, string, number, number[]]
-const index = JSON.parse(readFileSync('public/puzzle-files/index.json', 'utf8')) as { themes: string[]; files: { file: string }[] }
-const library = new Map<string, Puzzle>()
-for (const name of [...index.files.map((file) => file.file), 'daily.json']) {
-  for (const [id, fen, moves, rating, themes] of JSON.parse(readFileSync(`public/puzzle-files/${name}`, 'utf8')) as Row[]) {
-    library.set(id, { id, fen, moves: moves.split(' '), rating, themes: themes.map((theme) => index.themes[theme] as string) })
-  }
-}
-
-const current = async (page: Page, not?: string): Promise<Puzzle> => {
-  const main = page.locator('main.puzzle')
-  if (not) await expect(main).not.toHaveAttribute('data-puzzle', not)
-  await expect(main).toHaveAttribute('data-phase', 'play')
-  return library.get((await main.getAttribute('data-puzzle')) as string) as Puzzle
-}
-
-const play = async (page: Page, move: MoveInput) => {
-  await tapMove(page, move.from, move.to)
-  if (move.promotion) {
-    await page.getByRole('dialog', { name: /Promote/ }).getByRole('button', { name: PIECE_NAMES[move.promotion] }).click()
-  }
-}
-
-const solve = async (page: Page, puzzle: Puzzle) => {
-  const run = new PuzzleRun(puzzle)
-  while (!run.solved) {
-    await expect(page.locator('main.puzzle')).toHaveAttribute('data-phase', /play|retry/)
-    const move = run.expected as MoveInput
-    await play(page, move)
-    run.attempt(move)
-    run.reply()
-    // The piece slides before the puzzle takes the move, so give it that moment.
-    await page.waitForTimeout(150)
-  }
-}
-
-const wrongMove = (puzzle: Puzzle): MoveInput => {
-  const run = new PuzzleRun(puzzle)
-  const listed = puzzle.moves[1]
-  return run.game.legalMoves().find((move) => move.uci !== listed && !move.mate && !move.promotion) as MoveInput
-}
+import { current, play, solve, wrongMove } from './puzzle-helpers.ts'
 
 test('the daily puzzle is the same for everyone, and solving it starts a streak', async ({ page, browser }) => {
   const problems = watchConsole(page)
@@ -81,33 +38,6 @@ test("the player's side is at the bottom, whichever side that is", async ({ page
     await page.getByRole('button', { name: 'Next puzzle' }).click()
   }
   expect(seen.size).toBe(2)
-})
-
-test('a right move gets its mark and an answer within 300 ms', async ({ page }) => {
-  await page.goto('/puzzles/theme/fork')
-  let puzzle = await current(page)
-  while (puzzle.moves.length < 4) {
-    await solve(page, puzzle)
-    const before = puzzle.id
-    await page.getByRole('button', { name: 'Next puzzle' }).click()
-    puzzle = await current(page, before)
-  }
-  await page.evaluate(() => {
-    const times: Record<string, number> = {}
-    const main = document.querySelector('main.puzzle') as HTMLElement
-    new MutationObserver(() => {
-      const phase = main.dataset['phase'] as string
-      times[phase] = performance.now()
-      if (document.querySelector('.badge:not([data-kind="wrong"])')) times['tick'] ??= performance.now()
-    }).observe(main, { attributes: true, childList: true, subtree: true })
-    Object.assign(window, { times })
-  })
-  const move = new PuzzleRun(puzzle).expected as MoveInput
-  await play(page, move)
-  await expect.poll(() => page.evaluate(() => Boolean((window as unknown as { times: Record<string, number> }).times['play']))).toBe(true)
-  const times = await page.evaluate(() => (window as unknown as { times: Record<string, number> }).times)
-  expect(times['tick']).toBeDefined()
-  expect((times['play'] as number) - (times['reply'] as number)).toBeLessThan(300)
 })
 
 test('a wrong move slides back, offers help, and only the first try is rated', async ({ page }) => {

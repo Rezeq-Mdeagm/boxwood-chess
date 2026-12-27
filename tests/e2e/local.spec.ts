@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { Game } from '../../src/core/index.ts'
 import { center, dragMove, expectPiece, playAll, square, startLocal, tap, tapMove, watchConsole } from './helpers.ts'
 
@@ -153,6 +154,110 @@ test.describe('two players on one device', () => {
     await page.clock.runFor(61_000)
     await expect(page.getByRole('region', { name: 'Result' })).toContainText('White ran out of time')
   })
+})
+
+test.describe('how two players sit', () => {
+  /** Upside down or not, from the picture's own transform. */
+  const turned = (page: Page, piece: string) => page.locator(`.pc[data-p="${piece}"]`).first().evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).a < 0)
+  const standsOn = async (page: Page, piece: string, name: string) => {
+    const home = await center(page, name)
+    await expect
+      .poll(async () =>
+        Math.min(
+          ...(await page.locator(`.pc[data-p="${piece}"]`).evaluateAll((all, { x, y }) => all.map((element) => {
+            const box = element.getBoundingClientRect()
+            return Math.round(Math.abs(box.x + box.width / 2 - x) + Math.abs(box.y + box.height / 2 - y))
+          }), home)),
+        ),
+      )
+      .toBeLessThan(2)
+  }
+  const start = async (page: Page, seat: string) => {
+    await page.goto('/face-to-face')
+    await page.getByText(seat, { exact: true }).click()
+    await page.getByRole('button', { name: 'Start game' }).click()
+    await expect(page.locator('.board-grid')).toBeVisible()
+  }
+
+  test('across the table, the far side sees its pieces and its clock the right way up', async ({ page }) => {
+    const problems = watchConsole(page)
+    await start(page, 'Across the table')
+    expect(await turned(page, 'bn')).toBe(true)
+    expect(await turned(page, 'wn')).toBe(false)
+    await expect(page.locator('.game-top > .player')).toHaveCSS('transform', /^matrix\(-1, 0, 0, -1/)
+    // Turned pieces are tapped, dragged and put back like any others.
+    await tapMove(page, 'h2', 'h4')
+    await tapMove(page, 'g8', 'f6')
+    await standsOn(page, 'bn', 'f6')
+    await tapMove(page, 'h4', 'h5')
+    await dragMove(page, 'f6', 'f3')
+    await expectPiece(page, 'f6', 'black knight')
+    await standsOn(page, 'bn', 'f6')
+    await dragMove(page, 'f6', 'd5')
+    await standsOn(page, 'bn', 'd5')
+    expect(await turned(page, 'bn')).toBe(true)
+    // So is a new queen.
+    await playAll(page, 'h5h6 a7a5 h6g7 a5a4 a2a3 b7b5 b2b4')
+    await playAll(page, 'a4b3 c2c4')
+    await playAll(page, 'b3b2 g7f8')
+    await page.getByRole('dialog', { name: /Promote/ }).getByRole('button', { name: 'queen' }).click()
+    await playAll(page, 'e8f8 d2d4')
+    await tapMove(page, 'b2', 'a1')
+    const picker = page.getByRole('dialog', { name: /Promote/ })
+    await expect(picker.locator('.pc-still').first()).toHaveCSS('transform', /^matrix\(-1, 0, 0, -1/)
+    await picker.getByRole('button', { name: 'queen' }).click()
+    await expectPiece(page, 'a1', 'black queen')
+    // Whoever is on the far side is turned, so after a flip it is White.
+    await page.getByRole('button', { name: 'Flip' }).click()
+    await expect.poll(() => turned(page, 'wn')).toBe(true)
+    expect(await turned(page, 'bn')).toBe(false)
+    expect(problems).toEqual([])
+  })
+
+  test('passed on, the board turns to whoever is next', async ({ page }) => {
+    await start(page, 'Pass it on')
+    const board = page.getByRole('grid')
+    await tapMove(page, 'e2', 'e4')
+    await expect(board).toHaveAccessibleName(/black at the bottom/)
+    await tapMove(page, 'e7', 'e5')
+    await expect(board).toHaveAccessibleName(/white at the bottom/)
+    await tapMove(page, 'd2', 'd4')
+    await expect(board).toHaveAccessibleName(/black at the bottom/)
+    // It can be changed during a game, and the board follows at once.
+    await page.getByRole('button', { name: 'More' }).click()
+    await page.waitForTimeout(250)
+    await page.getByRole('dialog', { name: 'Game' }).getByText('Side by side').click()
+    await expect(board).toHaveAccessibleName(/white at the bottom/)
+    await page.getByRole('button', { name: 'Close' }).click()
+    await tapMove(page, 'd7', 'd5')
+    await page.waitForTimeout(500)
+    await expect(board).toHaveAccessibleName(/white at the bottom/)
+    // The choice is there the next time.
+    await page.goto('/face-to-face')
+    await expect(page.getByRole('radio', { name: 'Side by side' })).toBeChecked()
+  })
+})
+
+test('the main menu has friends beside the leaders, and one device in its own place', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('.mode strong')).toHaveText(['Play the computer', 'Play people', 'Face to face', 'Puzzles', 'Learn'])
+  const shelf = page.getByRole('navigation')
+  await expect(shelf.getByRole('link')).toHaveText(['Board', 'Friends', 'Leaders', 'Profile', 'Settings'])
+  await shelf.getByRole('link', { name: 'Friends' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Friends')
+  await page.getByRole('button', { name: 'Back' }).click()
+  await shelf.getByRole('link', { name: 'Leaders' }).click()
+  await expect(page).toHaveURL(/\/leaders$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leaderboard')
+  // The address it had before.
+  await page.goto('/friends/leaders')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leaderboard')
+  await page.goto('/')
+  await page.getByRole('link', { name: /^Face to face/ }).click()
+  await page.getByRole('button', { name: 'Start game' }).click()
+  await tapMove(page, 'e2', 'e4')
+  await page.goto('/')
+  await expect(page.getByRole('link', { name: /Continue your game/ })).toContainText('Face to face, move 1')
 })
 
 test.describe('fits the screen', () => {

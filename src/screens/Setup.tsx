@@ -271,7 +271,7 @@ const Editor = ({ start }: { start: string }) => {
             }}
           >
             <Swords aria-hidden="true" />
-            Two players on this device
+            Two players, face to face
           </Button>
         </div>
       </Sheet>

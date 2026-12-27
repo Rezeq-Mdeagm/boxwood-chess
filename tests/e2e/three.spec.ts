@@ -25,7 +25,7 @@ const expect3d = (page: Page, name: string, piece: string) =>
   expect(cell(page, name)).toHaveAttribute('aria-label', new RegExp(`^${name}, ${piece}(,|$)`))
 
 const open3d = async (page: Page) => {
-  await page.goto('/people')
+  await page.goto('/face-to-face')
   await page.getByRole('button', { name: 'Start game' }).click()
   await page.getByRole('button', { name: 'Show the 3D board' }).click()
   await expect(page.locator('.board3d[data-ready]')).toBeVisible({ timeout: 60_000 })
@@ -63,7 +63,7 @@ const draws = (page: Page) => page.evaluate(() => (window as unknown as { draws:
 
 test('switching to 3D and back keeps the game going', async ({ page }) => {
   const problems = watchConsole(page)
-  await page.goto('/people')
+  await page.goto('/face-to-face')
   await page.getByRole('button', { name: 'Start game' }).click()
   for (const name of ['e2', 'e4', 'e7', 'e5']) {
     const { x, y } = await center(page, name)
@@ -212,7 +212,7 @@ test('a device without 3D falls back to the flat board', async ({ page }) => {
       return String(args[0]).startsWith('webgl') ? null : original.apply(this, args)
     } as typeof HTMLCanvasElement.prototype.getContext
   })
-  await page.goto('/people')
+  await page.goto('/face-to-face')
   await page.getByRole('button', { name: 'Start game' }).click()
   await page.getByRole('button', { name: 'Show the 3D board' }).click()
   await expect(page.locator('.toast')).toContainText("The 3D board can't open here")

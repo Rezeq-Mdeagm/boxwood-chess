@@ -34,10 +34,13 @@ const idOf = (page: Page) => sql(`select id from public.games where code = '${ne
 
 const invite = async (host: Page, clock = '5+0', side = 'White'): Promise<string> => {
   await host.goto('/people')
-  await host.getByText(clock, { exact: true }).click()
-  await host.getByText(side, { exact: true }).click()
+  await host.getByRole('button', { name: 'Invite with a link' }).click()
+  const terms = host.locator('dialog[open]')
+  await host.waitForTimeout(250)
+  await terms.getByText(clock, { exact: true }).click()
+  await terms.getByText(side, { exact: true }).click()
   // One tap makes the game, its link and its QR code.
-  await host.getByRole('button', { name: 'Create a link' }).click()
+  await terms.getByRole('button', { name: 'Create the link' }).click()
   await expect(host.getByRole('img', { name: /QR code/ })).toBeVisible()
   return await host.getByRole('textbox', { name: 'Game link' }).inputValue()
 }
@@ -250,6 +253,44 @@ test('a flag falls on both screens at the same moment', async ({ browser, page }
   await expect(white.page.locator('.game-bottom .clock-digits')).toHaveText(/^0[.:]0/)
 })
 
+test('"Play people" starts with the quick match, then come friends', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: /^Play people/ }).click()
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Quick match', 'Invite friends'])
+  // A quick match is rated, so it always has a clock. An invitation can do without.
+  await expect(page.getByText('No clock', { exact: true })).toHaveCount(0)
+  await page.getByText('3+2', { exact: true }).click()
+  await page.getByRole('button', { name: 'Find an opponent' }).click()
+  await expect(page).toHaveURL(/\/match\?clock=3%2B2$/)
+  await expect(page.getByText('Looking for an opponent')).toBeVisible()
+  await page.getByRole('button', { name: 'Stop looking' }).click()
+  // The window opens in view, however far down the page the button is.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await page.getByRole('button', { name: 'Invite with a link' }).click()
+  const terms = page.locator('dialog[open]')
+  await expect(terms.getByText('No clock', { exact: true })).toBeVisible()
+  await page.waitForTimeout(400)
+  const [box, height] = [await terms.boundingBox(), page.viewportSize()?.height ?? 0]
+  expect(box?.y).toBeGreaterThanOrEqual(0)
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(height)
+})
+
+test('without the game server, the page says so and offers a game face to face', async ({ page }) => {
+  let away = true
+  await page.route('**/functions/v1/play', (route) => (away ? route.abort() : route.continue()))
+  await page.goto('/people')
+  await expect(page.getByRole('heading', { name: "The game server isn't answering" })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Find an opponent' })).toHaveCount(0)
+  away = false
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByRole('button', { name: 'Find an opponent' })).toBeVisible()
+  away = true
+  await page.reload()
+  await page.getByRole('button', { name: 'Play face to face' }).click()
+  await page.getByRole('button', { name: 'Start game' }).click()
+  await expect(page.locator('.board-grid')).toBeVisible()
+})
+
 test('quick match pairs two players and moves both ratings', async ({ browser, page }) => {
   const [a, b] = [await sit(browser, page), await sit(browser)]
   const clock = test.info().project.name === 'phone' ? '17+3' : '18+3'
@@ -343,7 +384,7 @@ test('an account carries games, puzzles and looks to another device', async ({ b
   const [first, second] = [await sit(browser, page), await sit(browser)]
   const name = `eve_${test.info().project.name}_${Date.now().toString(36)}`.slice(0, 20)
   // Some history on the first device, before there is an account.
-  await first.page.goto('/people')
+  await first.page.goto('/face-to-face')
   await first.page.getByRole('button', { name: 'Start game' }).click()
   for (const move of ['f2f3', 'e7e5', 'g2g4', 'd8h4']) await tapMove(first.page, move.slice(0, 2), move.slice(2))
   await expect(first.page.locator('.game-result')).toBeVisible()

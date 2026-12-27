@@ -324,7 +324,7 @@
   min-height: 100dvh;
   max-width: 1080px;
   margin: 0 auto;
-  padding: env(safe-area-inset-top) calc(10px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom))
+  padding: env(safe-area-inset-top) calc(10px + env(safe-area-inset-right)) calc(24px + var(--bar-room, 0px) + env(safe-area-inset-bottom))
     calc(10px + env(safe-area-inset-left));
 }
 
@@ -708,6 +708,8 @@ input[type='range']:disabled {
 /* ---- Panels over the page, and messages ---- */
 
 .sheet {
+  /* On a page that has been scrolled, too, it opens in view. */
+  position: fixed;
   width: min(100% - 16px, 460px);
   max-width: none;
   max-height: min(90dvh, 780px);

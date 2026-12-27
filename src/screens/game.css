@@ -244,6 +244,11 @@
   }
 }
 
+/* Two players across the table: the far one reads their name and clock the right way up. */
+.game[data-across] .game-top > .player {
+  transform: rotate(180deg);
+}
+
 /* The result goes in the open space under the board, so the final position stays in view
    and nothing on the screen moves. Shorter screens show it in place of the title. */
 .game-result {

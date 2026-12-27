@@ -64,7 +64,7 @@ const isSaved = (page: Page) => expect(page.locator('.account')).toContainText('
 const darkSquares = (page: Page) => page.evaluate(() => document.documentElement.style.getPropertyValue('--sq-dark'))
 
 const playMate = async (page: Page) => {
-  await page.goto('/people')
+  await page.goto('/face-to-face')
   await page.getByRole('button', { name: 'Start game' }).click()
   for (const move of ['f2f3', 'e7e5', 'g2g4', 'd8h4']) await tapMove(page, move.slice(0, 2), move.slice(2))
   await expect(page.locator('.game-result')).toBeVisible()

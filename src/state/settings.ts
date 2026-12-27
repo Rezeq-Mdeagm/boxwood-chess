@@ -13,7 +13,10 @@ export interface Settings {
   vibration: boolean
   pace: Pace
   evalBar: boolean
+  /** Two players at one device pass it on, so the board turns to whoever is next. */
   turnBoard: boolean
+  /** Or they sit across from each other, so the far side's pieces are turned around. */
+  turnPieces: boolean
   autoLevel: boolean
   /** The coach watches games against the computer. */
   coach: boolean
@@ -28,6 +31,13 @@ export interface Settings {
   control: string
 }
 
+/** How two players at one device sit: next to each other, across the table, or passing it on. */
+export type Seat = 'side' | 'across' | 'pass'
+
+export const seatOf = ({ turnBoard, turnPieces }: Pick<Settings, 'turnBoard' | 'turnPieces'>): Seat => (turnBoard ? 'pass' : turnPieces ? 'across' : 'side')
+
+export const seated = (seat: Seat): Pick<Settings, 'turnBoard' | 'turnPieces'> => ({ turnBoard: seat === 'pass', turnPieces: seat === 'across' })
+
 export const DEFAULT_SETTINGS: Settings = {
   look: 'auto',
   volume: 0.7,
@@ -36,6 +46,7 @@ export const DEFAULT_SETTINGS: Settings = {
   pace: 'natural',
   evalBar: false,
   turnBoard: false,
+  turnPieces: false,
   autoLevel: false,
   coach: false,
   view3d: false,

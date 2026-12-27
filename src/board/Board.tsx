@@ -18,6 +18,9 @@ const place = (square: Square, orientation: Color): string => {
   return `translate3d(${x * 100}%, ${y * 100}%, 0)`
 }
 
+/** Added to where a piece stands, if its player sits across the table. */
+const AROUND = ' rotate(180deg)'
+
 interface SquareProps {
   id: string
   square: Square
@@ -89,12 +92,14 @@ interface Drag {
   wasSelected: boolean
   frame: number
   hover: HTMLElement | null
+  /** Keeps a turned piece turned while it is in the air. */
+  turn: string
 }
 
 interface Latest {
   pieces: readonly TrackedPiece[]
   commit: BoardInput['commit']
-  orientation: Color
+  stand: (piece: TrackedPiece, square?: Square) => string
   onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => void
 }
 
@@ -102,6 +107,7 @@ interface Latest {
 export const Board = memo(function Board(props: BoardProps) {
   const {
     orientation,
+    turned = null,
     movable = null,
     premovable = null,
     premove = null,
@@ -135,12 +141,15 @@ export const Board = memo(function Board(props: BoardProps) {
     return () => cancelAnimationFrame(frameId)
   }, [turning, orientation])
 
+  const around = (color: Color | undefined) => (turned && color === turned ? AROUND : '')
+  const stand = (piece: TrackedPiece, square = piece.square) => place(square, orientation) + around(piece.color)
+
   // ---- Playing a move ----
 
   /** What the last drawn board knew. A move that waits for the screen must not use anything older. */
   const latest = useRef<Latest | null>(null)
   useLayoutEffect(() => {
-    latest.current = { pieces, commit, orientation, onPointerDown }
+    latest.current = { pieces, commit, stand, onPointerDown }
   })
   /** A move whose piece is already sliding, but which hasn't been played yet. */
   const unplayed = useRef<(() => void) | null>(null)
@@ -168,7 +177,7 @@ export const Board = memo(function Board(props: BoardProps) {
       const element = layer.current?.querySelector<HTMLElement>(`[data-id="${piece?.id}"]`)
       if (!piece || !element) return []
       element.setAttribute('data-moved', 'true')
-      element.style.transform = place(end, orientation)
+      element.style.transform = stand(piece, end)
       return [{ id: piece.id, element }]
     })
     const finish = () => {
@@ -181,7 +190,7 @@ export const Board = memo(function Board(props: BoardProps) {
         const now = latest.current
         for (const { id, element } of moving) {
           const piece = now?.pieces.find((entry) => entry.id === id)
-          if (now && piece) element.style.transform = place(piece.square, now.orientation)
+          if (now && piece) element.style.transform = now.stand(piece)
         }
       })
     }
@@ -272,11 +281,11 @@ export const Board = memo(function Board(props: BoardProps) {
     }
     const piece = pieces.find((entry) => entry.square === square && !entry.leaving)
     const target = layer.current?.querySelector<HTMLElement>(`[data-id="${piece?.id}"]`)
-    if (!target) return
+    if (!piece || !target) return
     event.preventDefault()
     if (premove) onPremove?.(null)
     element.setPointerCapture(event.pointerId)
-    target.dataset['home'] = place(square, orientation)
+    target.dataset['home'] = stand(piece)
     drag.current = {
       pointer: event.pointerId,
       from: square,
@@ -290,6 +299,7 @@ export const Board = memo(function Board(props: BoardProps) {
       wasSelected: selected === square,
       frame: 0,
       hover: null,
+      turn: around(piece.color),
     }
     input.setSelected(square)
     input.setCursor(square)
@@ -313,7 +323,7 @@ export const Board = memo(function Board(props: BoardProps) {
       const size = state.rect.width / 8
       const x = state.x - state.rect.left - size / 2
       const y = state.y - state.rect.top - size / 2
-      state.element.style.transform = `translate3d(${x}px, ${y}px, 0)`
+      state.element.style.transform = `translate3d(${x}px, ${y}px, 0)${state.turn}`
       const over = squareAt(state.x, state.y, state.rect)
       setHover(state, over ? (grid.current?.querySelector<HTMLElement>(`[data-sq="${over}"]`) ?? null) : null)
     })
@@ -381,9 +391,9 @@ export const Board = memo(function Board(props: BoardProps) {
     if (!mate || square !== check) return undefined
     const king = cellOf(square, orientation).x
     const from = lastMove ? cellOf(lastMove.to, orientation).x : king
-    if (king === 0) return 'right'
-    if (king === 7) return 'left'
-    return from > king ? 'left' : 'right'
+    const right = king === 0 || (king !== 7 && from <= king)
+    // To a king that stands upside down, left is right.
+    return right === (board.get(square)?.color === turned) ? 'left' : 'right'
   }
 
   return (
@@ -439,7 +449,7 @@ export const Board = memo(function Board(props: BoardProps) {
               <BoardPiece
                 key={piece.id}
                 piece={piece}
-                transform={place(piece.square, orientation)}
+                transform={stand(piece)}
                 picked={selected === piece.square && !piece.leaving}
                 threat={selected && !piece.leaving && reach.some((move) => move.takes && move.square === piece.square) ? farFrom(selected, piece.square) : 0}
                 fallen={piece.leaving ? undefined : fallen(piece.square)}
@@ -452,6 +462,7 @@ export const Board = memo(function Board(props: BoardProps) {
             <PromotionPicker
               color={board.get(promotion.from)?.color ?? input.turn}
               from={cellOf(promotion.to, orientation).y === 0 ? 'top' : 'bottom'}
+              turned={Boolean(around(board.get(promotion.from)?.color))}
               style={{ left: `${cellOf(promotion.to, orientation).x * 12.5}%` }}
               onPick={(piece) => commit(promotion.from, promotion.to, piece)}
               onCancel={input.cancelPromotion}

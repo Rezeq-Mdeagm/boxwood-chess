@@ -73,7 +73,10 @@ const play = async (white: Page, black: Page, moves: string) => {
 test('two players find each other, become friends, and one removes the other', async ({ browser }) => {
   test.setTimeout(120_000)
   const [ada, bob] = [await person(browser, 'ada'), await person(browser, 'bob')]
+  // What was there before the first look is only counted. A message is for what happens after it.
+  const looked = bob.page.waitForResponse((response) => response.url().endsWith('/rpc/social'))
   await bob.page.goto('/')
+  await looked
   await ada.page.goto('/')
   await ada.page.getByRole('link', { name: /^Friends/ }).click()
   await ada.page.getByRole('button', { name: 'Find friends' }).click()
@@ -151,6 +154,28 @@ test('a challenge leads both to the board, and the result counts between them', 
   await ada.page.getByText('Rating', { exact: true }).click()
   await expect(ada.page.locator('.podium li[data-step="2"]')).toContainText(bob.name)
   clean(ada, bob)
+})
+
+test('friends can be challenged from "Play people" too', async ({ browser }) => {
+  const names = ['ada', 'bob', 'cleo', 'dan', 'eli', 'fay'] as const
+  const [ada, ...others] = await Promise.all(names.map((name) => person(browser, name)))
+  for (const other of others) befriend(ada as Person, other)
+  const { page, problems } = ada as Person
+  await page.goto('/people')
+  // The first four, and a way to all of them.
+  await expect(page.locator('.person')).toHaveCount(4)
+  await expect(page.getByRole('button', { name: 'All 5 friends' })).toBeVisible()
+  await page.getByRole('button', { name: /^Challenge / }).first().click()
+  await page.waitForTimeout(250)
+  await page.locator('dialog[open]').getByRole('button', { name: 'Send the challenge' }).click()
+  await expect(page.locator('dialog[open]')).toContainText('Waiting for')
+  await page.locator('dialog[open]').getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('button', { name: 'All 5 friends' }).click()
+  await expect(page.locator('.person')).toHaveCount(6)
+  // From there it is one tap to see who is ahead.
+  await page.getByRole('button', { name: 'See who is ahead' }).click()
+  await expect(page.getByRole('radio', { name: 'Friends' })).toBeChecked()
+  expect(problems).toEqual([])
 })
 
 test('saying no, taking back, and a game without a clock that waits', async ({ browser }) => {
@@ -321,7 +346,8 @@ test('visitors without an account see the leaderboard, and why friends need one'
   await expect(page.locator('.standings')).not.toHaveAttribute('aria-busy', 'true', { timeout: 10_000 })
   await page.getByText('Friends', { exact: true }).last().click()
   await expect(page.getByRole('heading', { name: 'Compare yourself with friends' })).toBeVisible()
-  await page.getByRole('tab', { name: 'Friends' }).click()
+  await page.getByRole('button', { name: 'Back' }).click()
+  await page.getByRole('link', { name: 'Friends', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Friends need an account' })).toBeVisible()
   // Looking around doesn't make a guest of anyone.
   expect(await page.evaluate(() => localStorage.getItem('boxwood.session'))).toBeNull()
@@ -358,7 +384,7 @@ for (const look of ['light', 'dark'] as const) {
     await bob.page.locator('.player-do').getByRole('button', { name: 'Challenge' }).click()
     await bob.page.waitForTimeout(250)
     await bob.page.getByRole('button', { name: 'Send the challenge' }).click()
-    for (const path of ['/friends', '/friends/find', '/friends/leaders', `/player/${bob.name}`, `/player/${bob.name}/results`, `/player/${bob.name}/moves`, `/player/${bob.name}/rating`, `/player/${bob.name}/puzzles`, `/player/${ada.name}`, '/player/nobody_at_all']) {
+    for (const path of ['/friends', '/friends/find', '/leaders?with=friends', '/people', `/player/${bob.name}`, `/player/${bob.name}/results`, `/player/${bob.name}/moves`, `/player/${bob.name}/rating`, `/player/${bob.name}/puzzles`, `/player/${ada.name}`, '/player/nobody_at_all']) {
       await page.goto(path)
       await page.locator('.box').nth(path.startsWith('/player/nobody') ? 0 : 1).waitFor()
       await page.waitForTimeout(700)

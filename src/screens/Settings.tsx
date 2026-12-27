@@ -8,6 +8,7 @@ import { readJson } from '../state/storage.ts'
 import type { Look, Pace } from '../state/settings.ts'
 import { Box, Button, Choices, ConfirmButton, PageHead, Slider, Switch } from '../ui/controls.tsx'
 import { NameField } from '../ui/NameField.tsx'
+import { Seats } from '../ui/Seats.tsx'
 import './people.css'
 import './profile.css'
 
@@ -76,12 +77,7 @@ export const Settings = () => {
             checked={settings.reviewGames}
             onChange={(reviewGames) => set({ reviewGames })}
           />
-          <Switch
-            label="Turn the board after each move"
-            note="For two players on one device"
-            checked={settings.turnBoard}
-            onChange={(turnBoard) => set({ turnBoard })}
-          />
+          <Seats legend="Face to face: how you sit" />
         </Box>
         <Offline />
         <Box role="group" aria-labelledby="set-about">
@@ -122,7 +118,7 @@ const Offline = () => {
     <Box role="group" aria-labelledby="set-offline">
       <h2 id="set-offline">Without internet</h2>
       <p className="muted">
-        Games against the computer and on this device work offline. So do the puzzles that are saved here.
+        Games against the computer and face to face work offline. So do the puzzles that are saved here.
       </p>
       {busy ? (
         <label className="field">

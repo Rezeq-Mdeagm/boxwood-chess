@@ -1,38 +1,34 @@
 import { useState } from 'react'
-import { FindIcon, FriendsIcon, ChallengeIcon, NextIcon, PodiumIcon } from '../menu/icons.tsx'
+import { FindIcon, FriendsIcon, NextIcon, PodiumIcon } from '../menu/icons.tsx'
 import { useAccount } from '../online/account-state.ts'
 import { hasServer } from '../online/client.ts'
 import { Link, navigate, usePath } from '../router.tsx'
 import { answerFriend, cancelChallenge, removeFriend } from '../social/api.ts'
-import type { Card, Challenge, OpenGame, Social } from '../social/api.ts'
+import type { Challenge, OpenGame, Social } from '../social/api.ts'
 import { ChallengeSheet } from '../social/ChallengeSheet.tsx'
+import { FriendRow, byHere } from '../social/FriendRow.tsx'
 import { PersonRow } from '../social/PersonRow.tsx'
 import { answer, doSocial, isTimed, refreshSocial, useSocial } from '../social/social-store.ts'
-import { ago, challengeWords, clockWords, hereWords } from '../social/words.ts'
-import { Box, Button, IconButton, PageHead } from '../ui/controls.tsx'
+import { ago, challengeWords, clockWords } from '../social/words.ts'
+import { Box, Button, PageHead } from '../ui/controls.tsx'
 import { Tabs } from '../ui/Tabs.tsx'
 import { AccountInvite } from './AccountInvite.tsx'
 import { FindFriends } from './FindFriends.tsx'
-import { Leaderboard } from './Leaderboard.tsx'
 import '../social/social.css'
 
 const TABS = [
   { id: 'friends', name: 'Friends', icon: <FriendsIcon /> },
   { id: 'find', name: 'Find', icon: <FindIcon /> },
-  { id: 'leaders', name: 'Leaders', icon: <PodiumIcon /> },
 ] as const
 
 export const Friends = () => {
-  const path = usePath().split('/')[2]
-  const open = TABS.find((tab) => tab.id === path)?.id ?? 'friends'
+  const open = usePath() === '/friends/find' ? 'find' : 'friends'
   const signedIn = useAccount((state) => state.username !== null && !state.ended) && hasServer
   return (
     <main className="page">
-      <PageHead title={open === 'leaders' ? 'Leaderboard' : 'Friends'} />
+      <PageHead title="Friends" />
       <Tabs label="Friends and others" tabs={TABS} open={open} onPick={(id) => navigate(id === 'friends' ? '/friends' : `/friends/${id}`, { replace: true })}>
-        {open === 'leaders' ? (
-          <Leaderboard />
-        ) : !signedIn ? (
+        {!signedIn ? (
           <AccountInvite
             title="Friends need an account"
             text="With an account you have a name that others can find. All it takes is a user name and a password. Then you can challenge friends, see how you do against each other, and compare your progress."
@@ -119,11 +115,7 @@ const YourFriends = () => {
             {offline && <p className="muted small">Can't reach the server right now. This is how it was a moment ago.</p>}
             <ul className="people-list">
               {[...friends].sort(byHere).map((who) => (
-                <PersonRow key={who.username} card={who} note={<FriendNote card={who} now={now} />}>
-                  <IconButton label={`Challenge ${who.username}`} onClick={() => setChallenging(who.username)}>
-                    <ChallengeIcon />
-                  </IconButton>
-                </PersonRow>
+                <FriendRow key={who.username} card={who} now={now} onChallenge={setChallenging} />
               ))}
               {asked.map((who) => (
                 <PersonRow key={who.username} card={who} note={`You asked ${ago(who.at, now)}`}>
@@ -133,20 +125,18 @@ const YourFriends = () => {
                 </PersonRow>
               ))}
             </ul>
+            {friends.length > 0 && (
+              <Button wide className="friends-compare" onClick={() => navigate('/leaders?with=friends')}>
+                <PodiumIcon size={22} />
+                See who is ahead
+              </Button>
+            )}
           </Box>
         )}
       </div>
       <ChallengeSheet who={friends.find((who) => who.username === challenging) ?? null} onClose={() => setChallenging(null)} />
     </div>
   )
-}
-
-/** Those who are here first, then by when they were last here. */
-const byHere = (a: Card, b: Card): number => Number(b.online ?? false) - Number(a.online ?? false) || (b.seen ?? 0) - (a.seen ?? 0) || a.username.localeCompare(b.username)
-
-export const FriendNote = ({ card, now }: { card: Card; now: number }) => {
-  const words = hereWords(card, now)
-  return card.online ? <b data-here="">{words}</b> : (words ?? "Doesn't show when they are here")
 }
 
 const Challenges = ({ list }: { list: readonly Challenge[] }) => (

@@ -23,7 +23,7 @@ export const TimePicker = ({
     label: entry.label,
   }))
   return (
-    <div className="time-picker">
+    <div className="time-picker" data-timed={!allowUntimed || undefined}>
       <Choices
         legend="Clock"
         minWidth={92}

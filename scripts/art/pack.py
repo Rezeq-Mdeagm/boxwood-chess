@@ -60,6 +60,8 @@ IMAGES = {
     **{f"level-{level}": ("figures", 480, 84) for level in range(1, 9)},
     "computer": ("figures", 230, 84),
     "people": ("figures", 330, 84),
+    "facing": ("figures", 300, 84),
+    "facing-large": ("figures", 660, 82),
     "puzzles": ("figures", 170, 84),
     "learn": ("figures", 290, 84),
     "trophy": ("figures", 330, 84),
@@ -70,8 +72,8 @@ IMAGES = {
     "draw": ("figures", 520, 84),
 }
 BRIGHTER = {"gold": 1.06, "tile-gold": 1.06, "nameplate": 1.05, "medal": 1.1}
-TRIMMED = ("learn", "trophy", "king-w", "king-b", "computer", "people", "puzzles", "white-won", "black-won", "draw")
-RENDERED_AS = {"plank": "plank-dark", "tile": "tile-dark"}
+TRIMMED = ("learn", "trophy", "king-w", "king-b", "computer", "people", "facing", "facing-large", "puzzles", "white-won", "black-won", "draw")
+RENDERED_AS = {"plank": "plank-dark", "tile": "tile-dark", "facing-large": "facing"}
 
 total = 0
 for name, (folder, width, quality) in IMAGES.items():

@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAccount } from '../online/account-state.ts'
 import { hasServer } from '../online/client.ts'
-import { Link, navigate } from '../router.tsx'
+import { Link, navigate, useQuery } from '../router.tsx'
 import { fetchRanking, wordsFor } from '../social/api.ts'
 import type { Board, Card, Ranking } from '../social/api.ts'
 import { Name } from '../social/Name.tsx'
 import { PlayerPicture } from '../social/PlayerPicture.tsx'
 import { useSocial } from '../social/social-store.ts'
-import { Box, Button, Choices } from '../ui/controls.tsx'
+import { Box, Button, Choices, PageHead } from '../ui/controls.tsx'
 import { AccountInvite } from './AccountInvite.tsx'
+import '../social/social.css'
 import './leaderboard.css'
 
 interface BoardInfo {
@@ -31,8 +32,18 @@ const BOARDS: readonly BoardInfo[] = [
 ]
 
 export const Leaderboard = () => {
+  const query = useQuery()
+  return (
+    <main className="page">
+      <PageHead title="Leaderboard" />
+      <Boards start={new URLSearchParams(query).get('with') === 'friends' ? 'friends' : 'everyone'} />
+    </main>
+  )
+}
+
+const Boards = ({ start }: { start: 'everyone' | 'friends' }) => {
   const signedIn = useAccount((state) => state.username !== null && !state.ended) && hasServer
-  const [among, setAmong] = useState<'everyone' | 'friends'>('everyone')
+  const [among, setAmong] = useState(start)
   const [picked, setPicked] = useState<Board>('rating')
   const friends = among === 'friends'
   const boards = BOARDS.filter((board) => friends || !board.friendsOnly)
@@ -150,7 +161,7 @@ const Nobody = ({ friends, board }: { friends: boolean; board: Board }) =>
   friends ? (
     <div className="stack">
       <p>{board === 'rating' || board === 'climbers' || board === 'wins' ? 'None of you has played a rated game lately. A rated challenge starts it off.' : 'Nothing to compare here yet.'}</p>
-      <Button kind="primary" onClick={() => navigate('/friends', { replace: true })}>
+      <Button kind="primary" onClick={() => navigate('/friends')}>
         Go to your friends
       </Button>
     </div>

@@ -102,3 +102,35 @@ export const PodiumIcon = icon(
 export const ChallengeIcon = icon(
   <path d="M2.8 2.5h3.6l12 12 1.2-1.2 1.7 1.7-2.3 2.3 2.5 2.5-1.9 1.9-2.5-2.5-2.3 2.3-1.7-1.7 1.2-1.2-11.5-11.5zM21.2 2.5v3.6l-5.6 5.6-2.5-2.5 4.5-6.7zM8.4 12.4l2.5 2.5-3.2 3.2 1.2 1.2-1.7 1.7-2.3-2.3-2.5 2.5-1.9-1.9 2.5-2.5-2.3-2.3 1.7-1.7 1.2 1.2z" />,
 )
+
+/** A board seen from above. The players around it are drawn by the icons below. */
+const Table = ({ x, y, size }: { x: number; y: number; size: number }) => (
+  <path
+    fillRule="evenodd"
+    transform={`translate(${x} ${y}) scale(${size / 10})`}
+    d="M1.2 0h7.6A1.2 1.2 0 0 1 10 1.2v7.6A1.2 1.2 0 0 1 8.8 10H1.2A1.2 1.2 0 0 1 0 8.8V1.2A1.2 1.2 0 0 1 1.2 0zM1.7 1.7V5H5V1.7zM5 5v3.3h3.3V5z"
+  />
+)
+/** Both players on one side of the board. */
+export const SideBySideIcon = icon(
+  <>
+    <Table x={5.5} y={1.5} size={13} />
+    <circle cx="8.2" cy="19.6" r="2.9" />
+    <circle cx="15.8" cy="19.6" r="2.9" />
+  </>,
+)
+/** One player on each side of the board. */
+export const AcrossIcon = icon(
+  <>
+    <Table x={6.4} y={6.4} size={11.2} />
+    <circle cx="12" cy="2.9" r="2.7" />
+    <circle cx="12" cy="21.1" r="2.7" />
+  </>,
+)
+/** The board goes round. */
+export const PassIcon = icon(
+  <>
+    <Table x={7.5} y={7.5} size={9} />
+    <path d="M12 .9a11.1 11.1 0 0 1 10.3 7l1.3-.5-1.2 4.9-4.4-2.5 1.5-.6A8.3 8.3 0 0 0 12 3.7c-2 0-3.8.7-5.2 1.8L5 3.3A11 11 0 0 1 12 .9zM12 23.1a11.1 11.1 0 0 1-10.3-7l-1.3.5 1.2-4.9 4.4 2.5-1.5.6a8.3 8.3 0 0 0 7.5 5.5c2 0 3.8-.7 5.2-1.8l1.8 2.2a11 11 0 0 1-7 2.4z" />
+  </>,
+)

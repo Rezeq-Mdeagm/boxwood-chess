@@ -1,6 +1,6 @@
 # Boxwood
 
-A chess game for phones and computers. Learn chess from zero, play the computer at eight levels with or without a coach, play people on one device, by link or matched online, and solve 20,000 rated puzzles. Add friends, challenge them, see who is ahead between the two of you, and climb the leaderboard. Review your games, win trophies, set up positions, share games as pictures or animations, restyle the board and pieces in 2D or 3D, and install it as an app that works offline.
+A chess game for phones and computers. Learn chess from zero, play the computer at eight levels with or without a coach, find an opponent online, invite a friend by link, play face to face on one device, and solve 20,000 rated puzzles. Add friends, challenge them, see who is ahead between the two of you, and climb the leaderboard. Review your games, win trophies, set up positions, share games as pictures or animations, restyle the board and pieces in 2D or 3D, and install it as an app that works offline.
 
 Built with React, TypeScript, Vite, chess.js, Stockfish 19, Three.js with React Three Fiber, Zustand and Supabase.
 
@@ -100,8 +100,16 @@ Stockfish runs unmodified from `public/engine`.
 - Hints and undo are free, but a game that used them doesn't move the auto level.
 - The computer agrees to a draw only after move 20, and only when it isn't clearly better.
 
+**Face to face**
+
+- Two players at one device have their own place on the main menu, apart from everything that needs the internet.
+- "How do you sit?" has three answers. Side by side, the board stays as it is. Across the table, the player on the far side gets their pieces, their name and their clock the right way up. Passing it on, the board turns to whoever is next. It can be changed during a game.
+- The 3D board shows both sides standing up, so there only the far side's name and clock are turned.
+
 **Online**
 
+- "Play people" starts with the quick match, then come friends and an invitation by link. A quick match is rated, so it always has a clock. An invitation can do without one.
+- If the game server doesn't answer, that page says so and offers a game face to face instead.
 - One address holds a whole game: the invitation, the game and its result. Refreshing it always brings you back.
 - A friend taps Play before joining. That lets them add a name first, and stops link previews from taking the seat.
 - Leaving before both sides have moved cancels the game. Nobody loses rating.
@@ -187,6 +195,7 @@ Stockfish runs unmodified from `public/engine`.
 
 **The menus**
 
+- The planks on the main menu are ways to play and learn. The shelf below them holds the rest: board, friends, leaders, profile and settings. A red number on Friends counts the requests, challenges and moves that wait for you.
 - Every menu is a place, not a page. One rendered table stays behind all of them, and the camera moves in when you open one. It is night there in the dark look and morning in the light look.
 - Everything you can press is an object: a wooden plank, a brass plate for the main action, a tile, or a round token. The option in use is always the brass one.
 - The parts are rendered once from the game's own 3D pieces and stretched in nine parts, so they cost about as much as one photo and stay sharp at any size.

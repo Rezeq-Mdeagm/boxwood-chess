@@ -32,6 +32,7 @@ export default defineConfig({
           { name: "Today's puzzle", url: '/puzzles/daily', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
           { name: 'Play people', url: '/people', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
           { name: 'Friends', url: '/friends', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
+          { name: 'Face to face', url: '/face-to-face', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
         ],
       },
       workbox: {
