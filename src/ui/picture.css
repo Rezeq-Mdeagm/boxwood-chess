@@ -1,0 +1,115 @@
+/* A round picture with a brass rim. */
+
+.picture {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  padding: calc(var(--size) * 0.05);
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fbe2a0, #d29a3e 42%, #8a5a1c 78%, #c9913a);
+  box-shadow: 0 2px 5px rgb(20 8 0 / 0.45);
+}
+
+.picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, color-mix(in oklab, var(--back) 82%, #fff), var(--back) 70%);
+  box-shadow: inset 0 0 0 1px rgb(60 30 5 / 0.5);
+  object-fit: cover;
+}
+
+.picture-dot {
+  position: absolute;
+  right: 2%;
+  bottom: 2%;
+  width: max(12px, calc(var(--size) * 0.24));
+  height: max(12px, calc(var(--size) * 0.24));
+  border: 2.5px solid var(--dot-ring, var(--panel, #dde8d2));
+  border-radius: 50%;
+  background: #2f9e52;
+}
+
+/* The button that opens the choice. */
+.picture-button {
+  position: relative;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.picture-button > svg {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 30px;
+  height: 30px;
+  padding: 6px;
+  border-radius: 50%;
+  background: linear-gradient(#f0c469, #c9913a);
+  box-shadow: 0 1px 4px rgb(20 8 0 / 0.5);
+  color: var(--gold-ink);
+}
+
+.faces {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+  gap: 10px 8px;
+  justify-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.face {
+  position: relative;
+  display: block;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.face input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.face:has(input:checked) .picture {
+  outline: 4px solid var(--good);
+  outline-offset: 1px;
+}
+
+.face:has(input:focus-visible) .picture {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.photo-crop {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+}
+
+.photo-crop canvas {
+  width: 220px;
+  height: 220px;
+  border: 5px solid #c9913a;
+  border-radius: 50%;
+  background: #2b1a0e;
+  cursor: grab;
+  touch-action: none;
+}
+
+.photo-crop input[type='range'] {
+  width: 220px;
+}

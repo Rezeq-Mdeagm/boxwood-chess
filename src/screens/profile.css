@@ -36,7 +36,32 @@
 
 .account {
   display: grid;
-  gap: 14px;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px 18px;
+}
+
+.account > .row {
+  grid-column: 1 / -1;
+}
+
+.account h2 {
+  overflow-wrap: anywhere;
+}
+
+.account h2::after {
+  display: none;
+}
+
+.account-joined {
+  font-weight: 650;
+}
+
+.photo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
 }
 
 .account h2 {

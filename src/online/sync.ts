@@ -197,7 +197,7 @@ export const joinGames = (mine: SavedGame, theirs: SavedGame): SavedGame => {
   return {
     ...newer,
     ...(!newer.review && older.review ? { review: older.review } : {}),
-    ...(!newer.summary && older.summary ? { summary: older.summary } : {}),
+    ...(older.summary && (!newer.summary || (older.summary.labels && !newer.summary.labels)) ? { summary: older.summary } : {}),
     ...(!newer.digest && older.digest ? { digest: older.digest } : {}),
   }
 }

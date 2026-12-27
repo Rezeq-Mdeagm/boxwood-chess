@@ -1,9 +1,14 @@
-import { Eye, EyeOff } from 'lucide-react'
+import { Eye, EyeOff, Pencil } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import type { FormEvent } from 'react'
 import { forgetAccount, useAccount, useSaved } from '../online/account-state.ts'
 import { PASSWORD_MIN, USERNAME, changePassword, deleteAccount, passwordProblem, register, signIn, signOut, tidyUsername } from '../online/account.ts'
 import { hasServer } from '../online/client.ts'
+import { useIdentity } from '../online/identity.ts'
+import { usePhoto } from '../social/photo.ts'
+import { useSettings } from '../state/settings.ts'
+import { Picture } from '../ui/Picture.tsx'
+import { PictureSheet } from './PictureSheet.tsx'
 import { leaveNote, showToast } from '../state/announce.ts'
 import { Button, ConfirmButton, Sheet } from '../ui/controls.tsx'
 
@@ -17,27 +22,40 @@ const SAVED = {
   waiting: "Your latest changes aren't in your account yet. They go there by themselves as soon as the server answers.",
 }
 
-/** Creating an account, signing in and out, and deleting it again. None of it is needed to play. */
+const joined = (at: number) => `Joined ${new Date(at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`
+
+/** Who you are here: your picture and name, and the account, if there is one. None of it is needed to play. */
 export const AccountPanel = () => {
   const { username, ended } = useAccount()
   const saved = useSaved((state) => state.state)
   const [task, setTask] = useState<Task | null>(null)
-  if (!hasServer) return null
+  const [choosing, setChoosing] = useState(false)
+  const { avatar, name } = useSettings()
+  const photo = usePhoto((state) => state.photo)
+  const me = useIdentity((state) => state.me)
   const signedIn = username !== null && !ended
   const close = () => setTask(null)
   return (
     <section className="account" aria-labelledby="account-title">
+      <button type="button" className="picture-button" aria-label="Change your picture" title="Change your picture" onClick={() => setChoosing(true)}>
+        <Picture avatar={avatar} photo={photo?.image} size={88} />
+        <Pencil aria-hidden="true" />
+      </button>
+      <PictureSheet open={choosing} onClose={() => setChoosing(false)} />
       <div>
-        <h2 id="account-title">{signedIn ? username : ended ? "You've been signed out" : 'Playing as a guest'}</h2>
+        <h2 id="account-title">{signedIn ? username : ended ? "You've been signed out" : name || 'Playing as a guest'}</h2>
+        {signedIn && me?.username === username && <p className="account-joined">{joined(me.joined)}</p>}
         <p className="muted">
           {signedIn
             ? SAVED[saved]
             : ended
               ? `Sign in to ${username} again to keep saving to your account. Nothing on this device is lost.`
-              : "Everything is saved on this device. With an account, it's on your other devices too."}
+              : hasServer
+                ? "Everything is saved on this device. With an account, it's on your other devices too."
+                : 'Everything is saved on this device.'}
         </p>
       </div>
-      <div className="row">
+      {hasServer && <div className="row">
         {signedIn ? (
           <Button onClick={() => setTask('manage')}>Manage account</Button>
         ) : ended ? (
@@ -55,7 +73,7 @@ export const AccountPanel = () => {
             <Button onClick={() => setTask('sign-in')}>Sign in</Button>
           </>
         )}
-      </div>
+      </div>}
       <Sheet title={task ? TITLES[task] : ''} open={task !== null} onClose={close}>
         {task === 'manage' ? (
           <Manage username={username ?? ''} onPick={setTask} onClose={close} />

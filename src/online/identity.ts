@@ -10,6 +10,8 @@ export interface Identity {
   username: string | null
   rating: number
   ratedGames: number
+  /** When this player first went online. */
+  joined: number
 }
 
 /** The player on this device as other people see them. Null until they go online. */
@@ -27,7 +29,7 @@ export const cleanName = (text: string): string =>
 
 export const loadIdentity = async (): Promise<Identity> => {
   const [api, { id }] = await Promise.all([supabase(), enter()])
-  const { data, error } = await api.from('players').select('id, name, username, rating, rated_games').eq('id', id).maybeSingle()
+  const { data, error } = await api.from('players').select('id, name, username, rating, rated_games, created_at').eq('id', id).maybeSingle()
   if (error) throw new OnlineError('offline')
   // Signed in as someone who isn't there any more: the account was deleted on another device.
   if (!data) throw new OnlineError('signed-out')
@@ -37,6 +39,7 @@ export const loadIdentity = async (): Promise<Identity> => {
     username: data.username as string | null,
     rating: data.rating as number,
     ratedGames: data.rated_games as number,
+    joined: Date.parse(data.created_at as string),
   }
   useIdentity.setState({ me })
   return me

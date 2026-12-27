@@ -33,7 +33,7 @@ export interface SavedGame {
   /** What the engine thought of every position, once the game has been reviewed. */
   review?: Judged[]
   /** What came out of the review, for the statistics. */
-  summary?: { accuracy: Record<Color, number | null>; brilliant: Record<Color, number> }
+  summary?: { accuracy: Record<Color, number | null>; brilliant: Record<Color, number>; labels?: Record<Color, Partial<Record<MoveLabel, number>>> }
   /** What else the statistics need to know, read from the moves once. */
   digest?: Digest
 }

@@ -102,7 +102,7 @@ export const OnlineGame = ({ view }: { view: OnlineView }) => {
   const onMove = useCallback((move: MoveInput) => void playOnline(move), [])
 
   const now = useNow(active && goneSince !== null)
-  const canClaim = active && goneSince !== null && now >= claimTime(goneSince)
+  const canClaim = active && goneSince !== null && now >= claimTime(goneSince, row)
 
   const noteFor = (color: Color): ReactNode => {
     if (message?.from === color) return <span className="said">{message.text}</span>
@@ -114,7 +114,7 @@ export const OnlineGame = ({ view }: { view: OnlineView }) => {
         </span>
       )
     }
-    if (color === them && goneSince !== null) return <span className="away">Away {minutes((now - goneSince) / 1000)}</span>
+    if (color === them && goneSince !== null) return <span className="away">{row.initial_ms === null ? 'Not here right now' : `Away ${minutes((now - goneSince) / 1000)}`}</span>
     if (row.draw_offer === color) return 'offers a draw'
     return undefined
   }

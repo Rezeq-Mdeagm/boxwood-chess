@@ -18,6 +18,10 @@ export interface Settings {
   /** The coach watches games against the computer. */
   coach: boolean
   view3d: boolean
+  /** Finished games are reviewed by themselves, for the statistics. */
+  reviewGames: boolean
+  /** One of the pictures that come with the app. */
+  avatar: string
   name: string
   level: number
   side: SideChoice
@@ -35,6 +39,8 @@ export const DEFAULT_SETTINGS: Settings = {
   autoLevel: false,
   coach: false,
   view3d: false,
+  reviewGames: true,
+  avatar: 'pawn',
   name: '',
   level: 1,
   side: 'white',

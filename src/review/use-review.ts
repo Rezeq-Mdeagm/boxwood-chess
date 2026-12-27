@@ -7,23 +7,14 @@ import type { SavedGame } from '../state/archive.ts'
 import { noticeProgress } from '../progress/notice.ts'
 import { loadBook, useBook } from '../ui/use-opening.ts'
 import { judge, judgeEnd } from './judge.ts'
+import { LOOK } from './queue.ts'
+import { summarize } from './summary.ts'
 
-/** Deep enough to catch what matters, short enough that a whole game takes well under a minute. */
-const LOOK = 'go depth 16 movetime 280'
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** Saves the review with the game, and what the statistics need from it. */
 const keep = async (saved: SavedGame, game: Game, review: Judged[]): Promise<void> => {
-  const { moves } = game
-  const book = await loadBook()
-  const facts = (index: number) => factsOf(game.branch(index), moves[index] as (typeof moves)[number], moves[index - 1] ?? null)
-  const labels = labelMoves(review, moves, { facts, book: book ? openingDepth(book, game) : 0 })
-  const brilliant = (color: Color) => labels.filter((label, index) => label === 'brilliant' && moves[index]?.color === color).length
-  const summary = {
-    accuracy: { w: accuracyOf(review, moves, 'w'), b: accuracyOf(review, moves, 'b') },
-    brilliant: { w: brilliant('w'), b: brilliant('b') },
-  }
-  await saveToArchive({ ...saved, review, summary })
+  await saveToArchive({ ...saved, review, summary: summarize(game, review, await loadBook()) })
   if (saved.human) noticeProgress('games')
 }
 
@@ -50,7 +41,7 @@ export const useReview = (saved: SavedGame, game: Game): Review => {
   useEffect(() => {
     if (saved.review?.length === total) {
       // Reviews made by older versions have no summary for the statistics yet.
-      if (!saved.summary) void keep(saved, game, saved.review)
+      if (!saved.summary?.labels) void keep(saved, game, saved.review)
       return
     }
     let stopped = false

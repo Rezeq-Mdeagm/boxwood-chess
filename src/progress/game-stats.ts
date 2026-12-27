@@ -1,4 +1,5 @@
-import type { Color, Outcome } from '../core/index.ts'
+import { MOVE_LABELS } from '../core/index.ts'
+import type { Color, MoveLabel, Outcome } from '../core/index.ts'
 import type { SavedGame } from '../state/archive.ts'
 import { counts } from './digest.ts'
 import type { Feat } from './digest.ts'
@@ -7,6 +8,14 @@ export interface Tally {
   win: number
   draw: number
   loss: number
+}
+
+/** What the engine said about the player's own moves, in one kind of game. */
+export interface Judgement {
+  games: number
+  labels: Record<MoveLabel, number>
+  /** One for each reviewed game, oldest first. */
+  accuracy: { at: number; rating: number; color: Color }[]
 }
 
 export interface OpeningRow extends Tally {
@@ -29,12 +38,15 @@ export interface GameStats extends Tally {
   /** Reviewed games of at least 15 moves with 90 or more. */
   sharp: number
   brilliant: number
+  /** From reviewed games. */
+  judged: Record<'computer' | 'online', Judgement>
   endings: { reason: Outcome['reason']; win: number; draw: number; loss: number }[]
   openings: Record<Color, OpeningRow[]>
   feats: Partial<Record<Feat, number>>
 }
 
 const tally = (): Tally => ({ win: 0, draw: 0, loss: 0 })
+const judgement = (): Judgement => ({ games: 0, labels: Object.fromEntries(MOVE_LABELS.map((label) => [label, 0])) as Record<MoveLabel, number>, accuracy: [] })
 export const total = ({ win, draw, loss }: Tally): number => win + draw + loss
 
 /** Everything the saved games say about how someone plays. */
@@ -52,6 +64,7 @@ export const gameStats = (games: readonly SavedGame[]): GameStats => {
     accuracy: [],
     sharp: 0,
     brilliant: 0,
+    judged: { computer: judgement(), online: judgement() },
     endings: [],
     openings: { w: [], b: [] },
     feats: {},
@@ -86,6 +99,13 @@ export const gameStats = (games: readonly SavedGame[]): GameStats => {
       stats.accuracy.push({ at: game.updatedAt, rating: Math.round(accuracy) })
       if (accuracy >= 90 && mine >= 15) stats.sharp += 1
     }
+    const counted = summary?.labels?.[me]
+    if (counted) {
+      const judged = stats.judged[game.mode === 'online' ? 'online' : 'computer']
+      judged.games += 1
+      for (const label of MOVE_LABELS) judged.labels[label] += counted[label] ?? 0
+      if (typeof accuracy === 'number') judged.accuracy.push({ at: game.updatedAt, rating: Math.round(accuracy), color: me })
+    }
     stats.brilliant += Math.max(summary?.brilliant[me] ?? 0, coach?.filter((label) => label === 'brilliant').length ?? 0)
   }
   stats.endings = [...endings].map(([reason, entry]) => ({ reason, ...entry })).sort((a, b) => total(b) - total(a))
@@ -94,5 +114,12 @@ export const gameStats = (games: readonly SavedGame[]): GameStats => {
   }
   return stats
 }
+
+/** Reviews of games against the computer and against people, taken together. */
+export const allJudged = ({ judged: { computer, online } }: Pick<GameStats, 'judged'>): Judgement => ({
+  games: computer.games + online.games,
+  labels: Object.fromEntries(MOVE_LABELS.map((label) => [label, computer.labels[label] + online.labels[label]])) as Record<MoveLabel, number>,
+  accuracy: [...computer.accuracy, ...online.accuracy].sort((a, b) => a.at - b.at),
+})
 
 export const winShare = (entry: Tally): number => (total(entry) ? (entry.win + entry.draw / 2) / total(entry) : 0)

@@ -14,7 +14,7 @@ export const judgeEnd = (game: Game): Judged | null => {
 }
 
 /** Asks the engine about one position. Null if something more urgent needed the engine. */
-export const judge = async (game: Game, ply: number, kind: 'analysis' | 'hint', go: string, choices = 2): Promise<Judged | null> => {
+export const judge = async (game: Game, ply: number, kind: 'analysis' | 'hint' | 'background', go: string, choices = 2): Promise<Judged | null> => {
   const turn = game.fenAt(ply).split(' ')[1] === 'b' ? 'b' : 'w'
   // The next best move shows whether the best one was the only good one.
   const result = await engine().search({ kind, moves: game.uciMoves.slice(0, ply), startFen: game.startFen, go, multiPv: choices })

@@ -9,6 +9,8 @@ import { listArchive, saveToArchive } from '../state/archive.ts'
 import type { SavedGame } from '../state/archive.ts'
 import { useStats } from '../state/stats.ts'
 import { readJson, writeJson } from '../state/storage.ts'
+import { Game } from '../core/index.ts'
+import { summarize } from '../review/summary.ts'
 import { loadBook } from '../ui/use-opening.ts'
 import { digestOf } from './digest.ts'
 import { gameStats } from './game-stats.ts'
@@ -49,7 +51,9 @@ const breathe = () => new Promise((resolve) => setTimeout(resolve, 0))
 /** All saved games. Those that haven't been read for the statistics yet are read now, a few at a time. */
 export const digestedGames = async (onProgress?: (done: number, all: number) => void): Promise<SavedGame[]> => {
   const games = await listArchive()
-  const open = games.filter((game) => game.outcome && !game.digest)
+  // Reviews from older versions didn't count every kind of move yet.
+  const uncounted = (game: SavedGame) => Boolean(game.review && !game.summary?.labels)
+  const open = games.filter((game) => game.outcome && (!game.digest || uncounted(game)))
   if (!open.length) return games
   const book = await loadBook()
   // Without the list of openings, for example offline, nothing is stored, so it can be done properly later.
@@ -57,7 +61,8 @@ export const digestedGames = async (onProgress?: (done: number, all: number) => 
   let since = performance.now()
   for (const [index, game] of open.entries()) {
     try {
-      const digested = { ...game, digest: digestOf(game, book) }
+      const summary = game.review && uncounted(game) ? { summary: summarize(Game.fromPgn(game.pgn), game.review, book) } : {}
+      const digested = { ...game, digest: game.digest ?? digestOf(game, book), ...summary }
       found.set(game.id, digested)
       if (book) await saveToArchive(digested, true)
     } catch {

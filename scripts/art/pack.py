@@ -97,6 +97,27 @@ for name, (folder, width, quality) in IMAGES.items():
     total += os.path.getsize(out)
     print(f"{name:12} {image.width}x{image.height} {os.path.getsize(out) / 1024:.0f} KB")
 
+# The characters. Two scenes go with the menu pictures, the portraits get a folder of their own.
+FACES = "pawn scarf crown glasses music wizard gentleman party bear cat pirate chef flower helmet astronaut snowman horse unicorn robot tower bishop queen king crystal".split()
+faces = os.path.join(source, "faces")
+if os.path.isdir(faces):
+    for name, width in (("friends", 330), ("podium", 460)):
+        image = Image.open(os.path.join(faces, f"{name}.png")).convert("RGBA")
+        image = image.crop(image.getchannel("A").point(lambda a: 255 if a > 40 else 0).getbbox())
+        image = image.resize((width, round(image.height * width / image.width)), Image.LANCZOS)
+        image.save(os.path.join(target, f"{name}.webp"), "WEBP", quality=84, method=6, alpha_quality=90)
+        print(f"{name:12} {image.width}x{image.height}")
+    os.makedirs(os.path.join(target, "../faces"), exist_ok=True)
+    size = 0
+    for name in FACES:
+        image = Image.open(os.path.join(faces, f"{name}.png")).convert("RGBA").resize((240, 240), Image.LANCZOS)
+        out = os.path.join(target, "../faces", f"{name}.webp")
+        image.save(out, "WEBP", quality=82, method=6, alpha_quality=85)
+        size += os.path.getsize(out)
+    print("faces", round(size / 1024), "KB")
+if "--faces" in sys.argv:
+    sys.exit()
+
 # Baize: short fibers in every direction, as a gray cloth that is blended over whatever color lies below.
 random = np.random.default_rng(3)
 size = 180

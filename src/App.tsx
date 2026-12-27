@@ -88,7 +88,7 @@ const ROUTES: readonly [RegExp, ComponentType][] = [
   [/^\/explore$/, Explore],
   [/^\/setup$/, Setup],
   [/^\/review\/[\w-]+$/, Review],
-  [/^\/profile(\/(stats|trophies|games))?$/, Profile],
+  [/^\/profile(\/(stats(\/(moves|rating|puzzles))?|trophies|games))?$/, Profile],
   [/^\/settings$/, Settings],
   [/^\/import$/, Import],
   [/^\/credits$/, Credits],

@@ -1,7 +1,7 @@
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { create } from 'zustand'
 import {
-  ABSENCE_LIMIT,
+  absenceLimit,
   Game,
   MESSAGES,
   clockOf,
@@ -432,4 +432,4 @@ export const closeOnline = (): void => {
 }
 
 /** When the other player has been gone long enough to claim the game. */
-export const claimTime = (goneSince: number): number => goneSince + ABSENCE_LIMIT * 1000 + 500
+export const claimTime = (goneSince: number, row: Pick<GameRow, 'initial_ms'>): number => goneSince + absenceLimit(row) * 1000 + 500

@@ -43,6 +43,7 @@ export default defineConfig({
           'pieces/wood/*-512.webp',
           'textures/*.webp',
           'menu/*.webp',
+          'faces/*.webp',
           'openings.json',
           'icons/{favicon-48,icon-192}.png',
         ],

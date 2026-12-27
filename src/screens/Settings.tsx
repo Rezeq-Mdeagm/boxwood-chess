@@ -71,6 +71,12 @@ export const Settings = () => {
             onChange={(evalBar) => set({ evalBar })}
           />
           <Switch
+            label="Review finished games by themselves"
+            note="Takes about 20 seconds in the background. Your statistics count every kind of move that way."
+            checked={settings.reviewGames}
+            onChange={(reviewGames) => set({ reviewGames })}
+          />
+          <Switch
             label="Turn the board after each move"
             note="For two players on one device"
             checked={settings.turnBoard}

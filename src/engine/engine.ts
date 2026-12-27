@@ -10,8 +10,8 @@ export interface EnginePort {
   onerror: ((event: unknown) => void) | null
 }
 
-/** Higher wins. A move for the opponent always goes before a hint, and a hint before background analysis. */
-export const PRIORITY = { move: 3, hint: 2, analysis: 1 } as const
+/** Higher wins. A move for the opponent always goes before a hint, a hint before analysis, and all of them before games reviewed on the side. */
+export const PRIORITY = { move: 3, hint: 2, analysis: 1, background: 0 } as const
 export type SearchKind = keyof typeof PRIORITY
 
 export interface SearchRequest {

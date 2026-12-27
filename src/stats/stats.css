@@ -1,0 +1,184 @@
+/* Statistics, on your own page and on other players' pages. */
+
+.stats-page {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.sub-tabs button {
+  --s: 0.15;
+  min-height: 46px;
+  font-size: clamp(0.8125rem, 3.7vw, 1rem);
+}
+
+/* All moves in one strip, finest first. */
+.move-strip {
+  display: flex;
+  gap: 2px;
+  height: 18px;
+  overflow: hidden;
+  border-radius: 5px;
+}
+
+.move-strip i {
+  min-width: 3px;
+}
+
+.move-kinds {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.move-kinds li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px 11px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+
+.move-kinds li:first-child {
+  border-top: 0;
+}
+
+.move-kinds .pin {
+  font-size: 1.0625rem;
+}
+
+.move-kinds li[data-none] .pin {
+  opacity: 0.45;
+}
+
+.move-kinds li[data-none] strong {
+  color: var(--ink-2);
+}
+
+.move-kind-name,
+.move-kind-count {
+  display: grid;
+  line-height: 1.25;
+}
+
+.move-kind-name strong {
+  font: 700 1.0625rem/1.25 var(--display);
+}
+
+.move-kind-name small,
+.move-kind-count small {
+  color: var(--ink-2);
+}
+
+.move-kind-count {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.move-kind-count strong {
+  font: 700 1.1875rem/1.2 var(--display);
+}
+
+.move-kind-bar {
+  grid-column: 2 / -1;
+  height: 7px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--ink) 11%, transparent);
+}
+
+.move-kind-bar i {
+  display: block;
+  min-width: 4px;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+}
+
+.move-kinds li[data-none] .move-kind-bar i {
+  min-width: 0;
+}
+
+.rating-now {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.rating-now .medal {
+  --size: 66px;
+}
+
+.rating-now h2 {
+  margin-bottom: 3px;
+}
+
+.rating-now h2::after {
+  display: none;
+}
+
+.rating-up {
+  color: var(--good);
+}
+
+.rating-down {
+  color: var(--bad);
+}
+
+/* The games that wait for a review, and how far it is. */
+.review-queue {
+  display: grid;
+  gap: 11px;
+}
+
+.review-queue .btn {
+  justify-self: start;
+}
+
+.kind-rows {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kind-rows li {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+}
+
+.kind-rows span:last-child {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 900px) {
+  .stats > .stats-wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.plain-facts {
+  display: grid;
+  margin: 0;
+}
+
+.plain-facts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+
+.plain-facts dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

@@ -43,7 +43,7 @@ export const Profile = () => {
       const list = (await listArchive()).filter((game) => game.ply > 0)
       if (current) setGames(list)
       // Games from before the statistics existed are read once, a few at a time.
-      if (list.some((game) => game.outcome && !game.digest)) {
+      if (list.some((game) => game.outcome && (!game.digest || (game.review && !game.summary?.labels)))) {
         const digested = (await digestedGames()).filter((game) => game.ply > 0)
         if (current) setGames(digested)
       }
@@ -87,11 +87,9 @@ const Overview = ({ games }: { games: SavedGame[] | null }) => {
   const streak = currentStreak(puzzles)
   return (
     <div className="profile">
-      {hasServer && (
-        <Box className="profile-account">
-          <AccountPanel />
-        </Box>
-      )}
+      <Box className="profile-account">
+        <AccountPanel />
+      </Box>
       <div className="profile-main">
         <TodayGoals />
         <Box>

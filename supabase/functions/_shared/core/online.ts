@@ -15,6 +15,9 @@ export interface GameRow {
   black: string | null
   white_name: string | null
   black_name: string | null
+  /** Their pictures when the game began. */
+  white_avatar?: string | null
+  black_avatar?: string | null
   white_rating: number | null
   black_rating: number | null
   initial_ms: number | null
@@ -149,6 +152,9 @@ export const checkMove = (row: GameRow, player: string, ply: number, uci: string
 
 /** Seconds without a sign of life before the other player may claim the game. */
 export const ABSENCE_LIMIT = 60
+
+/** Without a clock, people come back when they have time. They get a week. */
+export const absenceLimit = (row: Pick<GameRow, 'initial_ms'>): number => (row.initial_ms === null ? 7 * 86_400 : ABSENCE_LIMIT)
 
 /** Preset messages, so there is no open chat to moderate. */
 export const MESSAGES: Record<string, string> = {

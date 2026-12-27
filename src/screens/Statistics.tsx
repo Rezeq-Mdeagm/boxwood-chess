@@ -1,127 +1,311 @@
-import type { ReactNode } from 'react'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { LEVELS } from '../engine/levels.ts'
 import type { Outcome } from '../core/index.ts'
-import { gameStats, total, winShare } from '../progress/game-stats.ts'
-import type { OpeningRow, Tally } from '../progress/game-stats.ts'
+import { useAccount } from '../online/account-state.ts'
+import { useIdentity } from '../online/identity.ts'
+import { allJudged, gameStats, total, winShare } from '../progress/game-stats.ts'
+import type { GameStats, OpeningRow } from '../progress/game-stats.ts'
 import { useDays } from '../progress/today.ts'
+import { CATEGORIES } from '../puzzles/categories.ts'
+import { CategoryIcon } from '../puzzles/category-icons.tsx'
 import { dayNumber } from '../puzzles/library.ts'
-import { usePuzzles } from '../puzzles/puzzle-store.ts'
-import { navigate } from '../router.tsx'
+import { successRate, usePuzzles } from '../puzzles/puzzle-store.ts'
+import { needsReview, reviewAll, stopReviews, useReviewQueue } from '../review/queue.ts'
+import { navigate, usePath } from '../router.tsx'
 import type { SavedGame } from '../state/archive.ts'
+import { useSettings } from '../state/settings.ts'
 import { emptyRecord, useStats } from '../state/stats.ts'
-import { Box, Button } from '../ui/controls.tsx'
-import { Medal } from '../ui/Medal.tsx'
+import { MedalFact, MoveTable, RatingCard, ResultBar, ResultRows, average, percent, sayTally } from '../stats/parts.tsx'
+import { Box, Button, Choices } from '../ui/controls.tsx'
 import { RatingGraph } from '../ui/RatingGraph.tsx'
+import { SubTabs } from '../ui/SubTabs.tsx'
 
-const percent = (share: number): string => `${Math.round(share * 100)}%`
-const average = (values: readonly number[]): number => values.reduce((sum, value) => sum + value, 0) / values.length
-
-/** Won, drawn and lost as one bar, with the numbers under it. */
-const ResultBar = ({ entry }: { entry: Tally }) => (
-  <span className="result-bar" aria-hidden="true">
-    {(['win', 'draw', 'loss'] as const).map((kind) => entry[kind] > 0 && <i key={kind} data-kind={kind} style={{ flexGrow: entry[kind] }} />)}
-  </span>
-)
-
-const say = ({ win, draw, loss }: Tally): string => `${win} won, ${draw} drawn, ${loss} lost`
+const SECTIONS = [
+  { id: 'results', name: 'Results' },
+  { id: 'moves', name: 'Moves' },
+  { id: 'rating', name: 'Rating' },
+  { id: 'puzzles', name: 'Puzzles' },
+] as const
 
 export const Statistics = ({ games }: { games: SavedGame[] | null }) => {
   const stats = useMemo(() => gameStats(games ?? []), [games])
-  const puzzles = usePuzzles()
-  const online = useMemo(
-    () => (games ?? []).filter((game) => game.mode === 'online' && game.rating !== undefined).map((game) => ({ at: game.updatedAt, rating: game.rating as number })).reverse(),
-    [games],
-  )
-  const accuracy = stats.accuracy.slice(-20)
+  const path = usePath().split('/')[3]
+  const open = SECTIONS.find((section) => section.id === path)?.id ?? 'results'
   return (
-    <div className="stats">
-      <Box className="stack" data-gap="large">
-        <h2>Your games</h2>
-        {games && !stats.played ? (
-          <>
-            <p>Finish a game against the computer or online, and this page starts to fill.</p>
-            <Button kind="primary" onClick={() => navigate('/computer')}>
-              Play a game
-            </Button>
-          </>
-        ) : (
-          <>
-            <dl className="record-facts">
-              <Fact name="games" value={stats.played} />
-              <Fact name="points won" value={stats.played ? percent(winShare(stats)) : '–'} />
-              <Fact name="best run of wins" value={stats.bestRun} />
-              <Fact name="accuracy" value={accuracy.length ? `${Math.round(average(accuracy.map((point) => point.rating)))}%` : '–'} />
-            </dl>
-            <div className="sides">
-              {([['All games', stats], ['With White', stats.white], ['With Black', stats.black]] as const).map(([name, entry]) => (
-                <div key={name}>
-                  <p>
-                    <strong>{name}</strong>
-                    <span className="muted small">{say(entry)}</span>
-                  </p>
-                  <ResultBar entry={entry} />
-                </div>
-              ))}
-            </div>
-            {!accuracy.length && stats.played > 0 && <p className="muted small">Review a game to see how accurate your moves are.</p>}
-          </>
-        )}
-      </Box>
-      <Fortnight games={games ?? []} />
-      {stats.openings.w.length + stats.openings.b.length > 0 && (
-        <Box className="stack" data-gap="large">
-          <h2>Your openings</h2>
-          <OpeningTable title="With White" rows={stats.openings.w} />
-          <OpeningTable title="With Black" rows={stats.openings.b} />
-        </Box>
-      )}
-      {stats.endings.length > 0 && (
-        <Box>
-          <h2>How your games end</h2>
-          <table className="results">
-            <thead>
-              <tr>
-                <th scope="col">Ending</th>
-                <th scope="col">Won</th>
-                <th scope="col">Drawn</th>
-                <th scope="col">Lost</th>
-              </tr>
-            </thead>
-            <tbody>
-              {stats.endings.map((entry) => (
-                <tr key={entry.reason}>
-                  <th scope="row">{ENDINGS[entry.reason]}</th>
-                  <td>{entry.win}</td>
-                  <td>{entry.draw}</td>
-                  <td>{entry.loss}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Box>
-      )}
-      {(accuracy.length > 1 || puzzles.history.length > 1 || online.length > 1) && (
-        <Box className="stack" data-gap="large">
-          <h2>Over time</h2>
-          {accuracy.length > 1 && <RatingGraph points={stats.accuracy} label="Accuracy in reviewed games" unit="game" />}
-          {online.length > 1 && <RatingGraph points={online} label="Online rating" unit="game" />}
-          {puzzles.history.length > 1 && <RatingGraph points={puzzles.history} label="Puzzle rating" unit="puzzle" />}
-        </Box>
-      )}
-      <LevelResults />
+    <div className="stats-page">
+      <SubTabs id="stats" label="Kinds of statistics" tabs={SECTIONS} open={open} onPick={(id) => navigate(id === 'results' ? '/profile/stats' : `/profile/stats/${id}`, { replace: true })} />
+      <div id="stats-panel" role="tabpanel" aria-labelledby={`stats-${open}`} className="stats">
+        {open === 'moves' ? <Moves games={games} stats={stats} /> : open === 'rating' ? <Ratings games={games} /> : open === 'puzzles' ? <PuzzleNumbers /> : <Games games={games} stats={stats} />}
+      </div>
     </div>
   )
 }
 
-const Fact = ({ name, value }: { name: string; value: ReactNode }) => (
-  <div>
-    <dt>{name}</dt>
-    <dd>
-      <Medal value={value as string | number} />
-    </dd>
-  </div>
+const Games = ({ games, stats }: { games: SavedGame[] | null; stats: GameStats }) => (
+  <>
+    <Box className="stack" data-gap="large">
+      <h2>Your games</h2>
+      {games && !stats.played ? (
+        <>
+          <p>Finish a game against the computer or online, and this page starts to fill.</p>
+          <Button kind="primary" onClick={() => navigate('/computer')}>
+            Play a game
+          </Button>
+        </>
+      ) : (
+        <>
+          <dl className="record-facts">
+            <MedalFact name="games" value={stats.played} />
+            <MedalFact name="points won" value={stats.played ? percent(winShare(stats)) : '–'} />
+            <MedalFact name="best run of wins" value={stats.bestRun} />
+            <MedalFact name="accuracy" value={stats.accuracy.length ? percent(average(stats.accuracy.slice(-20).map((point) => point.rating)) / 100) : '–'} />
+          </dl>
+          <ResultRows
+            rows={[
+              ['All games', stats],
+              ['With White', stats.white],
+              ['With Black', stats.black],
+            ]}
+          />
+        </>
+      )}
+    </Box>
+    <Fortnight games={games ?? []} />
+    {stats.openings.w.length + stats.openings.b.length > 0 && (
+      <Box className="stack" data-gap="large">
+        <h2>Your openings</h2>
+        <OpeningTable title="With White" rows={stats.openings.w} />
+        <OpeningTable title="With Black" rows={stats.openings.b} />
+      </Box>
+    )}
+    {stats.endings.length > 0 && (
+      <Box>
+        <h2>How your games end</h2>
+        <table className="results">
+          <thead>
+            <tr>
+              <th scope="col">Ending</th>
+              <th scope="col">Won</th>
+              <th scope="col">Drawn</th>
+              <th scope="col">Lost</th>
+            </tr>
+          </thead>
+          <tbody>
+            {stats.endings.map((entry) => (
+              <tr key={entry.reason}>
+                <th scope="row">{ENDINGS[entry.reason]}</th>
+                <td>{entry.win}</td>
+                <td>{entry.draw}</td>
+                <td>{entry.loss}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Box>
+    )}
+    <LevelResults />
+  </>
 )
+
+type Rivals = 'all' | 'computer' | 'online'
+
+/** How many brilliant, good and bad moves you play, from every reviewed game. */
+const Moves = ({ games, stats }: { games: SavedGame[] | null; stats: GameStats }) => {
+  const [rivals, setRivals] = useState<Rivals>('all')
+  const reviewGames = useSettings((state) => state.reviewGames)
+  const both = stats.judged.computer.games > 0 && stats.judged.online.games > 0
+  const judged = both && rivals !== 'all' ? stats.judged[rivals] : allJudged(stats)
+  const moves = Object.values(judged.labels).reduce((sum, count) => sum + count, 0)
+  const with_ = (color: 'w' | 'b') => judged.accuracy.filter((point) => point.color === color).map((point) => point.rating)
+  const exact = (values: readonly number[]) => (values.length ? percent(average(values) / 100) : '–')
+  const queue = useReviewQueue()
+  const open = (games ?? []).filter(needsReview).length
+  const waiting = queue.waiting.length > 0 || open > 0
+  return (
+    <>
+      {waiting && <ReviewQueue open={open} />}
+      <Box className="stack" data-gap="large">
+        <h2>Your moves</h2>
+        {both && (
+          <Choices
+            legend="Games against"
+            hideLegend
+            options={[
+              { value: 'all', label: 'All games' },
+              { value: 'computer', label: 'Computer' },
+              { value: 'online', label: 'People' },
+            ]}
+            value={rivals}
+            onChange={setRivals}
+            minWidth={96}
+          />
+        )}
+        {moves > 0 ? (
+          <>
+            <MoveTable labels={judged.labels} />
+            <p className="muted small">
+              {moves} moves of yours, from {judged.games === 1 ? 'one reviewed game' : `${judged.games} reviewed games`}.
+              {!waiting && reviewGames && ' New games are added by themselves once they end.'}
+            </p>
+          </>
+        ) : (
+          <p>Once a game has been reviewed, every move of yours is counted here: brilliant, great, good, and the ones that went wrong.</p>
+        )}
+      </Box>
+      {judged.accuracy.length > 0 && (
+        <Box className="stack" data-gap="large">
+          <h2>Accuracy</h2>
+          <dl className="record-facts" data-three="">
+            <MedalFact name="all moves" value={exact(judged.accuracy.map((point) => point.rating))} />
+            <MedalFact name="with White" value={exact(with_('w'))} />
+            <MedalFact name="with Black" value={exact(with_('b'))} />
+          </dl>
+          {judged.accuracy.length > 1 && <RatingGraph points={judged.accuracy} label="Game by game" unit="game" measure="Accuracy" limit={100} />}
+        </Box>
+      )}
+    </>
+  )
+}
+
+/** Goes through the games that nobody has looked at yet, while you do something else. */
+const ReviewQueue = ({ open }: { open: number }) => {
+  const { waiting, done, share } = useReviewQueue()
+  const all = waiting.length + done
+  return (
+    <Box className="review-queue stats-wide">
+      <h2>{waiting.length ? 'Reviewing your games' : `${open} ${open === 1 ? "game hasn't" : "games haven't"} been reviewed`}</h2>
+      {waiting.length ? (
+        <>
+          <label className="field">
+            <span className="field-label" role="status">
+              Game {done + 1} of {all}
+            </span>
+            <progress className="progress" max={all} value={done + share} />
+          </label>
+          <p className="muted small">You can leave this page. It waits while you play, and goes on by itself.</p>
+          <Button onClick={stopReviews}>Stop</Button>
+        </>
+      ) : (
+        <>
+          <p>The engine looks at every move, so it can be counted here. A game takes about 20 seconds, and you can do something else meanwhile.</p>
+          <Button kind="primary" onClick={() => void reviewAll()}>
+            {open === 1 ? 'Review it' : 'Review them all'}
+          </Button>
+        </>
+      )}
+    </Box>
+  )
+}
+
+const longDate = (at: number) => new Date(at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+
+const Ratings = ({ games }: { games: SavedGame[] | null }) => {
+  const puzzles = usePuzzles()
+  const me = useIdentity((state) => state.me)
+  const signedIn = useAccount((state) => state.username !== null && !state.ended)
+  const online = useMemo(
+    () => (games ?? []).filter((game) => game.mode === 'online' && game.rating !== undefined).map((game) => ({ at: game.updatedAt, rating: game.rating as number })).reverse(),
+    [games],
+  )
+  const now = me?.ratedGames ? me.rating : online.at(-1)?.rating
+  const first = Math.min(...(games ?? []).map((game) => game.createdAt), signedIn && me?.joined ? me.joined : Infinity)
+  return (
+    <>
+      <Box className="stack" data-gap="large">
+        {now !== undefined ? (
+          <RatingCard title="Online rating" now={now} points={online} best={Math.max(now, ...online.map((point) => point.rating))} count={`${Math.max(me?.ratedGames ?? 0, online.length)} rated games`} unit="game" />
+        ) : (
+          <>
+            <h2>Online rating</h2>
+            <p>It starts at 1200 and moves with every rated game: a quick match, or a rated challenge to a friend.</p>
+            <Button kind="primary" onClick={() => navigate('/people')}>
+              Play people
+            </Button>
+          </>
+        )}
+      </Box>
+      <Box className="stack" data-gap="large">
+        {puzzles.rated ? (
+          <RatingCard title="Puzzle rating" now={puzzles.rating} points={puzzles.history} best={Math.max(puzzles.rating, ...puzzles.history.map((entry) => entry.rating))} count={`${puzzles.rated} rated puzzles`} unit="puzzle" />
+        ) : (
+          <>
+            <h2>Puzzle rating</h2>
+            <p>Solve a few rated puzzles, and their level follows yours.</p>
+            <Button kind="primary" onClick={() => navigate('/puzzles/rated')}>
+              Try a rated puzzle
+            </Button>
+          </>
+        )}
+      </Box>
+      {Number.isFinite(first) && (
+        <Box className="stats-wide">
+          <p>{signedIn && me?.joined ? `You joined Boxwood on ${longDate(me.joined)}.` : `Your first saved game is from ${longDate(first)}.`}</p>
+        </Box>
+      )}
+    </>
+  )
+}
+
+const PuzzleNumbers = () => {
+  const puzzles = usePuzzles()
+  const tried = CATEGORIES.map((category) => ({ category, record: puzzles.categories[category.id] }))
+    .flatMap(({ category, record }) => (record && record.tried >= 3 ? [{ category, record, rate: successRate(record) ?? 0 }] : []))
+    .sort((a, b) => b.rate - a.rate || b.record.tried - a.record.tried)
+  const lists = tried.length >= 6 ? ([['What you do best', tried.slice(0, 3)], ['Worth practicing', tried.slice(-3).reverse()]] as const) : tried.length ? ([['By category', tried]] as const) : []
+  const all = puzzles.solved + puzzles.failed
+  return (
+    <>
+      <Box className="stack" data-gap="large">
+        <h2>Your puzzles</h2>
+        {all ? (
+          <dl className="record-facts">
+            <MedalFact name="solved" value={puzzles.solved} />
+            <MedalFact name="first try" value={percent(puzzles.solved / all)} />
+            <MedalFact name="best rush" value={Math.max(puzzles.rushBest, puzzles.rushLongBest)} />
+            <MedalFact name="best streak" value={puzzles.streakBest} />
+          </dl>
+        ) : (
+          <p>Solve a few puzzles, and this page shows what you are good at.</p>
+        )}
+        <dl className="plain-facts">
+          <div>
+            <dt>Daily puzzle, days in a row</dt>
+            <dd>{puzzles.bestStreak} at best</dd>
+          </div>
+          <div>
+            <dt>Brilliant moves found</dt>
+            <dd>{puzzles.brilliant}</dd>
+          </div>
+          <div>
+            <dt>Tricky moves found</dt>
+            <dd>{puzzles.tricky}</dd>
+          </div>
+        </dl>
+        <Button onClick={() => navigate('/puzzles')}>Go to the puzzles</Button>
+      </Box>
+      {lists.length > 0 && (
+        <Box className="stack" data-gap="large">
+          {lists.map(([title, rows]) => (
+            <div key={title}>
+              <h2>{title}</h2>
+              <ul className="kind-rows">
+                {rows.map(({ category, record, rate }) => (
+                  <li key={category.id}>
+                    <CategoryIcon id={category.id} size={30} />
+                    <strong>{category.name}</strong>
+                    <span>
+                      <strong>{percent(rate)}</strong> <span className="muted small">of {record.tried}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </Box>
+      )}
+    </>
+  )
+}
 
 /** The last two weeks, one column a day. Games and puzzles have a row each, because they come in very different numbers. */
 const Fortnight = ({ games }: { games: readonly SavedGame[] }) => {
@@ -189,7 +373,7 @@ const OpeningTable = ({ title, rows }: { title: string; rows: readonly OpeningRo
             <td>{percent(winShare(row))}</td>
             <td className="results-bar">
               <ResultBar entry={row} />
-              <span className="visually-hidden">{say(row)}</span>
+              <span className="visually-hidden">{sayTally(row)}</span>
             </td>
           </tr>
         ))}

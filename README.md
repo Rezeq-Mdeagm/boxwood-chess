@@ -63,7 +63,7 @@ Everything here is already built. These commands make it again:
 | `npm run models` | Builds the six 3D pieces from their outlines |
 | `npm run pieces` | Photographs the 3D pieces for the 2D board. Needs Chromium |
 | `npm run pixels`, `npm run textures`, `npm run icons`, `npm run fonts` | The Pixel set, the board textures, the app icons and the trimmed fonts |
-| `npm run art` | Renders the menu pictures in Blender: the table, the logo, the wood and brass parts, and the opponents. Takes about an hour. `scripts/art/build.sh` lists what it needs |
+| `npm run art` | Renders the menu pictures in Blender: the table, the logo, the wood and brass parts, the opponents and the profile pictures. Takes about an hour and a half. `scripts/art/build.sh` lists what it needs |
 | `npm run functions:core` | Copies the shared rules to the server functions. A test fails if you forget |
 
 ## How it is put together
@@ -77,7 +77,8 @@ Everything here is already built. These commands make it again:
 | `src/pieces`, `src/theme` | The eight piece sets, the boards and the customizer |
 | `src/puzzles`, `src/review` | Puzzle modes and game review |
 | `src/learn` | Lessons, the opening trainer, endings and the square finder |
-| `src/progress` | Statistics, trophies and daily goals |
+| `src/progress`, `src/stats` | Statistics, trophies and daily goals |
+| `src/social` | Profile pictures |
 | `src/setup`, `src/share` | The position editor, and pictures and animations to share |
 | `src/online` | Friend links, quick matches, accounts and syncing |
 | `src/sound` | Every sound, made in code by a background worker |
@@ -116,7 +117,7 @@ Stockfish runs unmodified from `public/engine`.
 - Nothing is sent before the account's newest copy has been read and joined with what is here. Settings are joined one by one, progress keeps the better result, and the newer copy of a game wins. What you just did on a device is never undone by an older copy.
 - A game goes from all devices only when you delete it. If a browser loses its storage, the games come back from the account.
 - The account keeps the newest 300 games. Older ones stay on the devices that have them.
-- Signing out takes the account's games and progress off the device as soon as they are safe on the server, so the next person on a shared computer starts fresh. If the server can't be reached, you can sign out and keep everything on the device instead.
+- Signing out takes the account's games, progress, name and picture off the device as soon as they are safe on the server, so the next person on a shared computer starts fresh. If the server can't be reached, you can sign out and keep everything on the device instead.
 - A bad connection never turns an account into a guest. If a sign-in has really ended, for example after a new password, the profile page says so and nothing on the device is lost.
 - Trying to create an account again after a lost answer signs you in, as long as the password is the same.
 
@@ -153,10 +154,17 @@ Stockfish runs unmodified from `public/engine`.
 **Progress**
 
 - Everything on the statistics page is worked out from the games saved on the device, the puzzles tried and the lessons done. Games from a set position, imported games and games between two people on one device don't count as yours.
+- The statistics have four sections: results, moves, rating and puzzles. Under moves, every move you played is counted by how good it was, from brilliant to blunder.
+- Counting moves needs a review. So finished games are reviewed by themselves, one at a time, while no board is open and the app is in front. Games from before that can be reviewed with one tap. A switch in the settings turns it off.
 - There are 30 trophies, most of them in steps from bronze to crystal. A trophy stays won, even if the games behind it are deleted.
 - Three small goals a day: the daily puzzle, one finished game, and five puzzles or something new learned. Any of them keeps the row of days going.
 - Newcomers get one question on the main menu: how well do you play? It sets the first opponent, the coach and the first puzzles, and it can be ignored.
 - With an account, lessons, trophies and goals follow you to other devices, and the better result wins.
+
+**Pictures**
+
+- There are 24 pictures to choose from, all of them characters made from the game's own pieces.
+- You can use a photo instead. It is cropped and made small on the device, which also removes what cameras hide in a file, such as the place.
 
 **Setting up and sharing**
 

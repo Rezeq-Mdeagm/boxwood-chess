@@ -1,6 +1,8 @@
 import { removeKey } from '../state/storage.ts'
 import { useGame } from '../state/game-store.ts'
 import { clearCurrent, dropFromArchive, readArchive } from '../state/archive.ts'
+import { useSettings } from '../state/settings.ts'
+import { keepPhoto } from '../social/photo.ts'
 import { forgetAccount, rememberAccount, useAccount } from './account-state.ts'
 import { OnlineError, account, forgetSession, supabase } from './client.ts'
 import { loadIdentity, useIdentity } from './identity.ts'
@@ -88,8 +90,8 @@ export const changePassword = async (password: string): Promise<void> => {
 const PRIVATE = ['stats', 'puzzles', 'learn', 'days', 'trophies', 'fixed', 'online', 'deleted'].map((name) => `boxwood.${name}`)
 
 /**
- * Signs out. The account's games and progress leave this device once they are safe on the server, so the next person
- * starts fresh. Resolves with false if the server can't be reached: then nothing has happened yet.
+ * Signs out. The account's games, progress, name and picture leave this device once they are safe on the server, so the
+ * next person starts fresh. Resolves with false if the server can't be reached: then nothing has happened yet.
  * With `keep`, everything stays here.
  */
 export const signOut = async (keep = false): Promise<boolean> => {
@@ -102,6 +104,8 @@ export const signOut = async (keep = false): Promise<boolean> => {
     useGame.setState({ live: null, viewPly: null })
     clearCurrent()
     for (const key of PRIVATE) removeKey(key)
+    useSettings.getState().set({ name: '', avatar: 'pawn' })
+    keepPhoto(null)
     for (const game of (await readArchive()) ?? []) if (game.mode === 'online' || !game.ply || safe.has(game.id)) await dropFromArchive(game.id)
   }
   // Last, because other open tabs start again when they see this.
