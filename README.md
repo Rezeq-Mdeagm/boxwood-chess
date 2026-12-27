@@ -2,7 +2,34 @@
 
 A chess game for phones and computers. Learn chess from zero, play the computer at eight levels with or without a coach, find an opponent online, invite a friend by link, play face to face on one device, and solve 133,000 rated puzzles of 81 kinds. Add friends, challenge them, see who is ahead between the two of you, and climb the leaderboard. Review your games, win trophies, set up positions, share games as pictures or animations, restyle the board and pieces in 2D or 3D, and install it as an app that works offline.
 
+**[Play it at boxwood-chess.vercel.app](https://boxwood-chess.vercel.app)**
+
+![The main menu on a computer: carved chess pieces on a table in the evening, the name Boxwood in wooden letters, and wooden signs for playing the computer, playing people, face to face, puzzles and learning](docs/images/menu.jpg)
+
 Built with React, TypeScript, Vite, chess.js, Stockfish 19, Three.js with React Three Fiber, Zustand and Supabase.
+
+## What it looks like
+
+![Four phones: the main menu, a game in which a lifted knight shows the squares it can go to, the same game on the 3D board, and a game face to face with the far player's pieces, name and clock turned around](docs/images/phones-play.jpg)
+
+The main menu, a knight that shows where it can go, the same game in 3D, and a game face to face across one phone.
+
+![Four phones: the review of a game with its brilliant move explained, the eight computer opponents, the friends page, and the choice of boards and pieces with a neon set](docs/images/phones-more.jpg)
+
+A brilliant move in a game review, the eight computer opponents, the friends page, and one of the looks for the board and pieces.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/board-3d.jpg" alt="A game on the 3D board on a computer, with the moves and the buttons in a wooden panel beside it"><br>The 3D board</td>
+    <td width="50%"><img src="docs/images/review.jpg" alt="The review of a finished game: a queen sacrifice has the blue mark of a brilliant move, and every other move has its own mark in the list"><br>Game review, with a mark and a reason for every move</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/puzzles.jpg" alt="The puzzle page: today's puzzle, rated puzzles, puzzle rush and puzzle streak, and a cabinet of categories with their medals"><br>133,000 puzzles of 81 kinds</td>
+    <td><img src="docs/images/learn.jpg" alt="The page for learning: lessons from the first move on, openings and endings"><br>Lessons, openings and endings</td>
+  </tr>
+</table>
+
+The players, games and numbers in these pictures are made up.
 
 ## Run it
 
@@ -84,6 +111,7 @@ Everything here is already built. These commands make it again:
 | `src/sound` | Every sound, made in code by a background worker |
 | `src/state` | Settings, saved games and the game in progress |
 | `supabase` | The database and the two server functions |
+| `docs/images` | The pictures in this file |
 
 Stockfish runs unmodified from `public/engine`.
 
