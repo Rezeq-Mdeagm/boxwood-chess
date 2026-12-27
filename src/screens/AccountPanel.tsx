@@ -5,6 +5,7 @@ import { forgetAccount, useAccount, useSaved } from '../online/account-state.ts'
 import { PASSWORD_MIN, USERNAME, changePassword, deleteAccount, passwordProblem, register, signIn, signOut, tidyUsername } from '../online/account.ts'
 import { hasServer } from '../online/client.ts'
 import { useIdentity } from '../online/identity.ts'
+import { navigate } from '../router.tsx'
 import { usePhoto } from '../social/photo.ts'
 import { useSettings } from '../state/settings.ts'
 import { Picture } from '../ui/Picture.tsx'
@@ -51,13 +52,16 @@ export const AccountPanel = () => {
             : ended
               ? `Sign in to ${username} again to keep saving to your account. Nothing on this device is lost.`
               : hasServer
-                ? "Everything is saved on this device. With an account, it's on your other devices too."
+                ? "Everything is saved on this device. With an account, it's on your other devices too, and you can add friends."
                 : 'Everything is saved on this device.'}
         </p>
       </div>
       {hasServer && <div className="row">
         {signedIn ? (
-          <Button onClick={() => setTask('manage')}>Manage account</Button>
+          <>
+            <Button onClick={() => setTask('manage')}>Manage account</Button>
+            <Button onClick={() => navigate(`/player/${username}`)}>Your page</Button>
+          </>
         ) : ended ? (
           <>
             <Button kind="primary" onClick={() => setTask('sign-in')}>
@@ -192,7 +196,7 @@ const Problem = ({ text }: { text: string }) => (
   </p>
 )
 
-const AccountForm = ({ mode, name, onSwitch, onDone }: { mode: 'register' | 'sign-in'; name: string; onSwitch: () => void; onDone: () => void }) => {
+export const AccountForm = ({ mode, name, onSwitch, onDone }: { mode: 'register' | 'sign-in'; name: string; onSwitch: () => void; onDone: () => void }) => {
   const [username, setUsername] = useState(name)
   const [password, setPassword] = useState('')
   const [problem, setProblem] = useState('')
@@ -247,6 +251,7 @@ const AccountForm = ({ mode, name, onSwitch, onDone }: { mode: 'register' | 'sig
         fresh={creating}
         {...(creating ? { note: `At least ${PASSWORD_MIN} characters. There is no email address, so a forgotten password can't be sent to you. Keep it somewhere safe.` } : {})}
       />
+      {creating && <p className="muted small">Your statistics are open to other players at first. Under Friends you choose who sees them.</p>}
       <Problem text={problem} />
       <Button type="submit" kind="primary" size="large" wide disabled={busy}>
         {busy ? 'One moment' : creating ? 'Create account' : 'Sign in'}

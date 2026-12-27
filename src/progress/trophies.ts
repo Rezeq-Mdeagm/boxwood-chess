@@ -99,6 +99,9 @@ const LADDERS: Record<number, readonly Tier[]> = {
   4: ['bronze', 'silver', 'gold', 'crystal'],
 }
 
+/** The metal of a trophy after so many of its steps. */
+export const tierOf = (trophy: Trophy, step: number): Tier => (step ? (LADDERS[trophy.goals.length] as readonly Tier[])[step - 1] : null) ?? 'none'
+
 export interface TrophyProgress {
   trophy: Trophy
   /** How many of its steps have been reached. */

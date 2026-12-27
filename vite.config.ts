@@ -31,6 +31,7 @@ export default defineConfig({
           { name: 'Play the computer', url: '/computer', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
           { name: "Today's puzzle", url: '/puzzles/daily', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
           { name: 'Play people', url: '/people', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
+          { name: 'Friends', url: '/friends', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
         ],
       },
       workbox: {

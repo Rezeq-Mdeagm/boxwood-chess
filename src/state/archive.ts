@@ -115,8 +115,27 @@ export const saveToArchive = async (game: SavedGame, quiet = false): Promise<voi
   }
 }
 
+let caughtUp: Promise<void> | null = null
+
+/**
+ * Closing the app right after a move can cut off the last save here. The game that was on the board is also in
+ * localStorage, which never misses one, so the list is completed from there once after every start.
+ */
+const catchUp = (): Promise<void> => {
+  caughtUp ??= (async () => {
+    const current = readCurrent()
+    if (!current || !(current.ply > 0)) return
+    const stored = await run('readonly', (store) => store.get(current.id) as IDBRequest<SavedGame | undefined>)
+    if (!stored || stored.updatedAt < current.updatedAt) await run('readwrite', (store) => store.put(current))
+  })().catch(() => {
+    caughtUp = null
+  })
+  return caughtUp
+}
+
 /** All saved games, newest first. Null when the storage doesn't answer, which must never be mistaken for "no games". */
 export const readArchive = async (): Promise<SavedGame[] | null> => {
+  await catchUp()
   try {
     const games = await run('readonly', (store) => store.getAll() as IDBRequest<SavedGame[]>)
     return games.sort((a, b) => b.updatedAt - a.updatedAt)

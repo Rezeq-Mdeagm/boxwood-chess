@@ -4,7 +4,7 @@ import type { Outcome } from '../core/index.ts'
 import { useAccount } from '../online/account-state.ts'
 import { useIdentity } from '../online/identity.ts'
 import { allJudged, gameStats, total, winShare } from '../progress/game-stats.ts'
-import type { GameStats, OpeningRow } from '../progress/game-stats.ts'
+import type { GameStats } from '../progress/game-stats.ts'
 import { useDays } from '../progress/today.ts'
 import { CATEGORIES } from '../puzzles/categories.ts'
 import { CategoryIcon } from '../puzzles/category-icons.tsx'
@@ -15,7 +15,8 @@ import { navigate, usePath } from '../router.tsx'
 import type { SavedGame } from '../state/archive.ts'
 import { useSettings } from '../state/settings.ts'
 import { emptyRecord, useStats } from '../state/stats.ts'
-import { MedalFact, MoveTable, RatingCard, ResultBar, ResultRows, average, percent, sayTally } from '../stats/parts.tsx'
+import { average, percent } from '../stats/numbers.ts'
+import { MedalFact, MoveTable, OpeningTable, RatingCard, ResultBar, ResultRows } from '../stats/parts.tsx'
 import { Box, Button, Choices } from '../ui/controls.tsx'
 import { RatingGraph } from '../ui/RatingGraph.tsx'
 import { SubTabs } from '../ui/SubTabs.tsx'
@@ -213,7 +214,10 @@ const Ratings = ({ games }: { games: SavedGame[] | null }) => {
     <>
       <Box className="stack" data-gap="large">
         {now !== undefined ? (
-          <RatingCard title="Online rating" now={now} points={online} best={Math.max(now, ...online.map((point) => point.rating))} count={`${Math.max(me?.ratedGames ?? 0, online.length)} rated games`} unit="game" />
+          <>
+            <RatingCard title="Online rating" now={now} points={online} best={Math.max(now, ...online.map((point) => point.rating))} count={`${Math.max(me?.ratedGames ?? 0, online.length)} rated games`} unit="game" />
+            <Button onClick={() => navigate('/friends/leaders')}>See the leaderboard</Button>
+          </>
         ) : (
           <>
             <h2>Online rating</h2>
@@ -353,33 +357,6 @@ const Fortnight = ({ games }: { games: readonly SavedGame[] }) => {
     </Box>
   )
 }
-
-const OpeningTable = ({ title, rows }: { title: string; rows: readonly OpeningRow[] }) =>
-  rows.length ? (
-    <table className="results openings-table">
-      <thead>
-        <tr>
-          <th scope="col">{title}</th>
-          <th scope="col">Games</th>
-          <th scope="col">Points</th>
-          <td />
-        </tr>
-      </thead>
-      <tbody>
-        {rows.slice(0, 6).map((row) => (
-          <tr key={row.name}>
-            <th scope="row">{row.name}</th>
-            <td>{total(row)}</td>
-            <td>{percent(winShare(row))}</td>
-            <td className="results-bar">
-              <ResultBar entry={row} />
-              <span className="visually-hidden">{sayTally(row)}</span>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  ) : null
 
 const ENDINGS: Record<Outcome['reason'], string> = {
   checkmate: 'Checkmate',

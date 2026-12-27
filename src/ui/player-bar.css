@@ -6,6 +6,28 @@
   height: 100%;
 }
 
+/* The picture, with the disc of the side at its edge. */
+.player-face {
+  position: relative;
+  flex: none;
+}
+
+.player-face .player-side {
+  position: absolute;
+  right: -3px;
+  bottom: -2px;
+  width: 14px;
+  height: 14px;
+}
+
+.player[data-active] .player-face .player-side {
+  box-shadow: none;
+}
+
+.player[data-active] .player-face .picture {
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink);
+}
+
 .player-text {
   display: grid;
   flex: 1;

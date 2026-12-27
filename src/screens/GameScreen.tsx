@@ -56,7 +56,10 @@ import { CoachNote, useCoachView } from '../ui/CoachNote.tsx'
 import { EvalBar } from '../ui/EvalBar.tsx'
 import { FitTitle } from '../ui/FitTitle.tsx'
 import { MoveList } from '../ui/MoveList.tsx'
+import { LevelPicture } from '../ui/LevelPicture.tsx'
+import { Picture } from '../ui/Picture.tsx'
 import { PlayerBar } from '../ui/PlayerBar.tsx'
+import { usePhoto } from '../social/photo.ts'
 import { ResultPanel } from '../ui/ResultPanel.tsx'
 import { TypeMove } from '../ui/TypeMove.tsx'
 import { copyText, downloadText } from '../ui/share.ts'
@@ -82,6 +85,8 @@ const Playing = ({ live }: { live: LiveGame }) => {
   const { viewPly, orientation } = useGame()
   const theme = useTheme((state) => state.theme)
   const turnBoard = useSettings((state) => state.turnBoard)
+  const avatar = useSettings((state) => state.avatar)
+  const photo = usePhoto((state) => state.photo)
   // The coach needs the engine for itself, and says more than a bar does.
   const showEval = useSettings((state) => state.evalBar) && !live.coach
   const opponent = useOpponent()
@@ -177,6 +182,7 @@ const Playing = ({ live }: { live: LiveGame }) => {
       paused={live.paused === color}
       onLowTime={lowTime}
       note={computer && color !== live.human && opponent.thinking ? <Thinking /> : undefined}
+      picture={computer ? color === live.human ? <Picture avatar={avatar} photo={photo?.image} size={36} /> : <LevelPicture level={live.level ?? 1} size={36} /> : undefined}
     />
   )
   const ending = live.ending ? findEnding(live.ending) : null

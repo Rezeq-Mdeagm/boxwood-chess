@@ -1,6 +1,6 @@
 /** A row of plain wooden tabs, for the sections inside a page. The arrow keys move between them. */
 export const SubTabs = <T extends string>({ label, tabs, open, onPick, id }: { label: string; tabs: readonly { id: T; name: string }[]; open: T; onPick: (id: T) => void; id: string }) => (
-  <div className="group-tabs sub-tabs" role="tablist" aria-label={label} style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}>
+  <div className="group-tabs sub-tabs" role="tablist" aria-label={label} data-many={tabs.length > 4 || undefined} style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}>
     {tabs.map((tab, index) => (
       <button
         key={tab.id}

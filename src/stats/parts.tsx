@@ -2,17 +2,15 @@ import { MOVE_LABELS } from '../core/index.ts'
 import type { MoveLabel } from '../core/index.ts'
 import { MARKS } from '../board/marks.ts'
 import { MoveMark } from '../board/MoveMark.tsx'
-import type { Tally } from '../progress/game-stats.ts'
+import { total, winShare } from '../progress/game-stats.ts'
+import type { OpeningRow, Tally } from '../progress/game-stats.ts'
 import { Medal } from '../ui/Medal.tsx'
 import { RatingGraph } from '../ui/RatingGraph.tsx'
 import type { RatingPoint } from '../ui/RatingGraph.tsx'
+import { percent, sayTally } from './numbers.ts'
 import './stats.css'
 
 // Pieces of statistics that look the same on your own page and on someone else's.
-
-export const percent = (share: number): string => `${Math.round(share * 100)}%`
-export const average = (values: readonly number[]): number => values.reduce((sum, value) => sum + value, 0) / values.length
-export const sayTally = ({ win, draw, loss }: Tally): string => `${win} won, ${draw} drawn, ${loss} lost`
 
 /** Won, drawn and lost as one bar. The words next to it say the same. */
 export const ResultBar = ({ entry }: { entry: Tally }) => (
@@ -79,6 +77,34 @@ export const MoveTable = ({ labels }: { labels: Record<MoveLabel, number> }) => 
     </>
   )
 }
+
+/** The openings someone plays most, with how well they go. */
+export const OpeningTable = ({ title, rows }: { title: string; rows: readonly OpeningRow[] }) =>
+  rows.length ? (
+    <table className="results openings-table">
+      <thead>
+        <tr>
+          <th scope="col">{title}</th>
+          <th scope="col">Games</th>
+          <th scope="col">Points</th>
+          <td />
+        </tr>
+      </thead>
+      <tbody>
+        {rows.slice(0, 6).map((row) => (
+          <tr key={row.name}>
+            <th scope="row">{row.name}</th>
+            <td>{total(row)}</td>
+            <td>{percent(winShare(row))}</td>
+            <td className="results-bar">
+              <ResultBar entry={row} />
+              <span className="visually-hidden">{sayTally(row)}</span>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  ) : null
 
 const MONTH = 30 * 86_400_000
 

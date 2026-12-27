@@ -68,6 +68,31 @@ describe('counting every kind of move', () => {
   })
 })
 
+describe('closing the app at the wrong moment', () => {
+  it('completes the list with the game that was on the board', async () => {
+    const first = await import('../../src/state/archive.ts')
+    // The save before the last move went through. The last one only reached localStorage.
+    await first.saveToArchive(saved('last', 'e4 e5', { outcome: null, updatedAt: 100 }))
+    localStorage.setItem('boxwood.current', JSON.stringify(saved('last', 'e4 e5 Qh5', { updatedAt: 200 })))
+    vi.resetModules()
+    const second = await import('../../src/state/archive.ts')
+    expect(await second.listArchive()).toMatchObject([{ id: 'last', ply: 3, outcome: { reason: 'resignation' } }])
+  })
+
+  it('never puts an older copy over a newer one, and brings nothing back that was deleted', async () => {
+    const first = await import('../../src/state/archive.ts')
+    await first.saveToArchive(saved('last', 'e4 e5', { updatedAt: 200, review: [] }))
+    localStorage.setItem('boxwood.current', JSON.stringify(saved('last', 'e4 e5', { updatedAt: 200 })))
+    vi.resetModules()
+    const second = await import('../../src/state/archive.ts')
+    expect((await second.listArchive())[0]?.review).toEqual([])
+    await second.deleteFromArchive('last')
+    vi.resetModules()
+    const third = await import('../../src/state/archive.ts')
+    expect(await third.listArchive()).toEqual([])
+  })
+})
+
 describe('reviewing games on the side', () => {
   const load = async () => ({ queue: await import('../../src/review/queue.ts'), archive: await import('../../src/state/archive.ts'), settings: await import('../../src/state/settings.ts') })
 

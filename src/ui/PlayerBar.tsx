@@ -24,6 +24,8 @@ export interface PlayerBarProps {
   paused?: boolean
   onLowTime?: () => void
   note?: ReactNode
+  /** Who it is. Without one, only the disc in the color of the side is shown. */
+  picture?: ReactNode
 }
 
 export const PlayerBar = memo(function PlayerBar({
@@ -37,11 +39,19 @@ export const PlayerBar = memo(function PlayerBar({
   paused,
   onLowTime,
   note,
+  picture,
 }: PlayerBarProps) {
   const enemy = opposite(color)
   return (
     <div className="player" data-active={active || undefined}>
-      <span className="player-side" data-color={color} aria-hidden="true" />
+      {picture ? (
+        <span className="player-face" aria-hidden="true">
+          {picture}
+          <span className="player-side" data-color={color} />
+        </span>
+      ) : (
+        <span className="player-side" data-color={color} aria-hidden="true" />
+      )}
       <div className="player-text">
         <span className="player-name">
           {name}

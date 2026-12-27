@@ -1,0 +1,345 @@
+.player-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px 20px;
+}
+
+.player-who {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.player-who h2 {
+  overflow-wrap: anywhere;
+  font-size: clamp(1.25rem, 6vw, 1.75rem);
+}
+
+.player-who h2::after {
+  display: none;
+}
+
+.player-who b[data-here] {
+  color: var(--good);
+}
+
+.player-do {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 12px;
+}
+
+.player-do .btn {
+  flex: 1 1 auto;
+}
+
+@media (min-width: 760px) {
+  .player-head {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .player-do {
+    grid-column: auto;
+  }
+}
+
+/* ---- The score between two players ---- */
+
+.score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin: 0 -16px;
+  padding: 18px 10px 14px;
+  background:
+    radial-gradient(72% 100% at 50% 0%, rgb(255 216 150 / 0.38), transparent 76%),
+    linear-gradient(#1f3a2e, #10201a);
+  box-shadow: inset 0 0 40px rgb(0 0 0 / 0.72);
+  color: #f7ecd2;
+}
+
+.score > span {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+}
+
+.score .picture {
+  --size: clamp(58px, 18vw, 84px) !important;
+}
+
+.score strong {
+  width: 100%;
+  font: 700 1rem/1.2 var(--display);
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.score > b {
+  display: flex;
+  align-items: baseline;
+  gap: 0.18em;
+  padding-bottom: 24px;
+  color: var(--brass-ink);
+  font: 700 clamp(1.625rem, 8.6vw, 3rem) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 6px rgb(0 0 0 / 0.9);
+}
+
+.score i {
+  font-style: normal;
+  opacity: 0.7;
+}
+
+@media (min-width: 700px) {
+  .score {
+    margin: 0 -26px;
+  }
+}
+
+/* ---- Side by side ---- */
+
+.side-by-side,
+.kinds {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.side-by-side th,
+.side-by-side td {
+  padding: 9px 0 9px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+
+.side-by-side th[scope='row'] {
+  padding-left: 0;
+  font-weight: 400;
+  text-align: left;
+}
+
+.side-by-side thead th {
+  width: 29%;
+  font: 700 1rem/1.2 var(--display);
+  overflow-wrap: anywhere;
+  vertical-align: bottom;
+}
+
+.side-by-side thead th:nth-child(2) {
+  width: 20%;
+}
+
+.side-by-side td[data-better] {
+  color: var(--good);
+  font-weight: 700;
+}
+
+.side-by-side tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+/* Yours grow to the left, theirs to the right, with the kind of move between them. */
+.kinds {
+  table-layout: fixed;
+}
+
+.kinds th,
+.kinds td {
+  padding: 5px 0;
+  text-align: center;
+}
+
+.kinds thead > tr > :nth-child(2) {
+  width: 42%;
+}
+
+.kinds thead th {
+  font: 700 1rem/1.2 var(--display);
+  overflow-wrap: anywhere;
+  vertical-align: bottom;
+}
+
+.kinds thead > tr > :first-child,
+.kinds tbody > tr > :first-child {
+  text-align: right;
+}
+
+.kinds thead > tr > :last-child,
+.kinds tbody > tr > :last-child {
+  text-align: left;
+}
+
+.kinds tbody th {
+  font: 700 clamp(0.8125rem, 3.7vw, 0.9688rem) / 1.2 var(--display);
+}
+
+/* The pins stand in one line, below each other. */
+.kinds tbody tr:not(.kinds-accuracy) th {
+  padding-left: 10px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.kinds tbody th .pin {
+  margin-right: 7px;
+  font-size: 0.9375rem;
+  vertical-align: middle;
+}
+
+.kinds-accuracy > * {
+  padding-bottom: 12px;
+  font-size: 1.1875rem;
+  font-weight: 700;
+}
+
+.kinds-accuracy th {
+  font-size: 1rem;
+}
+
+.kinds tr[data-none] {
+  color: var(--ink-2);
+}
+
+.kinds tr[data-none] .pin {
+  opacity: 0.45;
+}
+
+.kind-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.kinds tbody > tr > :first-child .kind-bar {
+  flex-direction: row-reverse;
+}
+
+.kinds tbody > tr > :last-child .kind-bar {
+  flex-direction: row;
+}
+
+.kind-bar i {
+  min-width: 0;
+  height: 14px;
+  border-radius: 3px;
+}
+
+.kind-bar b {
+  order: 2;
+  font-weight: 650;
+}
+
+/* ---- Beaten opponents and trophies ---- */
+
+.crowns {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crowns li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding-top: 12px;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* The crown sits on the head, and the heads are at different heights. */
+.crowns svg {
+  position: absolute;
+  top: calc(12px + 88px * var(--head) - 15px);
+  z-index: 1;
+  color: #e2a531;
+  filter: drop-shadow(0 1px 1px rgb(40 18 0 / 0.75));
+}
+
+.crowns img {
+  width: auto;
+  height: 88px;
+}
+
+.crowns li:not([data-won]) svg {
+  visibility: hidden;
+}
+
+.crowns li:not([data-won]) img {
+  opacity: 0.4;
+}
+
+.crowns li:not([data-won]) {
+  color: var(--ink-2);
+}
+
+.won-trophies {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 136px), 1fr));
+  gap: 0 16px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.won-trophies .trophy {
+  gap: 10px;
+}
+
+.won-trophies .category-coin {
+  width: 44px;
+  height: 44px;
+}
+
+.won-trophies .category-coin svg {
+  width: 21px;
+  height: 21px;
+}
+
+.won-trophies .trophy-text {
+  gap: 0;
+}
+
+.won-trophies .trophy-text strong {
+  font-size: 0.9688rem;
+}
+
+.won-trophies .trophy-text > span {
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+
+.game-row-text strong [data-tone='win'] {
+  color: var(--good);
+}
+
+.game-row-text strong [data-tone='loss'] {
+  color: var(--bad);
+}
+
+a.game-row {
+  color: inherit;
+  text-decoration: none;
+}
+
+.game-row > svg {
+  flex: none;
+  color: var(--ink-2);
+}
+
+.people-list > li:not(.person) {
+  border-top: 1px solid var(--line);
+}
+
+.people-list > li:first-child:not(.person) {
+  border-top: 0;
+}

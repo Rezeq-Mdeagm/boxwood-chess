@@ -1,6 +1,6 @@
 # Boxwood
 
-A chess game for phones and computers. Learn chess from zero, play the computer at eight levels with or without a coach, play people on one device, by link or matched online, and solve 20,000 rated puzzles. Review your games, win trophies, set up positions, share games as pictures or animations, restyle the board and pieces in 2D or 3D, and install it as an app that works offline.
+A chess game for phones and computers. Learn chess from zero, play the computer at eight levels with or without a coach, play people on one device, by link or matched online, and solve 20,000 rated puzzles. Add friends, challenge them, see who is ahead between the two of you, and climb the leaderboard. Review your games, win trophies, set up positions, share games as pictures or animations, restyle the board and pieces in 2D or 3D, and install it as an app that works offline.
 
 Built with React, TypeScript, Vite, chess.js, Stockfish 19, Three.js with React Three Fiber, Zustand and Supabase.
 
@@ -50,7 +50,7 @@ npm run test:server      # the database and server functions, including attempts
 
 - Browser tests need `npx playwright install chromium` once, or `CHROMIUM_PATH` set to a browser you have. Run `npm run build` first.
 - Server tests need a local Supabase: `supabase start`, then `supabase functions serve`.
-- To include the two-browser online tests, build with `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` set to the local Supabase, then run `ONLINE=1 npm run test:e2e -- online account`.
+- To include the two-browser online tests, build with `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` set to the local Supabase, then run `ONLINE=1 npm run test:e2e -- online account friends`.
 
 ## Rebuild the data and artwork
 
@@ -78,7 +78,7 @@ Everything here is already built. These commands make it again:
 | `src/puzzles`, `src/review` | Puzzle modes and game review |
 | `src/learn` | Lessons, the opening trainer, endings and the square finder |
 | `src/progress`, `src/stats` | Statistics, trophies and daily goals |
-| `src/social` | Profile pictures |
+| `src/social` | Friends, challenges, other players' pages, what others may see, and profile pictures |
 | `src/setup`, `src/share` | The position editor, and pictures and animations to share |
 | `src/online` | Friend links, quick matches, accounts and syncing |
 | `src/sound` | Every sound, made in code by a background worker |
@@ -120,6 +120,20 @@ Stockfish runs unmodified from `public/engine`.
 - Signing out takes the account's games, progress, name and picture off the device as soon as they are safe on the server, so the next person on a shared computer starts fresh. If the server can't be reached, you can sign out and keep everything on the device instead.
 - A bad connection never turns an account into a guest. If a sign-in has really ended, for example after a new password, the profile page says so and nothing on the device is lost.
 - Trying to create an account again after a lost answer signs you in, as long as the password is the same.
+
+**Friends and other players**
+
+- Friends need an account, because a guest has no name that others could find. The leaderboard can be read without one.
+- Everyone starts with open statistics, and the form for a new account says so. "Who sees your statistics" has three answers: everyone, friends or nobody. Those who don't choose everyone aren't on the leaderboard and are only found by their whole name. With nobody, the server's copy is deleted.
+- Your own photo is only ever shown to friends. Nobody looks through photos here, so strangers see the character you picked instead. Names are user names, and openings are only shown if they are on the list of openings, so there is no place to write something to strangers.
+- Two people who ask each other become friends at once. A request that was turned down can be repeated after a week. Someone you block can't find, ask or challenge you, and isn't told.
+- A challenge with a clock stays open for 15 minutes and starts as soon as it is accepted. The server checks that the sender is still there. Without a clock it can wait for three days, and the game stays under Friends until it is over. Someone who doesn't move for a week can lose it.
+- Friends can play rated games, at most ten a day against each other, so two accounts can't push each other up all day.
+- A bar with the challenge comes up on menu pages only. While a board is in use, there is just a short message.
+- "Here now" means that the app was open in the last 75 seconds. It can be switched off.
+- The leaderboard for everyone only uses what the server has seen itself: ratings, rating gained in 7 days and rated wins in 30 days. Puzzles, brilliant moves and trophies are counted on each player's device, so nobody can check them. They are compared among friends only.
+- What another player's device has sent is checked piece by piece before it is shown.
+- "You two" shows the score by color, both of your numbers side by side, every kind of move you played against each other, and each game, ready to review.
 
 **Puzzles**
 
@@ -163,7 +177,7 @@ Stockfish runs unmodified from `public/engine`.
 
 **Pictures**
 
-- There are 24 pictures to choose from, all of them characters made from the game's own pieces.
+- There are 24 pictures to choose from for everyone, all of them characters made from the game's own pieces.
 - You can use a photo instead. It is cropped and made small on the device, which also removes what cameras hide in a file, such as the place.
 
 **Setting up and sharing**
@@ -201,7 +215,8 @@ Stockfish runs unmodified from `public/engine`.
 
 ## Known limits
 
-- The live opponent feed depends on Supabase. The free plan allows 200 people connected at once.
+- The live opponent feed and news about friends depend on Supabase. The free plan allows 200 people connected at once. Beyond that, the app asks every so often instead.
+- There are no notifications while the app is closed. A challenge or a move without a clock shows up the next time you open it.
 - Level names say what an opponent feels like. The numbers are the engine's own scale, not a rating from any website.
 - Very old phones without WebGL 2 can't show the 3D board, and stay on the flat one.
 

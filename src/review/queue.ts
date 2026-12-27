@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { Game } from '../core/index.ts'
 import type { Judged } from '../core/index.ts'
 import { engine } from '../engine/engine.ts'
+import { hasBoard } from '../menu/places.ts'
 import { counts } from '../progress/digest.ts'
 import { noticeProgress } from '../progress/notice.ts'
 import { listArchive, readFromArchive, saveToArchive } from '../state/archive.ts'
@@ -32,13 +33,12 @@ export const needsReview = (game: SavedGame): boolean => counts(game) && game.pl
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-/** Pages with a board or an engine of their own. The queue waits there, and while the app is in the background. */
-const BUSY = /^\/(play|match|review|explore|setup|board|puzzles\/|learn\/(lesson|opening|find))/
+/** The queue waits while a page has a board of its own, and while the app is in the background. */
 const occupied = (): boolean => {
   if (document.visibilityState === 'hidden') return true
   const { pathname } = location
   if (pathname === '/game') return !useGame.getState().live?.outcome
-  return BUSY.test(pathname)
+  return hasBoard(pathname)
 }
 
 const drop = (id: string) => useReviewQueue.setState(({ waiting }) => ({ waiting: waiting.filter((other) => other !== id), share: 0 }))
@@ -98,14 +98,17 @@ const add = (games: readonly SavedGame[]) => {
 /** Every game that hasn't been reviewed yet, the newest first. */
 export const reviewAll = async (): Promise<void> => add(await listArchive())
 
+/** Some games in particular, by id. */
+export const reviewThese = async (ids: readonly string[]): Promise<void> => add((await listArchive()).filter((game) => ids.includes(game.id)))
+
 export const stopReviews = (): void => {
   useReviewQueue.setState({ waiting: [], share: 0 })
   engine().cancel('background')
 }
 
-/** The game that has just ended, unless the player has switched this off. */
-export const reviewLatest = async (): Promise<void> => {
+/** The latest game, if it ended just now, or within the given time. Unless the player has switched this off. */
+export const reviewLatest = async (within = 600_000): Promise<void> => {
   if (!useSettings.getState().reviewGames) return
   const [latest] = (await listArchive()).filter((game) => game.outcome)
-  if (latest && Date.now() - latest.updatedAt < 600_000) add([latest])
+  if (latest && Date.now() - latest.updatedAt < within) add([latest])
 }

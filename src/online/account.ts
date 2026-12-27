@@ -87,7 +87,7 @@ export const changePassword = async (password: string): Promise<void> => {
   if (!(await open(username, password))) throw new OnlineError('server')
 }
 
-const PRIVATE = ['stats', 'puzzles', 'learn', 'days', 'trophies', 'fixed', 'online', 'deleted'].map((name) => `boxwood.${name}`)
+const PRIVATE = ['stats', 'puzzles', 'learn', 'days', 'trophies', 'fixed', 'online', 'deleted', 'shared'].map((name) => `boxwood.${name}`)
 
 /**
  * Signs out. The account's games, progress, name and picture leave this device once they are safe on the server, so the

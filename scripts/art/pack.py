@@ -101,7 +101,7 @@ for name, (folder, width, quality) in IMAGES.items():
 FACES = "pawn scarf crown glasses music wizard gentleman party bear cat pirate chef flower helmet astronaut snowman horse unicorn robot tower bishop queen king crystal".split()
 faces = os.path.join(source, "faces")
 if os.path.isdir(faces):
-    for name, width in (("friends", 330), ("podium", 460)):
+    for name, width in (("friends", 330), ("pals", 260), ("podium", 460)):
         image = Image.open(os.path.join(faces, f"{name}.png")).convert("RGBA")
         image = image.crop(image.getchannel("A").point(lambda a: 255 if a > 40 else 0).getbbox())
         image = image.resize((width, round(image.height * width / image.width)), Image.LANCZOS)

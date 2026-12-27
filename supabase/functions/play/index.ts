@@ -1,7 +1,7 @@
 // Every change to an online game goes through here. The app says what the player wants, and this
 // function decides whether it is allowed, using the same rules code as the app.
 import { CUSTOM_LIMITS } from '../_shared/core/clock.ts'
-import { ABSENCE_LIMIT, MESSAGES, checkMove, cleanCode, flagged, seatOf } from '../_shared/core/online.ts'
+import { MESSAGES, absenceLimit, checkMove, cleanCode, flagged, seatOf } from '../_shared/core/online.ts'
 import type { GameRow } from '../_shared/core/online.ts'
 import { opposite } from '../_shared/core/types.ts'
 import type { Color, Outcome } from '../_shared/core/types.ts'
@@ -142,12 +142,12 @@ const actions: Record<string, (body: Body, player: string) => Promise<unknown>> 
     return await finish(game.id, outcome)
   },
 
-  /** Win a game whose other player has been gone for a minute. */
+  /** Win a game whose other player has been gone for a minute, or for a week if there is no clock. */
   async claim(body, player) {
     const { game, now, color } = await load(body, player)
     if (game.status !== 'active') return { game, now }
     const silence = Number(await call<number>('server_silence', { p_game: game.id, p_player: player }))
-    if (silence < ABSENCE_LIMIT) throw new Refused('still-here', 409, { game, now })
+    if (silence < absenceLimit(game)) throw new Refused('still-here', 409, { game, now })
     return await finish(game.id, game.ply < 2 ? { winner: null, reason: 'aborted' } : { winner: color, reason: 'abandoned' })
   },
 

@@ -1,59 +1,11 @@
 // Talks to a running local Supabase, the way a player's app does, and the way a cheat would.
 // Start one with "supabase start" and "supabase functions serve", then run: npm run test:server
-import { execFileSync } from 'node:child_process'
 import { createClient } from '@supabase/supabase-js'
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { nextRating } from '../../src/core/index.ts'
 import type { GameRow } from '../../src/core/index.ts'
-
-const URL = process.env['SUPABASE_URL'] ?? 'http://127.0.0.1:54321'
-const FUNCTIONS = process.env['FUNCTIONS_URL'] ?? `${URL}/functions/v1`
-const KEY = process.env['SUPABASE_PUBLISHABLE_KEY'] ?? 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH'
-const DB = process.env['DB_URL'] ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres'
-
-interface Player {
-  id: string
-  token: string
-  client: SupabaseClient
-}
-interface Answer {
-  status: number
-  refusal?: string
-  game: GameRow
-  now: number
-  [key: string]: unknown
-}
-
-const sql = (query: string): string => execFileSync('psql', [DB, '-qtAc', query], { encoding: 'utf8' }).trim()
-
-const players: Player[] = []
-const newPlayer = async (): Promise<Player> => {
-  const client = createClient(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } })
-  const { data, error } = await client.auth.signInAnonymously()
-  if (error || !data.session) throw error ?? new Error('No session')
-  const player = { id: data.session.user.id, token: data.session.access_token, client }
-  players.push(player)
-  return player
-}
-
-const send = async (name: 'play' | 'account', token: string | null, body: unknown, headers: Record<string, string> = {}): Promise<Answer> => {
-  const response = await fetch(`${FUNCTIONS}/${name}`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', apikey: KEY, ...(token ? { Authorization: `Bearer ${token}` } : {}), ...headers },
-    body: JSON.stringify(body),
-  })
-  return { status: response.status, ...((await response.json()) as object) } as Answer
-}
-const play = (player: Player, action: string, body: Record<string, unknown> = {}) => send('play', player.token, { action, ...body })
-
-let names = 0
-const register = (player: Player) =>
-  send('account', player.token, {
-    action: 'register',
-    username: `player_${Date.now().toString(36)}_${(names += 1)}`.slice(0, 20),
-    password: 'correct horse battery',
-  })
+import { KEY, URL, newPlayer, play, players, register, send, sql } from './helpers.ts'
+import type { Answer, Player } from './helpers.ts'
 
 const pair = async (control = '3+2'): Promise<{ white: Player; black: Player; game: GameRow }> => {
   const [white, black] = [await newPlayer(), await newPlayer()]
@@ -372,9 +324,9 @@ describe('players who disappear', () => {
     sql(`update public.games set turn_started_at = now() - interval '70 seconds' where id = '${timed.game.id}'`)
     sql(`alter table public.games disable trigger stamp_game;
          update public.games set updated_at = now() - interval '5 minutes' where id = '${unstarted.game.id}';
-         update public.games set updated_at = now() - interval '2 days' where id = '${slow.game.id}';
+         update public.games set updated_at = now() - interval '15 days' where id = '${slow.game.id}';
          alter table public.games enable trigger stamp_game;
-         update private.presence set seen_at = now() - interval '3 days' where game in ('${unstarted.game.id}', '${slow.game.id}');`)
+         update private.presence set seen_at = now() - interval '15 days' where game in ('${unstarted.game.id}', '${slow.game.id}');`)
     sql('select private.close_left_games()')
     const state = (id: string) => sql(`select status || ',' || coalesce(winner, '-') || ',' || coalesce(reason, '-') from public.games where id = '${id}'`)
     expect(state(timed.game.id)).toBe('finished,b,timeout')

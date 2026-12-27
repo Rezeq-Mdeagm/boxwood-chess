@@ -137,6 +137,10 @@
   animation-delay: 180ms;
 }
 
+.plank:nth-child(5) {
+  animation-delay: 240ms;
+}
+
 @keyframes plank-in {
   from {
     transform: translateX(-42px);

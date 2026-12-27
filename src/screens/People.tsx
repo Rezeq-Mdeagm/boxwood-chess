@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { TIME_CONTROLS, parseControl } from '../core/index.ts'
 import type { Color } from '../core/index.ts'
+import { FriendsIcon } from '../menu/icons.tsx'
 import { OnlineError, hasServer, play } from '../online/client.ts'
 import { shareName } from '../online/identity.ts'
 import { checkServer, useServer } from '../online/status.ts'
@@ -95,6 +96,10 @@ export const People = () => {
                     {busy ? 'Creating the link' : 'Create a link'}
                   </Button>
                 )}
+                <Button wide onClick={() => navigate('/friends')}>
+                  <FriendsIcon size={22} />
+                  Challenge a friend
+                </Button>
               </Way>
               <Way
                 id="match"

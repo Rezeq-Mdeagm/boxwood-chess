@@ -16,17 +16,33 @@ export interface Photo {
 
 export const isPhoto = (value: unknown): value is string => typeof value === 'string' && value.length < 60_000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(value)
 
-const read = (): Photo | null => {
-  const saved = readJson<Partial<Photo>>(KEY)
-  return isPhoto(saved?.image) ? { image: saved.image, at: typeof saved.at === 'number' ? saved.at : 0 } : null
+interface PhotoState {
+  photo: Photo | null
+  /** Removed here, but the server still has it. */
+  gone: boolean
 }
 
-export const usePhoto = create<{ photo: Photo | null }>(() => ({ photo: read() }))
+const read = (): PhotoState => {
+  const saved = readJson<Partial<Photo & { gone: boolean }>>(KEY)
+  return isPhoto(saved?.image) ? { photo: { image: saved.image, at: typeof saved.at === 'number' ? saved.at : 0 }, gone: false } : { photo: null, gone: Boolean(saved?.gone) }
+}
 
-export const keepPhoto = (photo: Photo | null): void => {
-  usePhoto.setState({ photo })
-  if (photo) writeJson(KEY, photo)
+export const usePhoto = create<PhotoState>(read)
+
+const store = (next: PhotoState) => {
+  usePhoto.setState(next)
+  if (next.photo) writeJson(KEY, next.photo)
+  else if (next.gone) writeJson(KEY, { gone: true })
   else removeKey(KEY)
+}
+
+/** A photo as the server has it, or none at all. */
+export const keepPhoto = (photo: Photo | null): void => store({ photo, gone: false })
+
+/** The player chose a photo, or took it away. */
+export const choosePhoto = (image: string | null): void => {
+  const { photo, gone } = usePhoto.getState()
+  store(image ? { photo: { image, at: 0 }, gone: false } : { photo: null, gone: gone || Boolean(photo?.at) })
 }
 
 /** Where the middle of the picture is, from 0 to 1 each way, and how much of it to show. */

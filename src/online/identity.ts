@@ -6,6 +6,7 @@ import { OnlineError, currentPlayer, enter, hasSession, supabase } from './clien
 export interface Identity {
   id: string
   name: string
+  avatar: string
   /** Null for guests. */
   username: string | null
   rating: number
@@ -29,13 +30,14 @@ export const cleanName = (text: string): string =>
 
 export const loadIdentity = async (): Promise<Identity> => {
   const [api, { id }] = await Promise.all([supabase(), enter()])
-  const { data, error } = await api.from('players').select('id, name, username, rating, rated_games, created_at').eq('id', id).maybeSingle()
+  const { data, error } = await api.from('players').select('id, name, username, avatar, rating, rated_games, created_at').eq('id', id).maybeSingle()
   if (error) throw new OnlineError('offline')
   // Signed in as someone who isn't there any more: the account was deleted on another device.
   if (!data) throw new OnlineError('signed-out')
   const me: Identity = {
     id,
     name: data.name as string,
+    avatar: data.avatar as string,
     username: data.username as string | null,
     rating: data.rating as number,
     ratedGames: data.rated_games as number,
@@ -52,12 +54,13 @@ export const peekIdentity = async (): Promise<void> => {
   else endAccount()
 }
 
-/** Makes sure the name chosen on this device is the one others will see. Call it before starting a game. */
+/** Makes sure the name and picture chosen on this device are the ones others will see. Call it before starting a game. */
 export const shareName = async (): Promise<void> => {
-  const wanted = cleanName(useSettings.getState().name)
+  const { name, avatar } = useSettings.getState()
   const me = useIdentity.getState().me ?? (await loadIdentity())
-  if (!wanted || wanted === me.name) return
+  const wanted = { name: cleanName(name) || me.name, avatar: /^[a-z]{2,16}$/.test(avatar) ? avatar : me.avatar }
+  if (wanted.name === me.name && wanted.avatar === me.avatar) return
   const api = await supabase()
-  const { error } = await api.from('players').update({ name: wanted }).eq('id', me.id)
-  if (!error) useIdentity.setState({ me: { ...me, name: wanted } })
+  const { error } = await api.from('players').update(wanted).eq('id', me.id)
+  if (!error) useIdentity.setState({ me: { ...me, ...wanted } })
 }

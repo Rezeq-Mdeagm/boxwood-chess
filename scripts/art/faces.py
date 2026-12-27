@@ -447,12 +447,21 @@ def round_glasses():
 
 
 def two_friends():
-    """For the main menu: two pawns next to each other, turned a little toward one another."""
+    """For pages about friends: two pawns next to each other, turned a little toward one another."""
     stage(key=1.1)
     bpy.context.scene.render.resolution_x, bpy.context.scene.render.resolution_y = round(options.size * 1.42), round(options.size * 1.3)
     someone((-0.31, 0, 0), 0.3, beech, neck_scarf)
     someone((0.33, 0.05, 0), -0.3, cherry, round_glasses, size=0.02, white=True)
     frame(-0.1, 1.1, 0.01, rise=0.5)
+
+
+def two_close_friends():
+    """For the main menu, where there is less room: one looks over the other's shoulder."""
+    stage(key=1.1)
+    bpy.context.scene.render.resolution_x, bpy.context.scene.render.resolution_y = round(options.size * 1.24), round(options.size * 1.36)
+    someone((-0.13, 0, 0), 0.14, beech, neck_scarf)
+    someone((0.27, 0.5, 0.0), -0.16, cherry, round_glasses, size=0.02, white=True)
+    frame(-0.06, 1.2, 0.07, rise=0.5)
 
 
 def podium():
@@ -470,6 +479,7 @@ def podium():
 
 FACES = {
     "friends": two_friends,
+    "pals": two_close_friends,
     "podium": podium,
     "pawn": plain_pawn,
     "scarf": scarf,

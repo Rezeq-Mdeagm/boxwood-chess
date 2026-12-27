@@ -20,6 +20,7 @@ import {
 } from '../core/index.ts'
 import type { Color, MoveInput, MoveLabel, PlayedMove, Square } from '../core/index.ts'
 import { startComputerGame } from '../engine/opponent.ts'
+import { loadOnlineGame } from '../online/load-game.ts'
 import { EvalGraph } from '../review/EvalGraph.tsx'
 import { markFixed } from '../review/own-mistakes.ts'
 import { useReview } from '../review/use-review.ts'
@@ -69,9 +70,11 @@ export const Review = () => {
   const [saved, setSaved] = useState<SavedGame | null | undefined>(undefined)
   useEffect(() => {
     let current = true
-    void readFromArchive(id).then((game) => {
-      if (current) setSaved(game)
-    })
+    void readFromArchive(id)
+      .then((game) => game ?? loadOnlineGame(id))
+      .then((game) => {
+        if (current) setSaved(game)
+      })
     return () => {
       current = false
     }

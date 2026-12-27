@@ -1,7 +1,8 @@
-import { Component, Suspense, lazy, useEffect } from 'react'
+import { Component, Suspense, lazy, useEffect, useState } from 'react'
 import type { ComponentType, ReactNode } from 'react'
 import { Room } from './menu/Room.tsx'
 import { startOffline } from './offline.ts'
+import { useAccount } from './online/account-state.ts'
 import { navigate, usePath } from './router.tsx'
 import { Home } from './screens/Home.tsx'
 import { readNote, useAnnouncement, useToasts } from './state/announce.ts'
@@ -23,6 +24,8 @@ const screens = {
   people: () => import('./screens/People.tsx').then((module) => ({ default: module.People })),
   match: () => import('./screens/Match.tsx').then((module) => ({ default: module.Match })),
   play: () => import('./screens/PlayLink.tsx').then((module) => ({ default: module.PlayLink })),
+  friends: () => import('./screens/Friends.tsx').then((module) => ({ default: module.Friends })),
+  player: () => import('./screens/Player.tsx').then((module) => ({ default: module.Player })),
   profile: () => import('./screens/Profile.tsx').then((module) => ({ default: module.Profile })),
   settings: () => import('./screens/Settings.tsx').then((module) => ({ default: module.Settings })),
   import: () => import('./screens/Import.tsx').then((module) => ({ default: module.Import })),
@@ -51,6 +54,8 @@ const Computer = lazy(screens.computer)
 const People = lazy(screens.people)
 const Match = lazy(screens.match)
 const PlayLink = lazy(screens.play)
+const Friends = lazy(screens.friends)
+const Player = lazy(screens.player)
 const Profile = lazy(screens.profile)
 const Settings = lazy(screens.settings)
 const Import = lazy(screens.import)
@@ -64,6 +69,14 @@ const Lesson = lazy(screens.lesson)
 const Opening = lazy(screens.opening)
 const FindSquare = lazy(screens.finder)
 
+/** Friends and their challenges. If it can't be loaded, for example offline, the rest of the app doesn't mind. */
+const SocialBar = lazy(() =>
+  import('./social/SocialBar.tsx').then(
+    (module): { default: ComponentType<{ path: string }> } => ({ default: module.SocialBar }),
+    () => ({ default: () => null }),
+  ),
+)
+
 const ROUTES: readonly [RegExp, ComponentType][] = [
   [/^\/$/, Home],
   [/^\/board$/, BoardLook],
@@ -72,6 +85,8 @@ const ROUTES: readonly [RegExp, ComponentType][] = [
   [/^\/match$/, Match],
   [/^\/play\/\w+$/, PlayLink],
   [/^\/game$/, GameScreen],
+  [/^\/friends(\/(find|leaders))?$/, Friends],
+  [/^\/player\/\w{3,20}(\/(results|moves|rating|puzzles))?$/, Player],
   [/^\/puzzles$/, Puzzles],
   [/^\/puzzles\/daily$/, DailyPuzzle],
   [/^\/puzzles\/rated$/, RatedPuzzles],
@@ -150,17 +165,27 @@ export const App = () => {
   const path = usePath()
   const Screen = ROUTES.find(([pattern]) => pattern.test(path))?.[1] ?? NotFound
 
+  const signedIn = useAccount((state) => state.username !== null && !state.ended)
+  // Pages about other players need this at once. Everywhere else it waits until the first screen has settled.
+  const [settled, setSettled] = useState(false)
+  const social = signedIn && (settled || /^\/(friends|player)/.test(path))
+
   useEffect(readNote, [])
   // Once the first screen has settled, fetch the others and wake the engine, so the next tap is instant.
   useEffect(() => {
     const timer = setTimeout(() => {
+      setSettled(true)
       for (const load of Object.values(screens)) load().catch(() => {})
       import('./engine/engine.ts').then((module) => module.warmUpEngine()).catch(() => {})
       if (useSettings.getState().view3d) import('./board3d/Board3D.tsx').catch(() => {})
       const account = readJson<{ ended?: boolean }>('boxwood.account')
       if (account && !account.ended) import('./online/sync.ts').then((module) => module.startSync()).catch(() => {})
     }, 1200)
-    const later = setTimeout(startOffline, 4000)
+    const later = setTimeout(() => {
+      startOffline()
+      // The app may have been closed before the last game was reviewed.
+      import('./review/queue.ts').then((queue) => queue.reviewLatest(86_400_000)).catch(() => {})
+    }, 4000)
     return () => {
       clearTimeout(timer)
       clearTimeout(later)
@@ -173,6 +198,11 @@ export const App = () => {
       <Suspense fallback={<div className="loading" role="status" aria-label="Loading" />}>
         <Screen />
       </Suspense>
+      {social && (
+        <Suspense fallback={null}>
+          <SocialBar path={path} />
+        </Suspense>
+      )}
       <Announcer />
       <Toast />
     </Boundary>

@@ -12,6 +12,14 @@
   font-size: clamp(0.8125rem, 3.7vw, 1rem);
 }
 
+.sub-tabs[data-many] {
+  gap: 4px;
+}
+
+.sub-tabs[data-many] button {
+  font-size: clamp(0.7188rem, 3.35vw, 1rem);
+}
+
 /* All moves in one strip, finest first. */
 .move-strip {
   display: flex;

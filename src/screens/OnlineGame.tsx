@@ -1,4 +1,4 @@
-import { Copy, Download, Flag, Handshake, Keyboard, MessageCircle, Plus } from 'lucide-react'
+import { Copy, Download, Flag, Handshake, Keyboard, MessageCircle, Plus, UserRound } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { BackIcon, FlipIcon, MoreIcon, ReviewIcon } from '../menu/icons.tsx'
@@ -30,14 +30,21 @@ import {
 } from '../online/online-store.ts'
 import type { OnlineView } from '../online/online-store.ts'
 import { nameOf, onlinePgn } from '../online/saved-online.ts'
+import { AfterGame } from '../social/AfterGame.tsx'
+import { usePhoto } from '../social/photo.ts'
+import { PlayerPicture } from '../social/PlayerPicture.tsx'
+import { useRival } from '../social/rival.ts'
+import { refreshSocial } from '../social/social-store.ts'
 import { goBack, navigate } from '../router.tsx'
 import { signal } from '../sound/play.ts'
 import { showToast } from '../state/announce.ts'
+import { useSettings } from '../state/settings.ts'
 import { useTheme } from '../state/theme-store.ts'
 import { BoardTools } from '../ui/BoardTools.tsx'
 import { Button, IconButton, Sheet } from '../ui/controls.tsx'
 import { FitTitle } from '../ui/FitTitle.tsx'
 import { MoveList } from '../ui/MoveList.tsx'
+import { Picture } from '../ui/Picture.tsx'
 import { PlayerBar } from '../ui/PlayerBar.tsx'
 import { ResultPanel } from '../ui/ResultPanel.tsx'
 import { TypeMove } from '../ui/TypeMove.tsx'
@@ -72,6 +79,18 @@ export const OnlineGame = ({ view }: { view: OnlineView }) => {
   const them = opposite(me)
   const theirName = nameOf(row, them)
   const orientation: Color = flipped ? them : me
+
+  const rival = useRival(them === 'w' ? row.white : row.black)
+  const avatar = useSettings((state) => state.avatar)
+  const photo = usePhoto((state) => state.photo)
+  const faces: Record<Color, ReactNode> = {
+    [me]: <Picture avatar={avatar} photo={photo?.image} size={36} />,
+    [them]: <PlayerPicture card={rival?.card ?? { id: null, photo: null, online: null, avatar: (them === 'w' ? row.white_avatar : row.black_avatar) ?? 'pawn' }} size={36} dot={false} />,
+  } as Record<Color, ReactNode>
+  // Someone met in this game can become a friend right after it.
+  useEffect(() => {
+    if (!active) void refreshSocial()
+  }, [active])
 
   const onView = useCallback(
     (next: number | null) => setLooking(next === null ? null : { at: Math.max(0, next), of: moves.length }),
@@ -132,6 +151,7 @@ export const OnlineGame = ({ view }: { view: OnlineView }) => {
         clockOffset={offset}
         {...(color === me ? { onLowTime: lowTime } : {})}
         note={noteFor(color)}
+        picture={faces[color]}
       />
     )
   }
@@ -188,6 +208,7 @@ export const OnlineGame = ({ view }: { view: OnlineView }) => {
             : {})}
         >
           {!canRematch && row.reason !== 'aborted' && <p>{theirName} has left Boxwood.</p>}
+          {rival && <AfterGame rival={rival} />}
         </ResultPanel>
       )}
       <div className="game-moves">
@@ -299,6 +320,7 @@ export const OnlineGame = ({ view }: { view: OnlineView }) => {
         onClose={() => setSheet(null)}
         onFlip={() => setFlipped(!flipped)}
         onType={() => setTyping(true)}
+        {...(rival ? { rival: rival.card.username } : {})}
       />
     </main>
   )
@@ -359,12 +381,14 @@ const OnlineMenu = ({
   onClose,
   onFlip,
   onType,
+  rival,
 }: {
   view: OnlineView
   open: boolean
   onClose: () => void
   onFlip: () => void
   onType: () => void
+  rival?: string
 }) => {
   const active = view.row.status === 'active'
   const act = (action: () => void) => () => {
@@ -415,6 +439,12 @@ const OnlineMenu = ({
         {!active && (
           <>
             <hr />
+            {rival && (
+              <Button kind="quiet" onClick={act(() => navigate(`/player/${rival}`))}>
+                <UserRound aria-hidden="true" />
+                See {rival}'s page
+              </Button>
+            )}
             <Button kind="quiet" onClick={act(() => navigate('/people', { replace: true }))}>
               <Plus aria-hidden="true" />
               New game

@@ -43,7 +43,7 @@ for (const look of ['light', 'dark'] as const) {
     for (const path of [
       '/', '/computer', '/people', '/puzzles', '/puzzles/daily', '/puzzles/rush', '/puzzles/streak', '/puzzles/mistakes', '/board', '/explore', '/setup',
       '/learn', '/learn/openings', '/learn/endings', '/learn/squares', '/learn/lesson/rook', '/learn/opening/italian', '/learn/opening/italian/greco', '/learn/find/w',
-      '/profile', '/profile/stats', '/profile/stats/moves', '/profile/stats/rating', '/profile/stats/puzzles', '/profile/trophies', '/profile/games', '/settings', '/import', '/credits', '/play/NOSUCHGAME',
+      '/profile', '/profile/stats', '/profile/stats/moves', '/profile/stats/rating', '/profile/stats/puzzles', '/profile/trophies', '/profile/games', '/settings', '/import', '/credits', '/play/NOSUCHGAME', '/friends', '/friends/leaders',
     ]) {
       await page.goto(path)
       await page.locator('h1').first().waitFor()

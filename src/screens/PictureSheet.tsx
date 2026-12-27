@@ -1,8 +1,9 @@
 import { Camera, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
+import { useAccount } from '../online/account-state.ts'
 import { FACES } from '../social/pictures.ts'
-import { drawCrop, keepPhoto, makePhoto, usePhoto } from '../social/photo.ts'
+import { choosePhoto, drawCrop, makePhoto, usePhoto } from '../social/photo.ts'
 import type { Crop } from '../social/photo.ts'
 import { useSettings } from '../state/settings.ts'
 import { Button, Sheet, Slider } from '../ui/controls.tsx'
@@ -11,6 +12,7 @@ import { Picture } from '../ui/Picture.tsx'
 /** Choosing a picture: one of the characters, or a photo of your own. */
 export const PictureSheet = ({ open, onClose }: { open: boolean; onClose: () => void }) => {
   const settings = useSettings()
+  const signedIn = useAccount((state) => state.username !== null && !state.ended)
   const photo = usePhoto((state) => state.photo)
   const file = useRef<HTMLInputElement>(null)
   const [picture, setPicture] = useState<ImageBitmap | null>(null)
@@ -37,7 +39,7 @@ export const PictureSheet = ({ open, onClose }: { open: boolean; onClose: () => 
           onCancel={() => setPicture(null)}
           onDone={(image) => {
             if (!image) return setProblem("This photo couldn't be made small enough. Try another one.")
-            keepPhoto({ image, at: 0 })
+            choosePhoto(image)
             close()
           }}
         />
@@ -52,7 +54,9 @@ export const PictureSheet = ({ open, onClose }: { open: boolean; onClose: () => 
               </label>
             ))}
           </fieldset>
-          <p className="muted small">Or take a photo of your own. It stays on this device.</p>
+          <p className="muted small">
+            Other players see this picture. A photo of your own {signedIn ? 'is shown to your friends only.' : 'stays on this device. With an account, your friends see it, and nobody else.'}
+          </p>
           <input ref={file} type="file" accept="image/*" hidden onChange={(event) => void read(event.target.files?.[0]).finally(() => (event.target.value = ''))} />
           <div className="photo-row">
             {photo && <Picture avatar={settings.avatar} photo={photo.image} size={56} name="Your photo" />}
@@ -61,7 +65,7 @@ export const PictureSheet = ({ open, onClose }: { open: boolean; onClose: () => 
               {photo ? 'Another photo' : 'Add a photo'}
             </Button>
             {photo && (
-              <Button kind="quiet" onClick={() => keepPhoto(null)}>
+              <Button kind="quiet" onClick={() => choosePhoto(null)}>
                 <Trash2 aria-hidden="true" />
                 Remove
               </Button>
